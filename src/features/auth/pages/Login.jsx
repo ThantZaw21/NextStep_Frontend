@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import {
   Eye,
@@ -44,7 +43,7 @@ export default function Login() {
       });
 
       console.log(response.data);
-      navigate("/home", { replace: true });
+      navigate("/", { replace: true });
     } catch (error) {
       setErrorMessage(
         error.response?.data?.errors?.email?.[0] ||
@@ -61,13 +60,10 @@ export default function Login() {
 
   return (
     <div className="min-h-screen bg-[#F4F6FA] p-3 sm:p-4 lg:p-5">
-
       {/* Main Container */}
       <div className="mx-auto grid min-h-[calc(100dvh-24px)] max-w-[1400px] overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white shadow-[0_12px_60px_-25px_rgba(24,24,27,0.20)] sm:min-h-[calc(100dvh-32px)] lg:h-[calc(100dvh-40px)] lg:min-h-0 lg:grid-cols-[0.92fr_1.08fr]">
-
         {/* LEFT PANEL */}
         <div className="relative hidden overflow-hidden lg:block">
-
           {/* Background Image */}
           <img
             src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1400&q=85"
@@ -92,7 +88,6 @@ export default function Login() {
 
           {/* Main Content */}
           <div className="absolute bottom-0 left-0 right-0 z-10 p-9 xl:p-12">
-
             <div className="mb-5 flex items-center gap-2">
               <div className="h-[3px] w-9 rounded-full bg-[#60A5FA]" />
 
@@ -104,9 +99,7 @@ export default function Login() {
             <h2 className="max-w-[550px] text-4xl font-bold leading-[1.15] tracking-tight text-white xl:text-[46px]">
               Your next step.
               <br />
-              <span className="text-[#60A5FA]">
-                Your future starts here.
-              </span>
+              <span className="text-[#60A5FA]">Your future starts here.</span>
             </h2>
 
             <p className="mt-5 max-w-[430px] text-[14px] leading-7 text-white/75 xl:text-[15px]">
@@ -135,9 +128,7 @@ export default function Login() {
 
         {/* RIGHT PANEL */}
         <div className="flex min-h-full items-center justify-center overflow-y-auto scrollbar-hide px-6 py-6 sm:px-10 lg:px-12 xl:px-16">
-
           <div className="w-full max-w-[390px]">
-
             {/* Mobile Brand */}
             <Link
               to="/"
@@ -195,7 +186,6 @@ export default function Login() {
                   d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.28-5.65c-2.02 1.36-4.6 2.15-8.62 2.15-6.26 0-11.57-4.22-13.46-9.91l-7.98 6.19C6.51 43.62 14.62 48 24 48Z"
                 />
               </svg>
-
               Continue with Google
             </button>
 
@@ -203,16 +193,13 @@ export default function Login() {
             <div className="my-4 flex items-center gap-3">
               <div className="h-px flex-1 bg-[#E5E7EB]" />
 
-              <span className="text-[10px] text-[#9CA3AF]">
-                OR
-              </span>
+              <span className="text-[10px] text-[#9CA3AF]">OR</span>
 
               <div className="h-px flex-1 bg-[#E5E7EB]" />
             </div>
 
             {/* Login Form */}
             <form onSubmit={handleLogin} className="space-y-3">
-
               {/* Email */}
               <div>
                 <label className="mb-1.5 block text-[12px] font-semibold text-[#3F3F46]">
@@ -275,11 +262,7 @@ export default function Login() {
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9CA3AF] hover:text-[#2563EB]"
                     aria-label="Toggle password visibility"
                   >
-                    {showPassword ? (
-                      <EyeOff size={16} />
-                    ) : (
-                      <Eye size={16} />
-                    )}
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
                 </div>
               </div>
@@ -292,7 +275,6 @@ export default function Login() {
                   onChange={(e) => setRememberMe(e.target.checked)}
                   className="h-3.5 w-3.5 rounded accent-[#2563EB]"
                 />
-
                 Keep me signed in
               </label>
 
@@ -307,7 +289,6 @@ export default function Login() {
                 ) : (
                   <>
                     Sign in to NextStep
-
                     <ArrowUpRight
                       size={16}
                       className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"

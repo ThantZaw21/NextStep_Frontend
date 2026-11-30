@@ -23,7 +23,6 @@ import {
   Zap,
 } from "lucide-react";
 
-import PublicNavbar from "../../../components/PublicNavbar";
 import PublicFooter from "../../../components/PublicFooter";
 import api from "../../../services/api";
 
@@ -1298,8 +1297,6 @@ export default function PublicLandingPage() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen overflow-x-hidden bg-white">
-        <PublicNavbar />
-
         <main>
           <LandingHero />
           <PathSection />

@@ -1,5 +1,4 @@
 import { ArrowUpRight } from "lucide-react";
-import Navbar from "../../../components/Navbar";
 import WhatWeDo from "../../../components/WhatWeDo";
 import HowItWorks from "../../../components/HowItWorks";
 import AppFooter from "../../../components/Footer";
@@ -329,7 +328,6 @@ function Hero() {
 export default function HomePage() {
   return (
     <main id="home" className="min-h-screen overflow-hidden bg-white font-sans">
-      <Navbar />
       <Hero />
       <WhatWeDo />
       <HowItWorks />
