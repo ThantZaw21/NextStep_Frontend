@@ -1,6 +1,5 @@
-
+import { Button, Input } from "../../../components/ui";
 import { useState } from "react";
-import api from "../../../services/api";
 import {
   Eye,
   EyeOff,
@@ -9,8 +8,10 @@ import {
   UserRound,
   ArrowUpRight,
   ShieldCheck,
+  CheckCircle2,
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
+import { register } from "../../../services/api/authApi";
 
 export default function Register() {
   const [showPassword, setShowPassword] = useState(false);
@@ -24,133 +25,142 @@ export default function Register() {
   async function handleRegister(e) {
     e.preventDefault();
 
-    setLoading(true);
     setErrors({});
     setErrorMessage("");
 
     const formData = new FormData(e.currentTarget);
     const data = Object.fromEntries(formData.entries());
-
+    if (data.password !== data.password_confirmation) {
+      setErrors({ password_confirmation: ["Passwords do not match."] });
+      return;
+    }
+    setLoading(true);
     try {
-      await api.get("http://localhost:8000/sanctum/csrf-cookie");
-      await api.post("/register", data);
-
-      navigate("/verify-email", {
-        state: { email: data.email },
-      });
+      const result = await register(data);
+      navigate("/verify-email", { state: { email: result.email } });
     } catch (error) {
-      if (error.response?.status === 422) {
-        setErrors(error.response.data.errors || {});
-      } else {
-        setErrorMessage(
-          error.response?.data?.message ||
-            "Something went wrong. Please try again.",
-        );
-      }
+      setErrors(error.fields || {});
+      setErrorMessage(error.message);
     } finally {
       setLoading(false);
     }
   }
 
   const inputClass =
-    "h-[43px] w-full rounded-[8px] border border-[#E5E7EB] bg-white pl-[38px] pr-[38px] text-[13px] text-[#18181B] outline-none transition duration-200 placeholder:text-[#A1A1AA] focus:border-[#2563EB] focus:ring-[3px] focus:ring-[#2563EB]/10";
+    "h-[42px] w-full rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] pl-10 pr-10 text-[13px] text-[#18181B] outline-none transition-all duration-200 placeholder:text-[#A1A1AA] hover:border-[#D4D4D8] focus:border-[#F97316] focus:bg-white focus:ring-[3px] focus:ring-orange-500/10";
 
   return (
-    <div className="min-h-screen bg-[#F4F6FA] p-3 sm:p-4 lg:p-5">
-      {/* Main Container */}
-      <div className="mx-auto grid min-h-[calc(100dvh-24px)] max-w-[1400px] overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white shadow-[0_12px_60px_-25px_rgba(24,24,27,0.20)] sm:min-h-[calc(100dvh-32px)] lg:h-[calc(100dvh-40px)] lg:min-h-0 lg:grid-cols-[0.92fr_1.08fr]">
-
+    <main className="min-h-screen bg-[#F4F4F5] p-0 sm:p-3 lg:p-4">
+      <div className="mx-auto grid min-h-screen max-w-[1440px] overflow-hidden bg-white shadow-[0_20px_80px_-30px_rgba(24,24,27,0.18)] sm:min-h-[calc(100dvh-24px)] sm:rounded-2xl lg:min-h-[calc(100dvh-32px)] lg:h-[calc(100dvh-32px)] lg:grid-cols-2">
         {/* LEFT PANEL */}
-        <div className="relative hidden overflow-hidden lg:block">
+        <section className="relative hidden min-h-full overflow-hidden bg-[#18181B] lg:block">
           <img
-            src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1400&q=85"
+            src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1600&q=90"
             alt="Professionals collaborating in a modern workplace"
-            className="absolute inset-0 h-full w-full object-cover"
+            className="absolute inset-0 h-full w-full object-cover opacity-75"
           />
 
-          {/* Overlay */}
-          <div className="absolute inset-0 bg-[#101828]/30" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#101828]/95 via-[#101828]/55 to-[#101828]/15" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#101828]/20 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#18181B]/40 via-[#18181B]/30 to-[#18181B]" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#18181B]/30 to-transparent" />
+
+          <div className="absolute -left-40 top-1/3 h-[400px] w-[400px] rounded-full bg-[#F97316]/20 blur-[120px]" />
 
           {/* Brand */}
-          <div className="absolute left-9 top-9 z-10 xl:left-12 xl:top-11">
-            <Link
-              to="/"
-              className="text-[26px] font-bold tracking-tight text-white"
-            >
-              NextStep<span className="text-[#60A5FA]">.</span>
-            </Link>
-          </div>
+          <Link
+            to="/"
+            className="absolute left-9 top-8 z-10 inline-flex items-center gap-3 xl:left-11 xl:top-9"
+          >
+            {/* <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F97316] text-white">
+              <ArrowUpRight size={23} strokeWidth={2.2} />
+            </span> */}
 
-          {/* Main Content */}
+            <span className="text-2xl font-bold tracking-tight text-white">
+              NextStep<span className="text-[#F97316]">.</span>
+            </span>
+          </Link>
+
+          {/* Main content */}
           <div className="absolute bottom-0 left-0 right-0 z-10 p-9 xl:p-12">
-            <div className="mb-5 flex items-center gap-2">
-              <div className="h-[3px] w-9 rounded-full bg-[#60A5FA]" />
-              <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#BFDBFE]">
-                Your career starts here
+            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.08] px-3.5 py-2 backdrop-blur-md">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#F97316]" />
+              <span className="text-[10px] font-semibold uppercase tracking-[2px] text-white/80">
+                Your career journey starts here
               </span>
             </div>
 
-            <h2 className="max-w-[550px] text-4xl font-bold leading-[1.15] tracking-tight text-white xl:text-[46px]">
-              Find opportunities.
-              <br />
-              <span className="text-[#60A5FA]">Build your future.</span>
-            </h2>
+            <h1 className="max-w-[520px] text-4xl font-semibold leading-[1.12] tracking-[-1.5px] text-white xl:text-[52px]">
+              Make your next move.
+              <span className="mt-1 block text-[#FB923C]">Make it count.</span>
+            </h1>
 
-            <p className="mt-5 max-w-[430px] text-[14px] leading-7 text-white/75 xl:text-[15px]">
-              Discover meaningful careers, connect with employers, and find the
-              opportunities that move you forward.
+            <p className="mt-4 max-w-[410px] text-[13px] leading-7 text-white/65 xl:text-sm">
+              Discover meaningful opportunities, connect with employers, and
+              build a career that moves you closer to your ambitions.
             </p>
 
-            {/* Bottom Footer */}
-            <div className="mt-8 flex items-center gap-3 border-t border-white/15 pt-5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-white/10">
-                <ShieldCheck size={17} className="text-[#60A5FA]" />
-              </div>
+            {/* Benefits */}
+            <div className="mt-7 space-y-3">
+              {[
+                "Explore jobs and internships",
+                "Connect with companies and recruiters",
+                "Build your professional profile",
+              ].map((item) => (
+                <div key={item} className="flex items-center gap-3">
+                  <CheckCircle2 size={16} className="shrink-0 text-[#FB923C]" />
+                  <span className="text-[13px] text-white/75">{item}</span>
+                </div>
+              ))}
+            </div>
 
-              <div>
-                <p className="text-xs font-semibold text-white">
-                  Your journey, your opportunities
-                </p>
-                <p className="mt-1 text-[11px] text-white/55">
-                  Take your next step with NextStep.
-                </p>
-              </div>
+            <div className="mt-8 border-t border-white/15 pt-5">
+              <p className="text-[10px] tracking-[1.5px] text-white/40">
+                YOUR FUTURE IS BUILT ONE STEP AT A TIME.
+              </p>
             </div>
           </div>
-        </div>
+        </section>
 
-        {/* RIGHT PANEL - NEW DESIGN */}
-        <div className="flex min-h-full items-center justify-center overflow-y-auto scrollbar-hide px-6 py-6 sm:px-10 lg:px-12 xl:px-16">
+        {/* RIGHT PANEL */}
+        <section className="flex min-h-screen items-center justify-center px-6 py-6 sm:px-10 lg:min-h-0 lg:px-10 lg:py-3 xl:px-16">
           <div className="w-full max-w-[390px]">
-
-            {/* Mobile Brand */}
+            {/* Mobile brand */}
             <Link
               to="/"
-              className="mb-6 inline-block text-xl font-bold tracking-tight text-[#18181B] lg:hidden"
+              className="mb-5 inline-flex items-center gap-2.5 lg:hidden"
             >
-              NextStep<span className="text-[#2563EB]">.</span>
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#F97316] text-white">
+                <ArrowUpRight size={21} />
+              </span>
+
+              <span className="text-xl font-bold tracking-tight text-[#18181B]">
+                NextStep<span className="text-[#F97316]">.</span>
+              </span>
             </Link>
 
             {/* Heading */}
-            <div className="mb-6">
-              <h1 className="text-[28px] font-bold tracking-[-0.8px] text-[#18181B] sm:text-[30px]">
-                Create an account
-              </h1>
+            <div className="mb-2">
+              {/* <p className="mb-2 text-[10px] font-bold uppercase tracking-[2px] text-[#F97316]">
+                Get started today
+              </p> */}
 
-              <p className="mt-2 text-[13px] leading-5 text-[#71717A]">
-                Get started with your next career opportunity.
+              <h2 className="text-[27px] font-semibold tracking-[-1px] text-[#18181B] sm:text-[25px] pt-10">
+                Create your account
+              </h2>
+
+              <p className="mt-1.5 text-[12px] leading-5 text-[#71717A]">
+                Join NextStep and take the next step in your career.
               </p>
             </div>
 
             {/* Google */}
-            <button
+            <Button
               type="button"
               onClick={() => {
-                window.location.href = "http://localhost:8000/auth/google";
+                setErrorMessage(
+                  "Google sign-up is for display only in this demo.",
+                );
               }}
-              className="flex h-[43px] w-full items-center justify-center gap-2.5 rounded-[8px] border border-[#E5E7EB] bg-white text-[13px] font-medium text-[#27272A] transition hover:bg-[#F9FAFB] hover:border-[#D1D5DB] active:scale-[0.99]"
+              className="flex h-[42px] w-full items-center justify-center gap-3 rounded-lg border border-[#E4E4E7] bg-white text-[13px] font-semibold text-[#27272A] transition-all duration-200 hover:border-[#D4D4D8] hover:bg-[#FAFAFA] active:scale-[0.99]"
             >
               <svg viewBox="0 0 48 48" className="h-[17px] w-[17px]">
                 <path
@@ -170,48 +180,44 @@ export default function Register() {
                   d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.28-5.65c-2.02 1.36-4.6 2.15-8.62 2.15-6.26 0-11.57-4.22-13.46-9.91l-7.98 6.19C6.51 43.62 14.62 48 24 48Z"
                 />
               </svg>
-
               Continue with Google
-            </button>
+            </Button>
 
             {/* Divider */}
             <div className="my-4 flex items-center gap-3">
-              <div className="h-px flex-1 bg-[#E5E7EB]" />
-
-              <span className="text-[10px] text-[#9CA3AF]">
-                OR
+              <div className="h-px flex-1 bg-[#E4E4E7]" />
+              <span className="text-[9px] font-semibold tracking-[1.3px] text-[#A1A1AA]">
+                OR CONTINUE WITH EMAIL
               </span>
-
-              <div className="h-px flex-1 bg-[#E5E7EB]" />
+              <div className="h-px flex-1 bg-[#E4E4E7]" />
             </div>
 
-            {/* General Error */}
+            {/* General error */}
             {errorMessage && (
-              <div className="mb-3 rounded-lg border border-red-100 bg-red-50 px-3 py-2.5 text-[13px] text-red-600">
+              <div className="mb-3 rounded-lg border border-red-100 bg-red-50 px-3 py-2.5 text-[12px] text-red-600">
                 {errorMessage}
               </div>
             )}
 
-            {/* Form */}
+            {/* Registration form */}
             <form onSubmit={handleRegister} className="space-y-3">
-
               {/* Name */}
               <div>
-                <label className="mb-1.5 block text-[12px] font-semibold text-[#3F3F46]">
+                <label className="mb-1.5 block text-[11px] font-semibold text-[#3F3F46]">
                   Full name
                 </label>
 
                 <div className="relative">
                   <UserRound
                     size={16}
-                    strokeWidth={1.7}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9CA3AF]"
+                    strokeWidth={1.8}
+                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A1A1AA]"
                   />
 
-                  <input
+                  <Input
                     type="text"
                     name="name"
-                    placeholder="Your full name"
+                    placeholder="Enter your full name"
                     autoComplete="name"
                     required
                     className={inputClass}
@@ -227,18 +233,18 @@ export default function Register() {
 
               {/* Email */}
               <div>
-                <label className="mb-1.5 block text-[12px] font-semibold text-[#3F3F46]">
+                <label className="mb-1.5 block text-[11px] font-semibold text-[#3F3F46]">
                   Email address
                 </label>
 
                 <div className="relative">
                   <Mail
                     size={16}
-                    strokeWidth={1.7}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9CA3AF]"
+                    strokeWidth={1.8}
+                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A1A1AA]"
                   />
 
-                  <input
+                  <Input
                     type="email"
                     name="email"
                     placeholder="you@example.com"
@@ -257,18 +263,18 @@ export default function Register() {
 
               {/* Password */}
               <div>
-                <label className="mb-1.5 block text-[12px] font-semibold text-[#3F3F46]">
+                <label className="mb-1.5 block text-[11px] font-semibold text-[#3F3F46]">
                   Password
                 </label>
 
                 <div className="relative">
                   <LockKeyhole
                     size={16}
-                    strokeWidth={1.7}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9CA3AF]"
+                    strokeWidth={1.8}
+                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A1A1AA]"
                   />
 
-                  <input
+                  <Input
                     type={showPassword ? "text" : "password"}
                     name="password"
                     placeholder="Create a password"
@@ -277,14 +283,14 @@ export default function Register() {
                     className={inputClass}
                   />
 
-                  <button
+                  <Button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9CA3AF] hover:text-[#2563EB]"
                     aria-label="Toggle password visibility"
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#A1A1AA] transition-colors hover:text-[#F97316]"
                   >
                     {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                  </button>
+                  </Button>
                 </div>
 
                 {errors.password && (
@@ -294,20 +300,20 @@ export default function Register() {
                 )}
               </div>
 
-              {/* Confirm Password */}
+              {/* Confirm password */}
               <div>
-                <label className="mb-1.5 block text-[12px] font-semibold text-[#3F3F46]">
+                <label className="mb-1.5 block text-[11px] font-semibold text-[#3F3F46]">
                   Confirm password
                 </label>
 
                 <div className="relative">
                   <LockKeyhole
                     size={16}
-                    strokeWidth={1.7}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9CA3AF]"
+                    strokeWidth={1.8}
+                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A1A1AA]"
                   />
 
-                  <input
+                  <Input
                     type={showConfirmPassword ? "text" : "password"}
                     name="password_confirmation"
                     placeholder="Confirm your password"
@@ -316,20 +322,18 @@ export default function Register() {
                     className={inputClass}
                   />
 
-                  <button
+                  <Button
                     type="button"
-                    onClick={() =>
-                      setShowConfirmPassword(!showConfirmPassword)
-                    }
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9CA3AF] hover:text-[#2563EB]"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                     aria-label="Toggle confirm password visibility"
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#A1A1AA] transition-colors hover:text-[#F97316]"
                   >
                     {showConfirmPassword ? (
                       <EyeOff size={16} />
                     ) : (
                       <Eye size={16} />
                     )}
-                  </button>
+                  </Button>
                 </div>
 
                 {errors.password_confirmation && (
@@ -340,18 +344,18 @@ export default function Register() {
               </div>
 
               {/* Terms */}
-              <p className="pt-1 text-[11px] leading-[1.7] text-[#71717A]">
+              <p className="pt-0.5 text-[10px] leading-[1.7] text-[#71717A]">
                 By creating an account, you agree to our{" "}
                 <Link
                   to="/terms"
-                  className="font-medium text-[#3F3F46] underline underline-offset-2 hover:text-[#2563EB]"
+                  className="font-semibold text-[#3F3F46] underline underline-offset-2 transition-colors hover:text-[#F97316]"
                 >
-                  Terms
+                  Terms of Service
                 </Link>{" "}
                 and{" "}
                 <Link
                   to="/privacy"
-                  className="font-medium text-[#3F3F46] underline underline-offset-2 hover:text-[#2563EB]"
+                  className="font-semibold text-[#3F3F46] underline underline-offset-2 transition-colors hover:text-[#F97316]"
                 >
                   Privacy Policy
                 </Link>
@@ -359,44 +363,62 @@ export default function Register() {
               </p>
 
               {/* Submit */}
-              <button
+              <Button
                 type="submit"
                 disabled={loading}
-                className="group flex h-[44px] w-full items-center justify-center gap-2 rounded-[8px] bg-[#18181B] text-[13px] font-semibold text-white transition duration-200 hover:bg-[#2563EB] disabled:cursor-not-allowed disabled:opacity-60"
+                className="group flex h-[43px] w-full items-center justify-center gap-2 rounded-lg bg-[#F97316] text-[13px] font-semibold text-white shadow-md shadow-orange-500/15 transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EA580C] hover:shadow-orange-500/25 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loading ? (
-                  "Creating account..."
+                  <>
+                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                    Creating account...
+                  </>
                 ) : (
                   <>
                     Create account
                     <ArrowUpRight
                       size={16}
-                      className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                      className="transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
                     />
                   </>
                 )}
-              </button>
+              </Button>
             </form>
 
             {/* Login */}
-            <p className="mt-4 text-center text-[12px] text-[#71717A]">
+            <p className="mt-4 text-center text-[11px] text-[#71717A]">
               Already have an account?{" "}
               <Link
                 to="/login"
-                className="font-semibold text-[#18181B] hover:text-[#2563EB]"
+                className="font-semibold text-[#18181B] transition-colors hover:text-[#F97316]"
               >
                 Sign in
               </Link>
             </p>
 
+            {/* Company Registration Link */}
+            <div className="mt-4 rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] px-4 py-3.5 text-center">
+              <p className="text-[12px] text-[#71717A]">
+                Looking to hire talent for your company?
+              </p>
+
+              <Link
+                to="/company/register"
+                className="mt-1 inline-flex items-center gap-1 text-[12px] font-semibold text-[#F97316] transition-colors hover:text-[#EA580C]"
+              >
+                Register your company
+                <ArrowUpRight size={14} />
+              </Link>
+            </div>
+
             {/* Security */}
-            <div className="mt-4 flex items-center justify-center gap-1.5 text-[10px] text-[#9CA3AF]">
-              <ShieldCheck size={13} strokeWidth={1.7} />
-              Secure registration
+            <div className="mt-3 flex items-center justify-center gap-1.5 border-t border-[#F4F4F5] pt-3 text-[10px] text-[#A1A1AA]">
+              <ShieldCheck size={13} className="text-[#F97316]" />
+              Your information is protected and securely handled.
             </div>
           </div>
-        </div>
+        </section>
       </div>
-    </div>
+    </main>
   );
 }

@@ -1,4 +1,4 @@
-
+import { Button, Input, Select, Textarea } from "../../../components/ui";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -7,7 +7,6 @@ import {
   ArrowUpRight,
   Building2,
   Check,
-  CheckCircle2,
   Eye,
   EyeOff,
   LockKeyhole,
@@ -15,8 +14,15 @@ import {
   MapPin,
   ShieldCheck,
   Users,
+  Globe,
+  BriefcaseBusiness,
 } from "lucide-react";
-import api from "../../../services/api";
+
+import {
+  register,
+  verifyRegistrationEmail,
+  resendRegistrationCode,
+} from "../../../services/api/authApi";
 
 const initialAccount = {
   email: "",
@@ -25,21 +31,45 @@ const initialAccount = {
 };
 
 const initialCompany = {
-  company_name: "",
+  name: "",
   registration_number: "",
-  industry: "",
-  website: "",
-  phone: "",
   description: "",
-  address: "",
-  city: "",
-  country: "Myanmar",
+  email: "",
+  phone: "",
+  website: "",
+  industry: "",
+  company_size: "",
+  founded_year: "",
+  facebook_url: "",
+
+  // Address selection IDs
+  country_id: "",
+  region_state_id: "",
+  city_id: "",
+  township_id: "",
+  ward_id: "",
+  street_id: "",
 };
 
 const steps = [
   { number: 1, label: "Account" },
   { number: 2, label: "Verification" },
   { number: 3, label: "Company profile" },
+];
+
+const industries = [
+  "Information Technology",
+  "Education",
+  "Finance and Banking",
+  "Healthcare",
+  "Manufacturing",
+  "Retail and E-commerce",
+  "Construction",
+  "Hospitality and Tourism",
+  "Media and Communication",
+  "Transportation and Logistics",
+  "Telecommunications",
+  "Other",
 ];
 
 export default function CompanyRegister() {
@@ -61,6 +91,7 @@ export default function CompanyRegister() {
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState("");
 
+  // Account input handler
   const updateAccount = (e) => {
     const { name, value } = e.target;
 
@@ -75,6 +106,7 @@ export default function CompanyRegister() {
     }));
   };
 
+  // Company input handler
   const updateCompany = (e) => {
     const { name, value } = e.target;
 
@@ -89,24 +121,89 @@ export default function CompanyRegister() {
     }));
   };
 
-  const getErrorMessage = (error) => {
-    return (
-      error.response?.data?.message ||
-      "Something went wrong. Please try again."
-    );
+  // Step 1 handle account submit
+  async function handleAccountSubmit(e) {
+    e.preventDefault();
+
+    setErrors({});
+    setMessage("");
+    setLoading(true);
+
+    //collect values from form using their names and attributes
+    const form = new FormData(e.currentTarget);
+
+    try {
+      const result = await register({
+        email: form.get("email"),
+        password: form.get("password"),
+        password_confirmation: form.get("password_confirmation"),
+      });
+
+      //display larvel success message and move to laravel OTP verification
+      setMessage(result.message || "Verification code sent.");
+      setStep(2);
+    } catch (error) {
+      //display laravel success message and mover to otp verification
+      setErrors(error.fields || {});
+
+      //display the general message
+      setMessage(error.message || "Registration failed.");
+    } finally {
+      // Stop the loading state whether the request succeeds or fails
+      setLoading(false);
+    }
+  }
+
+  // Step 2
+  const handleVerifyOtp = (event) => {
+    event.preventDefault();
+
+    if (otp.length !== 6) {
+      setErrors({
+        otp: "Enter the six-digit verification code.",
+      });
+      return;
+    }
+
+    setErrors({});
+    setCurrentStep(3);
+    setMessage("Email verified for this demo.");
   };
 
-  const getValidationErrors = (error) => {
-    return error.response?.data?.errors || {};
+  // Resend OTP demo
+  const handleResendOtp = () => {
+    setResending(true);
+    setMessage("Demo verification code sent.");
+
+    setResending(false);
   };
 
+  // Step 3
+  const handleCompanySubmit = (event) => {
+    event.preventDefault();
 
+    setLoading(true);
 
+    setTimeout(() => {
+      setLoading(false);
+
+      navigate("/login", {
+        state: {
+          message: "Company registration complete for this demo.",
+        },
+      });
+    }, 800);
+  };
+
+  // Input styles
   const inputClass = (field) =>
-    `w-full rounded-lg border ${
-      errors[field] ? "border-red-400" : "border-zinc-200"
-    } bg-white px-4 py-3 text-sm text-zinc-900 outline-none transition placeholder:text-zinc-400 focus:border-[#2563EB] focus:ring-2 focus:ring-blue-100`;
+    `w-full rounded-xl border ${
+      errors[field]
+        ? "border-red-400 focus:border-red-400 focus:ring-red-100"
+        : "border-zinc-200 focus:border-[#F97316] focus:ring-orange-100"
+    } bg-white px-4 py-3 text-[13px] text-[#18181B] outline-none transition-all placeholder:text-zinc-400 focus:ring-4`;
 
+  // Error renderer
   const renderError = (field) => {
     if (!errors[field]) return null;
 
@@ -114,88 +211,91 @@ export default function CompanyRegister() {
       ? errors[field][0]
       : errors[field];
 
-    return (
-      <p className="mt-1.5 text-xs text-red-500">
-        {error}
-      </p>
-    );
+    return <p className="mt-1.5 text-xs text-red-500">{error}</p>;
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC]">
-      <div className="grid min-h-screen lg:grid-cols-[0.85fr_1.15fr]">
-
+    <div className="min-h-screen bg-[#FAFAFA]">
+      <div className="grid min-h-screen lg:grid-cols-[0.9fr_1.1fr]">
         {/* LEFT PANEL */}
-        <aside className="relative hidden overflow-hidden bg-[#18181B] px-10 py-12 text-white lg:flex lg:flex-col lg:justify-between xl:px-16">
-          <div className="pointer-events-none absolute -right-32 top-20 h-96 w-96 rounded-full bg-blue-600/20 blur-[100px]" />
+        <aside className="relative hidden overflow-hidden bg-[#18181B] px-10 py-10 text-white lg:flex lg:flex-col lg:justify-between xl:px-16 xl:py-12">
+          {/* Background decorations */}
+          <div className="pointer-events-none absolute -right-40 top-10 h-[500px] w-[500px] rounded-full bg-orange-500/[0.08] blur-[120px]" />
 
-          <div className="pointer-events-none absolute -bottom-32 -left-32 h-96 w-96 rounded-full bg-blue-500/10 blur-[100px]" />
+          <div className="pointer-events-none absolute -bottom-40 -left-40 h-[500px] w-[500px] rounded-full bg-orange-500/[0.06] blur-[120px]" />
 
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_1px_1px,rgba(255,255,255,0.045)_1px,transparent_0)] bg-[size:28px_28px]" />
+
+          {/* Brand */}
           <div className="relative z-10">
             <Link to="/" className="inline-flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#2563EB]">
-                <Building2 size={21} />
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F97316] text-white">
+                <ArrowUpRight size={22} />
               </div>
 
               <span className="text-xl font-bold tracking-tight">
-                NextStep
+                NextStep<span className="text-[#F97316]">.</span>
               </span>
             </Link>
           </div>
 
+          {/* Main content */}
           <div className="relative z-10 max-w-lg">
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] px-3 py-2">
-              <Building2 size={14} className="text-blue-300" />
+            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-2">
+              <Building2 size={14} className="text-[#F97316]" />
 
-              <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-blue-200">
-                Employer registration
+              <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-300">
+                Employer onboarding
               </span>
             </div>
 
-            <h1 className="text-5xl font-semibold leading-[1.08] tracking-[-0.06em] xl:text-6xl">
-              Build your team.
-              <span className="mt-2 block text-blue-300">
-                Find your next talent.
+            <h1 className="text-5xl font-semibold leading-[1.12] tracking-[-0.055em] xl:text-6xl">
+              Find the people
+              <span className="mt-2 block text-[#F97316]">
+                who move you forward.
               </span>
             </h1>
 
-            <p className="mt-6 max-w-md text-sm leading-7 text-zinc-400">
-              Create your company account, introduce your organization, and
-              connect with talented people looking for their next opportunity.
+            <p className="mt-6 max-w-md text-[14px] leading-7 text-zinc-400">
+              Build your company presence, connect with talented candidates, and
+              discover the people who will help your organization grow.
             </p>
 
-            <div className="mt-12 space-y-5">
+            {/* Features */}
+            <div className="mt-12 space-y-6">
               {[
                 {
                   icon: ShieldCheck,
-                  title: "Simple company registration",
-                  description: "Create an account using your company email.",
+                  title: "Simple registration",
+                  description:
+                    "Create your employer account in just a few steps.",
                 },
                 {
                   icon: Users,
-                  title: "Connect with talent",
+                  title: "Access talented candidates",
                   description: "Discover job seekers and emerging graduates.",
                 },
                 {
-                  icon: Building2,
-                  title: "Manage your organization",
-                  description: "Build your company presence on NextStep.",
+                  icon: BriefcaseBusiness,
+                  title: "Grow your organization",
+                  description:
+                    "Build your company presence and post opportunities.",
                 },
               ].map((item) => {
                 const Icon = item.icon;
 
                 return (
-                  <div key={item.title} className="flex items-center gap-4">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.05] text-blue-300">
-                      <Icon size={18} />
+                  <div key={item.title} className="flex items-start gap-4">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-[#F97316]">
+                      <Icon size={19} />
                     </div>
 
                     <div>
-                      <h3 className="text-sm font-semibold text-white">
+                      <h3 className="text-[13px] font-semibold text-white">
                         {item.title}
                       </h3>
 
-                      <p className="mt-1 text-xs text-zinc-500">
+                      <p className="mt-1 text-[12px] leading-5 text-zinc-500">
                         {item.description}
                       </p>
                     </div>
@@ -203,34 +303,52 @@ export default function CompanyRegister() {
                 );
               })}
             </div>
+
+            {/* Small trust line */}
+            <div className="mt-12 flex items-center gap-3">
+              <div className="flex -space-x-2">
+                {[1, 2, 3].map((item) => (
+                  <div
+                    key={item}
+                    className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#18181B] bg-zinc-800 text-zinc-400"
+                  >
+                    <Users size={13} />
+                  </div>
+                ))}
+              </div>
+
+              <p className="text-[11px] text-zinc-400">
+                Built to connect companies with talent.
+              </p>
+            </div>
           </div>
 
+          {/* Footer */}
           <div className="relative z-10 border-t border-white/10 pt-6">
-            <p className="text-xs text-zinc-500">
+            <p className="text-[11px] text-zinc-500">
               © {new Date().getFullYear()} NextStep. All rights reserved.
             </p>
           </div>
         </aside>
 
         {/* RIGHT PANEL */}
-        <main className="flex min-h-screen flex-col px-5 py-8 sm:px-10 lg:px-12 xl:px-20">
-          <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col">
-
+        <main className="flex min-h-screen flex-col px-5 py-7 sm:px-8 sm:py-10 lg:px-12 xl:px-16">
+          <div className="mx-auto flex w-full max-w-[620px] flex-1 flex-col">
             {/* Mobile brand */}
             <div className="mb-8 flex items-center justify-between lg:hidden">
-              <Link to="/" className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#2563EB] text-white">
-                  <Building2 size={18} />
+              <Link to="/" className="inline-flex items-center gap-2.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#F97316] text-white">
+                  <ArrowUpRight size={20} />
                 </div>
 
-                <span className="font-bold text-[#18181B]">
-                  NextStep
+                <span className="text-lg font-bold tracking-tight text-[#18181B]">
+                  NextStep<span className="text-[#F97316]">.</span>
                 </span>
               </Link>
 
               <Link
                 to="/"
-                className="text-xs font-medium text-zinc-500 hover:text-[#2563EB]"
+                className="text-xs font-medium text-zinc-500 transition-colors hover:text-[#F97316]"
               >
                 Back to home
               </Link>
@@ -238,22 +356,50 @@ export default function CompanyRegister() {
 
             {/* Header */}
             <div className="mb-8">
-              <div className="mb-3 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#2563EB]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB]" />
-                Company account
+              <div className="mb-3 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#F97316]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#F97316]" />
+                Employer registration
               </div>
 
-              <h2 className="text-3xl font-semibold tracking-[-0.05em] text-[#18181B] sm:text-4xl">
-                Register your company
+              <h2 className="text-3xl font-semibold tracking-[-0.045em] text-[#18181B] sm:text-[36px]">
+                Create your company account
               </h2>
 
-              <p className="mt-3 max-w-lg text-sm leading-6 text-zinc-500">
-                Follow these steps to create your company account on NextStep.
+              <p className="mt-3 max-w-lg text-[13px] leading-6 text-zinc-500">
+                Get started by creating your account and setting up your company
+                profile.
               </p>
             </div>
 
             {/* Progress */}
-            <div className="mb-9">
+            <div className="mb-8">
+              <div className="mb-4 flex items-center justify-between">
+                <span className="text-[11px] font-semibold text-zinc-500">
+                  STEP {currentStep} OF 3
+                </span>
+
+                <span className="text-[11px] font-medium text-[#F97316]">
+                  {currentStep === 1
+                    ? "Account setup"
+                    : currentStep === 2
+                      ? "Email verification"
+                      : "Company information"}
+                </span>
+              </div>
+
+              <div className="mb-5 flex gap-1.5">
+                {steps.map((step) => (
+                  <div
+                    key={step.number}
+                    className={`h-1 flex-1 rounded-full transition-all duration-300 ${
+                      currentStep >= step.number
+                        ? "bg-[#F97316]"
+                        : "bg-zinc-200"
+                    }`}
+                  />
+                ))}
+              </div>
+
               <div className="flex items-center">
                 {steps.map((step, index) => {
                   const completed = currentStep > step.number;
@@ -262,23 +408,25 @@ export default function CompanyRegister() {
                   return (
                     <div
                       key={step.number}
-                      className="flex flex-1 items-center last:flex-none"
+                      className={`flex flex-1 items-center ${
+                        index === steps.length - 1 ? "flex-none" : ""
+                      }`}
                     >
-                      <div className="flex flex-col items-center gap-2">
+                      <div className="flex items-center gap-2">
                         <div
-                          className={`flex h-9 w-9 items-center justify-center rounded-full border text-xs font-bold transition-all ${
+                          className={`flex h-7 w-7 items-center justify-center rounded-full text-[10px] font-bold transition-all ${
                             completed
-                              ? "border-[#2563EB] bg-[#2563EB] text-white"
+                              ? "bg-[#F97316] text-white"
                               : active
-                                ? "border-[#2563EB] bg-blue-50 text-[#2563EB]"
-                                : "border-zinc-200 bg-white text-zinc-400"
+                                ? "bg-orange-50 text-[#F97316] ring-1 ring-[#F97316]"
+                                : "bg-zinc-100 text-zinc-400"
                           }`}
                         >
-                          {completed ? <Check size={16} /> : step.number}
+                          {completed ? <Check size={13} /> : step.number}
                         </div>
 
                         <span
-                          className={`whitespace-nowrap text-[10px] font-semibold ${
+                          className={`whitespace-nowrap text-[10px] font-medium sm:text-[11px] ${
                             active || completed
                               ? "text-[#18181B]"
                               : "text-zinc-400"
@@ -289,11 +437,7 @@ export default function CompanyRegister() {
                       </div>
 
                       {index !== steps.length - 1 && (
-                        <div
-                          className={`mx-3 mb-5 h-px flex-1 ${
-                            completed ? "bg-[#2563EB]" : "bg-zinc-200"
-                          }`}
-                        />
+                        <div className="mx-3 h-px flex-1 bg-zinc-200 sm:mx-5" />
                       )}
                     </div>
                   );
@@ -301,30 +445,28 @@ export default function CompanyRegister() {
               </div>
             </div>
 
-            {/* Feedback message */}
+            {/* Message */}
             {message && (
               <div
-                className={`mb-5 flex items-start gap-2.5 rounded-lg border px-4 py-3 text-xs leading-5 ${
-                  message.toLowerCase().includes("success") ||
+                className={`mb-5 flex items-start gap-3 rounded-xl border px-4 py-3 ${
                   message.toLowerCase().includes("sent") ||
                   message.toLowerCase().includes("verified")
-                    ? "border-blue-100 bg-blue-50 text-blue-800"
+                    ? "border-orange-100 bg-orange-50/70 text-orange-800"
                     : "border-red-100 bg-red-50 text-red-700"
                 }`}
               >
-                <CheckCircle2 size={15} className="mt-0.5 shrink-0" />
-                <span>{message}</span>
+                <ShieldCheck size={16} className="mt-0.5 shrink-0" />
+
+                <p className="text-[12px] leading-5">{message}</p>
               </div>
             )}
 
             {/* STEP 1: ACCOUNT */}
             {currentStep === 1 && (
-              <form
-                onSubmit=""
-                className="space-y-5"
-              >
+              <form onSubmit={handleAccountSubmit} className="space-y-5">
+                {/* Email */}
                 <div>
-                  <label className="mb-2 block text-xs font-semibold text-zinc-700">
+                  <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
                     Company email address
                   </label>
 
@@ -334,7 +476,7 @@ export default function CompanyRegister() {
                       className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400"
                     />
 
-                    <input
+                    <Input
                       type="email"
                       name="email"
                       value={account.email}
@@ -349,8 +491,9 @@ export default function CompanyRegister() {
                   {renderError("email")}
                 </div>
 
+                {/* Password */}
                 <div>
-                  <label className="mb-2 block text-xs font-semibold text-zinc-700">
+                  <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
                     Password
                   </label>
 
@@ -360,7 +503,7 @@ export default function CompanyRegister() {
                       className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400"
                     />
 
-                    <input
+                    <Input
                       type={showPassword ? "text" : "password"}
                       name="password"
                       value={account.password}
@@ -371,24 +514,22 @@ export default function CompanyRegister() {
                       required
                     />
 
-                    <button
+                    <Button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700"
+                      aria-label="Toggle password visibility"
+                      className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-400 transition-colors hover:text-[#F97316]"
                     >
-                      {showPassword ? (
-                        <EyeOff size={17} />
-                      ) : (
-                        <Eye size={17} />
-                      )}
-                    </button>
+                      {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                    </Button>
                   </div>
 
                   {renderError("password")}
                 </div>
 
+                {/* Confirm password */}
                 <div>
-                  <label className="mb-2 block text-xs font-semibold text-zinc-700">
+                  <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
                     Confirm password
                   </label>
 
@@ -398,7 +539,7 @@ export default function CompanyRegister() {
                       className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400"
                     />
 
-                    <input
+                    <Input
                       type={showConfirmPassword ? "text" : "password"}
                       name="password_confirmation"
                       value={account.password_confirmation}
@@ -409,80 +550,92 @@ export default function CompanyRegister() {
                       required
                     />
 
-                    <button
+                    <Button
                       type="button"
                       onClick={() =>
                         setShowConfirmPassword(!showConfirmPassword)
                       }
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700"
+                      aria-label="Toggle confirm password visibility"
+                      className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-400 transition-colors hover:text-[#F97316]"
                     >
                       {showConfirmPassword ? (
                         <EyeOff size={17} />
                       ) : (
                         <Eye size={17} />
                       )}
-                    </button>
+                    </Button>
                   </div>
 
                   {renderError("password_confirmation")}
                 </div>
 
-                <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-4">
-                  <div className="flex gap-3">
-                    <ShieldCheck
-                      size={18}
-                      className="shrink-0 text-[#2563EB]"
-                    />
+                {/* Security notice */}
+                <div className="flex gap-3 rounded-xl border border-zinc-200 bg-zinc-50/80 p-4">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-[#F97316] ring-1 ring-zinc-200">
+                    <ShieldCheck size={18} />
+                  </div>
 
-                    <p className="text-xs leading-5 text-zinc-500">
-                      We will send a verification code to this email address
-                      before you complete your company profile.
+                  <div>
+                    <p className="text-[12px] font-semibold text-[#18181B]">
+                      Email verification required
+                    </p>
+
+                    <p className="mt-1 text-[11px] leading-5 text-zinc-500">
+                      We'll send a verification code to your company email
+                      before proceeding.
                     </p>
                   </div>
                 </div>
 
-                <button
+                {/* Continue */}
+                <Button
                   type="submit"
-                  disabled={loading}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-5 py-3.5 text-sm font-semibold text-white transition-all hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="group flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#F97316] px-5 text-[13px] font-semibold text-white transition-all hover:bg-[#EA580C] active:scale-[0.99]"
                 >
-                  {loading ? "Creating account..." : "Continue"}
-
-                  {!loading && <ArrowRight size={17} />}
-                </button>
+                  Continue
+                  <ArrowRight
+                    size={17}
+                    className="transition-transform group-hover:translate-x-1"
+                  />
+                </Button>
               </form>
             )}
 
             {/* STEP 2: OTP */}
             {currentStep === 2 && (
-              <form
-                onSubmit={handleVerifyOtp}
-                className="space-y-6"
-              >
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-[#2563EB]">
-                  <Mail size={25} />
+              <form onSubmit={handleVerifyOtp} className="space-y-6">
+                {/* Icon */}
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-orange-50 text-[#F97316]">
+                  <Mail size={22} />
                 </div>
 
+                {/* Text */}
                 <div>
                   <h3 className="text-xl font-semibold tracking-tight text-[#18181B]">
                     Verify your email
                   </h3>
 
-                  <p className="mt-2 text-sm leading-6 text-zinc-500">
-                    We sent a six-digit verification code to:
+                  <p className="mt-2 text-[13px] leading-6 text-zinc-500">
+                    We've sent a six-digit verification code to your email
+                    address.
                   </p>
 
-                  <p className="mt-1 text-sm font-semibold text-[#18181B]">
-                    {account.email}
-                  </p>
+                  <div className="mt-3 inline-flex items-center gap-2 rounded-lg bg-zinc-100 px-3 py-2">
+                    <Mail size={14} className="text-zinc-500" />
+
+                    <span className="text-[12px] font-semibold text-[#18181B]">
+                      {account.email}
+                    </span>
+                  </div>
                 </div>
 
+                {/* OTP */}
                 <div>
-                  <label className="mb-3 block text-xs font-semibold text-zinc-700">
+                  <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
                     Verification code
                   </label>
 
-                  <input
+                  <Input
                     type="text"
                     inputMode="numeric"
                     autoComplete="one-time-code"
@@ -493,38 +646,43 @@ export default function CompanyRegister() {
                       setErrors({});
                     }}
                     placeholder="000000"
-                    className={`${inputClass("otp")} text-center text-2xl font-bold tracking-[0.5em]`}
+                    className={`${inputClass("otp")} h-14 text-center text-xl font-bold tracking-[0.5em]`}
                   />
 
                   {renderError("otp")}
                 </div>
 
-                <button
+                {/* Verify */}
+                <Button
                   type="submit"
                   disabled={loading || otp.length !== 6}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-5 py-3.5 text-sm font-semibold text-white transition-all hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="group flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#F97316] px-5 text-[13px] font-semibold text-white transition-all hover:bg-[#EA580C] disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {loading ? "Verifying..." : "Verify email"}
+                  Verify email
+                  <ArrowRight
+                    size={17}
+                    className="transition-transform group-hover:translate-x-1"
+                  />
+                </Button>
 
-                  {!loading && <ArrowRight size={17} />}
-                </button>
-
-                <div className="text-center">
-                  <p className="text-xs text-zinc-500">
-                    Didn't receive the code?
+                {/* Resend */}
+                <div className="rounded-xl border border-zinc-200 bg-white p-4 text-center">
+                  <p className="text-[12px] text-zinc-500">
+                    Didn't receive your code?
                   </p>
 
-                  <button
+                  <Button
                     type="button"
                     onClick={handleResendOtp}
                     disabled={resending}
-                    className="mt-2 text-xs font-semibold text-[#2563EB] hover:text-[#1D4ED8] disabled:opacity-50"
+                    className="mt-2 text-[12px] font-semibold text-[#F97316] transition-colors hover:text-[#EA580C] disabled:opacity-50"
                   >
                     {resending ? "Sending..." : "Resend verification code"}
-                  </button>
+                  </Button>
                 </div>
 
-                <button
+                {/* Back */}
+                <Button
                   type="button"
                   onClick={() => {
                     setCurrentStep(1);
@@ -532,286 +690,443 @@ export default function CompanyRegister() {
                     setErrors({});
                     setMessage("");
                   }}
-                  className="mx-auto flex items-center gap-2 text-xs font-medium text-zinc-500 transition-colors hover:text-[#18181B]"
+                  className="mx-auto flex items-center gap-2 text-[12px] font-medium text-zinc-500 transition-colors hover:text-[#18181B]"
                 >
-                  <ArrowLeft size={14} />
+                  <ArrowLeft size={15} />
                   Back to account details
-                </button>
+                </Button>
               </form>
             )}
 
-            {/* STEP 3: COMPANY INFORMATION */}
+            {/* STEP 3: COMPANY PROFILE */}
             {currentStep === 3 && (
               <form
                 onSubmit={handleCompanySubmit}
-                className="space-y-5"
+                className="space-y-5 overflow-auto"
               >
-                <div className="mb-2">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB]">
-                    <Building2 size={22} />
+                {/* Introduction */}
+                <div>
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-50 text-[#F97316]">
+                    <Building2 size={20} />
                   </div>
 
                   <h3 className="mt-4 text-xl font-semibold tracking-tight text-[#18181B]">
-                    Tell us about your company
+                    Company information
                   </h3>
 
-                  <p className="mt-2 text-sm leading-6 text-zinc-500">
-                    Complete your organization profile to get started.
+                  <p className="mt-2 text-[13px] leading-6 text-zinc-500">
+                    Tell us about your organization and where it is located.
                   </p>
                 </div>
 
-                <div>
-                  <label className="mb-2 block text-xs font-semibold text-zinc-700">
-                    Company name *
-                  </label>
+                {/* Basic company information */}
+                <div className="space-y-5">
+                  <h4 className="text-sm font-semibold text-[#18181B]">
+                    Basic information
+                  </h4>
 
-                  <input
-                    type="text"
-                    name="company_name"
-                    value={company.company_name}
-                    onChange={updateCompany}
-                    placeholder="Enter your company name"
-                    className={inputClass("company_name")}
-                    required
-                  />
-
-                  {renderError("company_name")}
-                </div>
-
-                <div>
-                  <label className="mb-2 block text-xs font-semibold text-zinc-700">
-                    Company registration number
-                  </label>
-
-                  <input
-                    type="text"
-                    name="registration_number"
-                    value={company.registration_number}
-                    onChange={updateCompany}
-                    placeholder="Enter registration number (if available)"
-                    className={inputClass("registration_number")}
-                  />
-
-                  {renderError("registration_number")}
-                </div>
-
-                <div>
-                  <label className="mb-2 block text-xs font-semibold text-zinc-700">
-                    Industry *
-                  </label>
-
-                  <select
-                    name="industry"
-                    value={company.industry}
-                    onChange={updateCompany}
-                    className={inputClass("industry")}
-                    required
-                  >
-                    <option value="">Select your industry</option>
-                    <option value="Information Technology">
-                      Information Technology
-                    </option>
-                    <option value="Education">Education</option>
-                    <option value="Finance and Banking">
-                      Finance and Banking
-                    </option>
-                    <option value="Healthcare">Healthcare</option>
-                    <option value="Manufacturing">Manufacturing</option>
-                    <option value="Retail and E-commerce">
-                      Retail and E-commerce
-                    </option>
-                    <option value="Construction">Construction</option>
-                    <option value="Hospitality and Tourism">
-                      Hospitality and Tourism
-                    </option>
-                    <option value="Media and Communication">
-                      Media and Communication
-                    </option>
-                    <option value="Other">Other</option>
-                  </select>
-
-                  {renderError("industry")}
-                </div>
-
-                <div className="grid gap-5 sm:grid-cols-2">
+                  {/* Company name */}
                   <div>
-                    <label className="mb-2 block text-xs font-semibold text-zinc-700">
-                      Company email
+                    <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
+                      Company name <span className="text-[#F97316]">*</span>
                     </label>
-
-                    <input
-                      type="email"
-                      value={account.email}
-                      disabled
-                      className={`${inputClass("email")} cursor-not-allowed bg-zinc-50 text-zinc-500`}
-                    />
-                  </div>
-
-                  <div>
-                    <label className="mb-2 block text-xs font-semibold text-zinc-700">
-                      Phone number *
-                    </label>
-
-                    <input
-                      type="tel"
-                      name="phone"
-                      value={company.phone}
-                      onChange={updateCompany}
-                      placeholder="+95 ..."
-                      className={inputClass("phone")}
-                      required
-                    />
-
-                    {renderError("phone")}
-                  </div>
-                </div>
-
-                <div>
-                  <label className="mb-2 block text-xs font-semibold text-zinc-700">
-                    Website
-                  </label>
-
-                  <input
-                    type="url"
-                    name="website"
-                    value={company.website}
-                    onChange={updateCompany}
-                    placeholder="https://www.example.com"
-                    className={inputClass("website")}
-                  />
-
-                  {renderError("website")}
-                </div>
-
-                <div>
-                  <label className="mb-2 block text-xs font-semibold text-zinc-700">
-                    Company description *
-                  </label>
-
-                  <textarea
-                    name="description"
-                    value={company.description}
-                    onChange={updateCompany}
-                    placeholder="Tell us about your company, what you do, and your organization..."
-                    rows={4}
-                    className={`${inputClass("description")} resize-y`}
-                    required
-                  />
-
-                  {renderError("description")}
-                </div>
-
-                <div className="border-t border-zinc-200 pt-5">
-                  <div className="mb-4 flex items-center gap-2">
-                    <MapPin size={16} className="text-[#2563EB]" />
-
-                    <h4 className="text-sm font-semibold text-[#18181B]">
-                      Company location
-                    </h4>
-                  </div>
-
-                  <div>
-                    <label className="mb-2 block text-xs font-semibold text-zinc-700">
-                      Address *
-                    </label>
-
-                    <input
+                    <Input
                       type="text"
-                      name="address"
-                      value={company.address}
+                      name="name"
+                      value={company.name}
                       onChange={updateCompany}
-                      placeholder="Building, street, township..."
-                      className={inputClass("address")}
+                      placeholder="Enter your company name"
+                      className={inputClass("name")}
                       required
                     />
-
-                    {renderError("address")}
+                    {renderError("name")}
                   </div>
 
+                  {/* Registration number */}
+                  <div>
+                    <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
+                      Registration number{" "}
+                      <span className="text-[#F97316]">*</span>
+                    </label>
+                    <Input
+                      type="text"
+                      name="registration_number"
+                      value={company.registration_number}
+                      onChange={updateCompany}
+                      placeholder="Enter company registration number"
+                      className={inputClass("registration_number")}
+                      required
+                    />
+                    {renderError("registration_number")}
+                  </div>
+
+                  {/* Industry and company size */}
+                  <div className="grid gap-5 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
+                        Industry <span className="text-[#F97316]">*</span>
+                      </label>
+                      <Select
+                        name="industry"
+                        value={company.industry}
+                        onChange={updateCompany}
+                        className={inputClass("industry")}
+                        required
+                      >
+                        <option value="">Select industry</option>
+                        {industries.map((industry) => (
+                          <option key={industry} value={industry}>
+                            {industry}
+                          </option>
+                        ))}
+                      </Select>
+                      {renderError("industry")}
+                    </div>
+
+                    <div>
+                      <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
+                        Company size
+                      </label>
+                      <Select
+                        name="company_size"
+                        value={company.company_size}
+                        onChange={updateCompany}
+                        className={inputClass("company_size")}
+                      >
+                        <option value="">Select company size</option>
+                        <option value="1-10">1–10 employees</option>
+                        <option value="11-50">11–50 employees</option>
+                        <option value="51-200">51–200 employees</option>
+                        <option value="201-500">201–500 employees</option>
+                        <option value="501-1000">501–1,000 employees</option>
+                        <option value="1000+">1,000+ employees</option>
+                      </Select>
+                      {renderError("company_size")}
+                    </div>
+                  </div>
+
+                  {/* Founded year */}
+                  <div>
+                    <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
+                      Founded year
+                    </label>
+                    <Input
+                      type="number"
+                      name="founded_year"
+                      value={company.founded_year}
+                      onChange={updateCompany}
+                      placeholder="e.g. 2015"
+                      min="1800"
+                      max={new Date().getFullYear()}
+                      className={inputClass("founded_year")}
+                    />
+                    {renderError("founded_year")}
+                  </div>
+
+                  {/* Email and phone */}
+                  <div className="grid gap-5 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
+                        Company email
+                      </label>
+                      <div className="relative">
+                        <Mail
+                          size={15}
+                          className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400"
+                        />
+                        <Input
+                          type="email"
+                          name="email"
+                          value={company.email}
+                          onChange={updateCompany}
+                          placeholder="company@example.com"
+                          className={`${inputClass("email")} pl-10`}
+                        />
+                      </div>
+                      {renderError("email")}
+                    </div>
+
+                    <div>
+                      <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
+                        Phone number
+                      </label>
+                      <Input
+                        type="tel"
+                        name="phone"
+                        value={company.phone}
+                        onChange={updateCompany}
+                        placeholder="+95 ..."
+                        className={inputClass("phone")}
+                      />
+                      {renderError("phone")}
+                    </div>
+                  </div>
+
+                  {/* Website */}
+                  <div>
+                    <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
+                      Company website
+                    </label>
+                    <div className="relative">
+                      <Globe
+                        size={16}
+                        className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400"
+                      />
+                      <Input
+                        type="url"
+                        name="website"
+                        value={company.website}
+                        onChange={updateCompany}
+                        placeholder="https://www.example.com"
+                        className={`${inputClass("website")} pl-11`}
+                      />
+                    </div>
+                    {renderError("website")}
+                  </div>
+
+                  {/* Facebook URL */}
+                  <div>
+                    <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
+                      Facebook page
+                    </label>
+                    <Input
+                      type="url"
+                      name="facebook_url"
+                      value={company.facebook_url}
+                      onChange={updateCompany}
+                      placeholder="https://www.facebook.com/yourcompany"
+                      className={inputClass("facebook_url")}
+                    />
+                    {renderError("facebook_url")}
+                  </div>
+
+                  {/* Description */}
+                  <div>
+                    <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
+                      Company description
+                    </label>
+                    <Textarea
+                      name="description"
+                      value={company.description}
+                      onChange={updateCompany}
+                      placeholder="Introduce your company, services, and what makes your organization unique..."
+                      rows={4}
+                      className={`${inputClass("description")} resize-y`}
+                    />
+                    {renderError("description")}
+                  </div>
+                </div>
+
+                {/* Company location */}
+                <div className="border-t border-zinc-200 pt-5">
+                  <div className="mb-5 flex items-center gap-3">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-50 text-[#F97316]">
+                      <MapPin size={18} />
+                    </div>
+                    <div>
+                      <h4 className="text-[13px] font-semibold text-[#18181B]">
+                        Company location
+                      </h4>
+                      <p className="mt-0.5 text-[11px] text-zinc-500">
+                        Provide your organization's registered or operating
+                        location.
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Country and Region/State */}
+                  <div className="grid gap-5 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
+                        Country
+                      </label>
+                      <Input
+                        type="text"
+                        name="country_id"
+                        value={company.country_id}
+                        onChange={updateCompany}
+                        placeholder="Country"
+                        className={inputClass("country_id")}
+                      />
+                      {renderError("country_id")}
+                    </div>
+
+                    <div>
+                      <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
+                        Region / State
+                      </label>
+                      <Input
+                        type="text"
+                        name="region_state_id"
+                        value={company.region_state_id}
+                        onChange={updateCompany}
+                        placeholder="Region or state"
+                        className={inputClass("region_state_id")}
+                      />
+                      {renderError("region_state_id")}
+                    </div>
+                  </div>
+
+                  {/* City and Township */}
                   <div className="mt-5 grid gap-5 sm:grid-cols-2">
                     <div>
-                      <label className="mb-2 block text-xs font-semibold text-zinc-700">
-                        City *
+                      <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
+                        City
                       </label>
-
-                      <input
+                      <Input
                         type="text"
-                        name="city"
-                        value={company.city}
+                        name="city_id"
+                        value={company.city_id}
                         onChange={updateCompany}
-                        placeholder="e.g. Yangon"
-                        className={inputClass("city")}
-                        required
+                        placeholder="City"
+                        className={inputClass("city_id")}
                       />
-
-                      {renderError("city")}
+                      {renderError("city_id")}
                     </div>
 
                     <div>
-                      <label className="mb-2 block text-xs font-semibold text-zinc-700">
-                        Country *
+                      <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
+                        Township
                       </label>
-
-                      <input
+                      <Input
                         type="text"
-                        name="country"
-                        value={company.country}
+                        name="township_id"
+                        value={company.township_id}
                         onChange={updateCompany}
-                        className={inputClass("country")}
-                        required
+                        placeholder="Township"
+                        className={inputClass("township_id")}
                       />
-
-                      {renderError("country")}
+                      {renderError("township_id")}
                     </div>
+                  </div>
+
+                  {/* Ward and Street */}
+                  <div className="mt-5 grid gap-5 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
+                        Ward
+                      </label>
+                      <Input
+                        type="text"
+                        name="ward_id"
+                        value={company.ward_id}
+                        onChange={updateCompany}
+                        placeholder="Ward"
+                        className={inputClass("ward_id")}
+                      />
+                      {renderError("ward_id")}
+                    </div>
+
+                    <div>
+                      <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
+                        Street
+                      </label>
+                      <Input
+                        type="text"
+                        name="street_id"
+                        value={company.street_id}
+                        onChange={updateCompany}
+                        placeholder="Street"
+                        className={inputClass("street_id")}
+                      />
+                      {renderError("street_id")}
+                    </div>
+                  </div>
+
+                  {/* Address line and postal code */}
+                  <div className="mt-5">
+                    <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
+                      Address line
+                    </label>
+                    <Input
+                      type="text"
+                      name="address_line"
+                      value={company.address_line}
+                      onChange={updateCompany}
+                      placeholder="Building name, floor, unit number..."
+                      className={inputClass("address_line")}
+                    />
+                    {renderError("address_line")}
+                  </div>
+
+                  <div className="mt-5">
+                    <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
+                      Postal code
+                    </label>
+                    <Input
+                      type="text"
+                      name="postal_code"
+                      value={company.postal_code}
+                      onChange={updateCompany}
+                      placeholder="Postal code"
+                      className={inputClass("postal_code")}
+                    />
+                    {renderError("postal_code")}
                   </div>
                 </div>
 
-                <div className="rounded-lg border border-blue-100 bg-blue-50 p-4">
-                  <div className="flex gap-3">
-                    <ShieldCheck
-                      size={18}
-                      className="shrink-0 text-[#2563EB]"
-                    />
-
-                    <p className="text-xs leading-5 text-blue-900">
-                      After submitting your company information, you can
-                      access your company account and start using NextStep.
+                {/* Notice */}
+                <div className="flex gap-3 rounded-xl border border-orange-100 bg-orange-50/60 p-4">
+                  <ShieldCheck
+                    size={18}
+                    className="mt-0.5 shrink-0 text-[#F97316]"
+                  />
+                  <div>
+                    <p className="text-[12px] font-semibold text-[#18181B]">
+                      Your company profile
+                    </p>
+                    <p className="mt-1 text-[11px] leading-5 text-zinc-600">
+                      Make sure your information is accurate. It helps job
+                      seekers learn about your organization and builds trust.
                     </p>
                   </div>
                 </div>
 
-                <button
+                {/* Submit */}
+                <Button
                   type="submit"
                   disabled={loading}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-5 py-3.5 text-sm font-semibold text-white transition-all hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="group flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#F97316] px-5 text-[13px] font-semibold text-white transition-all hover:bg-[#EA580C] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {loading ? "Creating company profile..." : "Complete registration"}
+                  {loading ? (
+                    <>
+                      <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                      Completing registration...
+                    </>
+                  ) : (
+                    <>
+                      Complete registration
+                      <ArrowUpRight
+                        size={17}
+                        className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                      />
+                    </>
+                  )}
+                </Button>
 
-                  {!loading && <ArrowUpRight size={17} />}
-                </button>
-
-                <button
+                {/* Back */}
+                <Button
                   type="button"
                   onClick={() => {
                     setCurrentStep(2);
                     setErrors({});
                     setMessage("");
                   }}
-                  className="mx-auto flex items-center gap-2 text-xs font-medium text-zinc-500 transition-colors hover:text-[#18181B]"
+                  className="mx-auto flex items-center gap-2 text-[12px] font-medium text-zinc-500 transition-colors hover:text-[#18181B]"
                 >
-                  <ArrowLeft size={14} />
+                  <ArrowLeft size={15} />
                   Back to verification
-                </button>
+                </Button>
               </form>
             )}
 
-            {/* Footer */}
-            <div className="mt-auto border-t border-zinc-200 pt-6">
-              <p className="text-center text-xs text-zinc-500">
+            {/* FOOTER */}
+            <div className="mt-8 border-t border-zinc-200 pt-5">
+              <p className="text-center text-[12px] text-zinc-500">
                 Already have an account?{" "}
                 <Link
                   to="/login"
-                  className="font-semibold text-[#2563EB] hover:text-[#1D4ED8]"
+                  className="font-semibold text-[#18181B] transition-colors hover:text-[#F97316]"
                 >
                   Sign in
                 </Link>
@@ -821,11 +1136,16 @@ export default function CompanyRegister() {
                 Registering as an individual?{" "}
                 <Link
                   to="/register"
-                  className="font-medium text-zinc-600 underline underline-offset-2 hover:text-[#2563EB]"
+                  className="font-medium text-zinc-600 underline underline-offset-2 transition-colors hover:text-[#F97316]"
                 >
                   Create a normal account
                 </Link>
               </p>
+
+              <div className="mt-4 flex items-center justify-center gap-1.5 text-[10px] text-zinc-400">
+                <ShieldCheck size={13} className="text-[#F97316]" />
+                Secure company registration
+              </div>
             </div>
           </div>
         </main>

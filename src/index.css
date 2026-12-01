@@ -1,6 +1,9 @@
 
 @import "tailwindcss";
 
+body{
+  scrollbar-width: none;
+}
 
 /* Hide scrollbar but keep scrolling */
 .scrollbar-hide {
@@ -10,4 +13,10 @@
 
 .scrollbar-hide::-webkit-scrollbar {
   display: none; /* Chrome, Safari */
+}
+
+@import "tailwindcss";
+
+body {
+  font-family: "Manrope", sans-serif;
 }
