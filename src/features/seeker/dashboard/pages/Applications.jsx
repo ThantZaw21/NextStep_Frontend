@@ -1,0 +1,870 @@
+import { useEffect, useMemo, useState } from "react";
+import {
+  BriefcaseBusiness,
+  CalendarDays,
+  MapPin,
+  Building2,
+  Eye,
+  X,
+  Search,
+  Clock,
+  FileText,
+  ArrowUpRight,
+  Globe,
+  GraduationCap,
+  Banknote,
+  Users,
+  LoaderCircle,
+  ExternalLink,
+} from "lucide-react";
+import axiosClient from "../../../../services/axios";
+
+export default function Applications() {
+  const [applications, setApplications] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [filter, setFilter] = useState("All");
+  const [search, setSearch] = useState("");
+  const [selectedApplication, setSelectedApplication] = useState(null);
+
+  // Fetch authenticated user's applications.
+  useEffect(() => {
+    const fetchApplications = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+
+        const response = await axiosClient.get(
+          "/v1/applications/my-applications",
+        );
+
+        setApplications(
+          Array.isArray(response.data)
+            ? response.data
+            : response.data.data || [],
+        );
+      } catch (error) {
+        console.error("Failed to fetch applications:", error);
+        setError("Unable to load your applications. Please try again.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchApplications();
+  }, []);
+
+  // Generate filters from actual application statuses.
+  const filters = useMemo(() => {
+    const statuses = [
+      ...new Set(
+        applications
+          .map((application) => application.status?.label)
+          .filter(Boolean),
+      ),
+    ];
+
+    return ["All", ...statuses];
+  }, [applications]);
+
+  // Filter applications by status and search keyword.
+  const filteredApplications = applications.filter((application) => {
+    const jobTitle = application.job?.title || "";
+    const company =
+      application.job?.company?.name ||
+      application.job?.company?.company_name ||
+      "";
+
+    const matchesFilter =
+      filter === "All" || application.status?.label === filter;
+
+    const matchesSearch =
+      jobTitle.toLowerCase().includes(search.toLowerCase()) ||
+      company.toLowerCase().includes(search.toLowerCase());
+
+    return matchesFilter && matchesSearch;
+  });
+
+  const totalCount = applications.length;
+
+  const interviewCount = applications.filter(
+    (application) => application.status?.value?.toLowerCase() === "interview",
+  ).length;
+
+  const rejectedCount = applications.filter(
+    (application) => application.status?.value?.toLowerCase() === "rejected",
+  ).length;
+
+  const inProgressCount = applications.filter((application) => {
+    const status = application.status?.value?.toLowerCase();
+
+    return !["accepted", "rejected", "withdrawn"].includes(status);
+  }).length;
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-[#18181B]">
+            My Applications
+          </h1>
+          <p className="mt-1 text-sm text-[#71717A]">
+            Track and manage your job applications.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2 rounded-xl border border-[#BFDBFE] bg-blue-50 px-4 py-3">
+          <FileText size={18} className="text-[#2563EB]" />
+          <span className="text-sm font-medium text-[#18181B]">
+            {totalCount} applications
+          </span>
+        </div>
+      </div>
+
+      {/* Summary */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <SummaryCard
+          title="Total applications"
+          count={totalCount}
+          icon={<FileText size={20} />}
+          color="blue"
+        />
+
+        <SummaryCard
+          title="In progress"
+          count={inProgressCount}
+          icon={<Clock size={20} />}
+          color="orange"
+        />
+
+        <SummaryCard
+          title="Interviews"
+          count={interviewCount}
+          icon={<BriefcaseBusiness size={20} />}
+          color="green"
+        />
+
+        <SummaryCard
+          title="Rejected"
+          count={rejectedCount}
+          icon={<X size={20} />}
+          color="gray"
+        />
+      </div>
+
+      {/* Application List */}
+      <div className="rounded-2xl border border-[#E4E4E7] bg-white p-5 sm:p-6">
+        <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <h2 className="text-lg font-semibold text-[#18181B]">
+              Application history
+            </h2>
+            <p className="mt-1 text-sm text-[#71717A]">
+              Review your application progress.
+            </p>
+          </div>
+
+          <div className="relative w-full lg:max-w-[280px]">
+            <Search
+              size={18}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-[#A1A1AA]"
+            />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search jobs or companies..."
+              className="w-full rounded-xl border border-[#E4E4E7] bg-white py-2.5 pl-10 pr-4 text-sm outline-none transition focus:border-[#2563EB]"
+            />
+          </div>
+        </div>
+
+        {/* Filters */}
+        <div className="mb-5 flex gap-2 overflow-x-auto pb-1">
+          {filters.map((item) => (
+            <button
+              key={item}
+              onClick={() => setFilter(item)}
+              className={`shrink-0 rounded-lg px-4 py-2 text-sm font-medium transition ${
+                filter === item
+                  ? "bg-[#18181B] text-white"
+                  : "bg-[#F4F4F5] text-[#71717A] hover:bg-[#E4E4E7]"
+              }`}
+            >
+              {item}
+            </button>
+          ))}
+        </div>
+
+        {/* Loading */}
+        {loading && (
+          <div className="py-16 text-center">
+            <LoaderCircle
+              size={30}
+              className="mx-auto animate-spin text-[#2563EB]"
+            />
+            <p className="mt-4 text-sm text-[#71717A]">
+              Loading your applications...
+            </p>
+          </div>
+        )}
+
+        {/* Error */}
+        {!loading && error && (
+          <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-center">
+            <p className="text-sm text-red-600">{error}</p>
+          </div>
+        )}
+
+        {/* Application Cards */}
+        {!loading && !error && (
+          <div className="space-y-4">
+            {filteredApplications.map((application) => (
+              <ApplicationCard
+                key={application.id}
+                application={application}
+                onView={() => setSelectedApplication(application)}
+              />
+            ))}
+
+            {filteredApplications.length === 0 && (
+              <div className="py-16 text-center">
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F4F4F5] text-[#71717A]">
+                  <Search size={24} />
+                </div>
+
+                <h3 className="mt-4 font-semibold text-[#18181B]">
+                  {applications.length === 0
+                    ? "No applications yet"
+                    : "No applications found"}
+                </h3>
+
+                <p className="mt-2 text-sm text-[#71717A]">
+                  {applications.length === 0
+                    ? "Your submitted job applications will appear here."
+                    : "Try another search or filter."}
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Full Job and Application Details */}
+      {selectedApplication && (
+        <ApplicationDetails
+          application={selectedApplication}
+          onClose={() => setSelectedApplication(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+/* Summary Card */
+function SummaryCard({ title, count, icon, color }) {
+  const styles = {
+    blue: "bg-blue-50 text-blue-600",
+    orange: "bg-orange-50 text-orange-600",
+    green: "bg-green-50 text-green-600",
+    gray: "bg-[#F4F4F5] text-[#71717A]",
+  };
+
+  return (
+    <div className="rounded-2xl border border-[#E4E4E7] bg-white p-5">
+      <div className="flex items-center justify-between">
+        <p className="text-sm font-medium text-[#71717A]">{title}</p>
+        <div className={`rounded-xl p-2.5 ${styles[color]}`}>{icon}</div>
+      </div>
+
+      <p className="mt-4 text-3xl font-bold text-[#18181B]">{count}</p>
+    </div>
+  );
+}
+
+/* Status Styles */
+function getStatusStyle(status) {
+  const value = status?.toLowerCase();
+
+  const styles = {
+    submitted: "bg-blue-50 text-blue-700",
+    "under review": "bg-indigo-50 text-indigo-700",
+    interview: "bg-orange-50 text-orange-700",
+    accepted: "bg-green-50 text-green-700",
+    rejected: "bg-red-50 text-red-600",
+    withdrawn: "bg-[#F4F4F5] text-[#71717A]",
+  };
+
+  return styles[value] || "bg-[#F4F4F5] text-[#52525B]";
+}
+
+/* Application Card */
+function ApplicationCard({ application, onView }) {
+  const job = application.job;
+  const company = job?.company;
+
+  const companyName = company?.name || company?.company_name || "Company";
+
+  const appliedDate = formatDate(application.applied_at);
+
+  const employmentType =
+    getFieldName(job?.employment_type) || getFieldName(job?.job_type);
+
+  return (
+    <div className="rounded-xl border border-[#E4E4E7] p-4 transition hover:border-[#A1A1AA] sm:p-5">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex min-w-0 gap-4">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#18181B] text-white">
+            <Building2 size={22} />
+          </div>
+
+          <div className="min-w-0">
+            <h3 className="font-semibold text-[#18181B]">
+              {job?.title || "Untitled position"}
+            </h3>
+
+            <p className="mt-1 text-sm text-[#71717A]">{companyName}</p>
+
+            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-[#71717A]">
+              {job?.location && (
+                <span className="flex items-center gap-1.5">
+                  <MapPin size={14} />
+                  {job.location}
+                </span>
+              )}
+
+              {employmentType && (
+                <span className="flex items-center gap-1.5">
+                  <BriefcaseBusiness size={14} />
+                  {employmentType}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <span
+          className={`w-fit shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${getStatusStyle(
+            application.status?.value,
+          )}`}
+        >
+          {application.status?.label || "Unknown"}
+        </span>
+      </div>
+
+      <div className="mt-5 flex flex-col gap-3 border-t border-[#F4F4F5] pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <p className="flex items-center gap-2 text-sm text-[#71717A]">
+          <CalendarDays size={16} />
+          Applied on {appliedDate}
+        </p>
+
+        <button
+          onClick={onView}
+          className="flex items-center justify-center gap-2 rounded-xl border border-[#E4E4E7] px-4 py-2.5 text-sm font-medium text-[#18181B] transition hover:border-[#2563EB] hover:bg-blue-50"
+        >
+          <Eye size={16} />
+          View details
+          <ArrowUpRight size={15} />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* Full Job and Application Details Modal */
+function ApplicationDetails({ application, onClose }) {
+  const [jobDetails, setJobDetails] = useState(null);
+  const [loadingJob, setLoadingJob] = useState(true);
+  const [jobError, setJobError] = useState(null);
+
+  // Fetch the complete job post when the modal opens.
+  useEffect(() => {
+    const fetchJobDetails = async () => {
+      try {
+        setLoadingJob(true);
+        setJobError(null);
+
+        const response = await axiosClient.get(
+          `/v1/jobs/${application.job_id}`,
+        );
+
+        // Support common Laravel API response structures.
+        const payload = response.data;
+
+        const fullJob =
+          payload?.data?.job || payload?.data || payload?.job || payload;
+
+        setJobDetails(fullJob);
+      } catch (error) {
+        console.error("Failed to fetch full job details:", error);
+        setJobError(
+          "Unable to load the complete job details. Showing the available information instead.",
+        );
+      } finally {
+        setLoadingJob(false);
+      }
+    };
+
+    fetchJobDetails();
+  }, [application.job_id]);
+
+  // Use the full job response when available.
+  const job = jobDetails || application.job || {};
+  const company = job.company || application.job?.company || {};
+
+  const companyName = company.name || company.company_name || "Company";
+
+  const status = application.status?.value?.toLowerCase();
+
+  const statusStyles = {
+    submitted: "bg-blue-50 text-blue-700 border-blue-100",
+    "under review": "bg-indigo-50 text-indigo-700 border-indigo-100",
+    interview: "bg-orange-50 text-orange-700 border-orange-100",
+    accepted: "bg-green-50 text-green-700 border-green-100",
+    rejected: "bg-red-50 text-red-700 border-red-100",
+    withdrawn: "bg-zinc-100 text-zinc-700 border-zinc-200",
+  };
+
+  const salary = getSalary(job);
+  const employmentType =
+    getFieldName(job.employment_type) || getFieldName(job.job_type);
+
+  const workType = getFieldName(job.work_type);
+  const experience = getFieldName(job.experience_level);
+
+  const deadline = formatDate(job.application_deadline || job.deadline);
+
+  const vacancies = job.vacancies ?? job.number_of_vacancies;
+
+  return (
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-3 backdrop-blur-sm sm:p-5"
+      onClick={onClose}
+    >
+      <div
+        className="flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-white/20 bg-white shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Modal Header */}
+        <div className="flex shrink-0 items-start justify-between border-b border-[#E4E4E7] px-5 py-5 sm:px-7">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#71717A]">
+              Job and application details
+            </p>
+
+            <h2 className="mt-2 text-xl font-bold text-[#18181B] sm:text-2xl">
+              {job.title || application.job?.title || "Job details"}
+            </h2>
+
+            <p className="mt-1 text-sm text-[#71717A]">{companyName}</p>
+          </div>
+
+          <button
+            onClick={onClose}
+            className="rounded-xl p-2 text-[#71717A] transition hover:bg-[#F4F4F5] hover:text-[#18181B]"
+            aria-label="Close details"
+          >
+            <X size={20} />
+          </button>
+        </div>
+
+        {/* Scrollable Content */}
+        <div className="overflow-y-auto p-5 sm:p-7">
+          {/* Job Loading */}
+          {loadingJob && (
+            <div className="mb-5 flex items-center gap-3 rounded-xl border border-blue-100 bg-blue-50 p-4">
+              <LoaderCircle size={20} className="animate-spin text-[#2563EB]" />
+              <p className="text-sm text-blue-700">
+                Loading complete job information...
+              </p>
+            </div>
+          )}
+
+          {/* Job Fetch Error */}
+          {!loadingJob && jobError && (
+            <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4">
+              <p className="text-sm text-amber-800">{jobError}</p>
+            </div>
+          )}
+
+          <div className="space-y-7">
+            {/* Application Status */}
+            <section>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="font-semibold text-[#18181B]">
+                    Application status
+                  </h3>
+                  <p className="mt-1 text-xs text-[#71717A]">
+                    Current progress of your application
+                  </p>
+                </div>
+
+                <span
+                  className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${
+                    statusStyles[status] ||
+                    "border-zinc-200 bg-zinc-50 text-zinc-700"
+                  }`}
+                >
+                  {application.status?.label || "Unknown"}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 rounded-xl border border-[#E4E4E7] p-4 sm:grid-cols-2">
+                <InfoItem
+                  icon={<FileText size={17} />}
+                  label="Application reference"
+                  value={application.application_reference}
+                />
+
+                <InfoItem
+                  icon={<CalendarDays size={17} />}
+                  label="Applied date"
+                  value={formatDate(application.applied_at)}
+                />
+              </div>
+            </section>
+
+            {/* Job Overview */}
+            <section>
+              <SectionHeading
+                title="Job overview"
+                description="Important information about this position."
+              />
+
+              <div className="grid grid-cols-1 gap-4 rounded-xl border border-[#E4E4E7] p-4 sm:grid-cols-2 lg:grid-cols-3">
+                <InfoItem
+                  icon={<Building2 size={17} />}
+                  label="Company"
+                  value={companyName}
+                />
+
+                <InfoItem
+                  icon={<MapPin size={17} />}
+                  label="Location"
+                  value={job.location}
+                />
+
+                <InfoItem
+                  icon={<BriefcaseBusiness size={17} />}
+                  label="Employment type"
+                  value={employmentType}
+                />
+
+                <InfoItem
+                  icon={<Globe size={17} />}
+                  label="Work type"
+                  value={workType}
+                />
+
+                <InfoItem
+                  icon={<GraduationCap size={17} />}
+                  label="Experience level"
+                  value={experience}
+                />
+
+                <InfoItem
+                  icon={<Banknote size={17} />}
+                  label="Salary"
+                  value={salary}
+                />
+
+                <InfoItem
+                  icon={<CalendarDays size={17} />}
+                  label="Application deadline"
+                  value={deadline}
+                />
+
+                <InfoItem
+                  icon={<Users size={17} />}
+                  label="Vacancies"
+                  value={vacancies}
+                />
+              </div>
+            </section>
+
+            {/* Job Description */}
+            <ContentSection title="Job description" content={job.description} />
+
+            {/* Responsibilities */}
+            <ContentSection
+              title="Responsibilities"
+              content={job.responsibilities}
+            />
+
+            {/* Requirements */}
+            <ContentSection
+              title="Job requirements"
+              content={job.job_requirements || job.requirements}
+            />
+
+            {/* Qualifications */}
+            <ContentSection
+              title="Qualifications"
+              content={job.qualifications}
+            />
+
+            {/* Skills */}
+            <ContentSection title="Required skills" content={job.skills} list />
+
+            {/* Company Information */}
+            {(company.name ||
+              company.company_name ||
+              company.description ||
+              company.industry ||
+              company.website ||
+              company.location) && (
+              <section>
+                <SectionHeading
+                  title="About the company"
+                  description="Company information provided with the job post."
+                />
+
+                <div className="rounded-xl border border-[#E4E4E7] p-5">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#18181B] text-white">
+                      <Building2 size={22} />
+                    </div>
+
+                    <div>
+                      <h4 className="font-semibold text-[#18181B]">
+                        {companyName}
+                      </h4>
+
+                      {company.industry && (
+                        <p className="mt-1 text-xs text-[#71717A]">
+                          {getFieldName(company.industry)}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {company.description && (
+                    <p className="mt-4 whitespace-pre-wrap text-sm leading-7 text-[#52525B]">
+                      {company.description}
+                    </p>
+                  )}
+
+                  <div className="mt-4 flex flex-wrap gap-4 text-sm text-[#71717A]">
+                    {company.location && (
+                      <span className="flex items-center gap-2">
+                        <MapPin size={15} />
+                        {company.location}
+                      </span>
+                    )}
+
+                    {company.size && (
+                      <span className="flex items-center gap-2">
+                        <Users size={15} />
+                        {getFieldName(company.size)}
+                      </span>
+                    )}
+
+                    {company.website && (
+                      <a
+                        href={company.website}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-2 text-[#2563EB] hover:underline"
+                      >
+                        <ExternalLink size={15} />
+                        Company website
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {/* Submitted Application */}
+            <section>
+              <SectionHeading
+                title="Your submitted application"
+                description="The information and documents you submitted."
+              />
+
+              {/* Cover Letter */}
+              <div className="rounded-xl border border-[#E4E4E7] p-4">
+                <h4 className="text-sm font-semibold text-[#18181B]">
+                  Cover letter
+                </h4>
+
+                <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-[#52525B]">
+                  {application.cover_letter || "No cover letter was provided."}
+                </p>
+              </div>
+
+              {/* Resume */}
+              <div className="mt-3 rounded-xl border border-[#E4E4E7] p-4">
+                <h4 className="mb-3 text-sm font-semibold text-[#18181B]">
+                  Submitted resume
+                </h4>
+
+                {application.resume ? (
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB]">
+                      <FileText size={22} />
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-[#18181B]">
+                        {application.resume.file_name}
+                      </p>
+
+                      <p className="mt-1 text-xs text-[#71717A]">
+                        Attached to this application
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-sm text-[#71717A]">No resume attached.</p>
+                )}
+              </div>
+            </section>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="shrink-0 border-t border-[#E4E4E7] bg-[#FAFAFA] p-4 sm:px-7">
+          <button
+            onClick={onClose}
+            className="w-full rounded-xl bg-[#18181B] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#27272A]"
+          >
+            Close details
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* Section Heading */
+function SectionHeading({ title, description }) {
+  return (
+    <div className="mb-3">
+      <h3 className="font-semibold text-[#18181B]">{title}</h3>
+      {description && (
+        <p className="mt-1 text-xs text-[#71717A]">{description}</p>
+      )}
+    </div>
+  );
+}
+
+/* Information Item */
+function InfoItem({ icon, label, value }) {
+  return (
+    <div className="flex min-w-0 items-start gap-3">
+      <div className="mt-0.5 shrink-0 text-[#71717A]">{icon}</div>
+
+      <div className="min-w-0">
+        <p className="text-xs text-[#71717A]">{label}</p>
+        <p className="mt-1 break-words text-sm font-semibold text-[#18181B]">
+          {value === null || value === undefined || value === ""
+            ? "Not specified"
+            : value}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/* Job Content Section */
+function ContentSection({ title, content, list = false }) {
+  if (content === null || content === undefined || content === "") {
+    return null;
+  }
+
+  const items = Array.isArray(content)
+    ? content
+    : typeof content === "string" && list
+      ? content.split(/\r?\n/).filter(Boolean)
+      : null;
+
+  return (
+    <section>
+      <SectionHeading title={title} />
+
+      <div className="rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-4">
+        {items ? (
+          <ul className="space-y-2">
+            {items.map((item, index) => {
+              const text =
+                typeof item === "string"
+                  ? item
+                  : item.name || item.label || item.title || "";
+
+              return text ? (
+                <li
+                  key={item.id || index}
+                  className="flex items-start gap-3 text-sm leading-6 text-[#52525B]"
+                >
+                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#2563EB]" />
+                  {text}
+                </li>
+              ) : null;
+            })}
+          </ul>
+        ) : (
+          <p className="whitespace-pre-wrap text-sm leading-7 text-[#52525B]">
+            {typeof content === "string" ? content : JSON.stringify(content)}
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/* Helpers */
+function getFieldName(value) {
+  if (!value) return null;
+
+  if (typeof value === "string" || typeof value === "number") {
+    return String(value);
+  }
+
+  return value.name || value.label || value.value || null;
+}
+
+function formatDate(value) {
+  if (!value) return "Not available";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "Not available";
+
+  return date.toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+}
+
+function getSalary(job) {
+  const salary = job.salary;
+
+  if (!salary) {
+    return null;
+  }
+
+  const minimum = salary.minimum;
+  const maximum = salary.maximum;
+  const currency = salary.currency || "";
+  const period = salary.period || "";
+
+  const formatAmount = (amount) => Number(amount).toLocaleString("en-US");
+
+  let amount = "";
+
+  if (minimum != null && maximum != null) {
+    amount = `${formatAmount(minimum)} - ${formatAmount(maximum)}`;
+  } else if (minimum != null) {
+    amount = `From ${formatAmount(minimum)}`;
+  } else if (maximum != null) {
+    amount = `Up to ${formatAmount(maximum)}`;
+  } else {
+    return null;
+  }
+
+  return [currency, amount, period].filter(Boolean).join(" ");
+}

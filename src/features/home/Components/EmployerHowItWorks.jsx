@@ -1,4 +1,3 @@
-
 import { motion } from "framer-motion";
 import { ArrowUpRight, CheckCircle2 } from "lucide-react";
 
@@ -34,9 +33,12 @@ const employerSteps = [
 
 export default function EmployerHowItWorks() {
   return (
-    <section className="overflow-hidden bg-[#18181B] px-4 py-20 sm:px-6 sm:py-24 lg:px-8">
-      <div className="mx-auto max-w-7xl">
+    <section className="relative overflow-hidden bg-[#18181B] px-4 py-20 sm:px-6 sm:py-24 lg:px-8">
+      {/* Ambient blue gradients */}
+      <div className="pointer-events-none absolute -left-40 top-0 h-96 w-96 rounded-full bg-[#1951FC]/15 blur-[120px]" />
+      <div className="pointer-events-none absolute -bottom-40 right-0 h-96 w-96 rounded-full bg-[#3781FC]/10 blur-[120px]" />
 
+      <div className="relative z-10 mx-auto max-w-7xl">
         {/* Heading */}
         <motion.div
           initial={{ opacity: 0, y: 25 }}
@@ -45,13 +47,17 @@ export default function EmployerHowItWorks() {
           transition={{ duration: 0.6 }}
           className="mb-14 max-w-3xl sm:mb-16"
         >
-          <p className="mb-4 text-xs font-bold uppercase tracking-[0.22em] text-[#FB923C]">
+          <p className="mb-4 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.22em] text-[#77C6FA]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#3781FC]" />
             For employers & recruiters
           </p>
 
           <h2 className="text-4xl font-semibold leading-[1.12] tracking-[-0.045em] text-white sm:text-5xl lg:text-6xl">
             Great teams start with
-            <span className="text-[#FB923C]"> the right people.</span>
+            <span className="bg-gradient-to-r from-[#3781FC] via-[#77C6FA] to-[#CBE9FD] bg-clip-text text-transparent">
+              {" "}
+              the right people.
+            </span>
           </h2>
 
           <p className="mt-5 max-w-xl text-sm leading-7 text-zinc-400 sm:text-base">
@@ -73,11 +79,11 @@ export default function EmployerHowItWorks() {
             >
               {/* Number */}
               <div className="mb-5 flex items-center gap-3">
-                <span className="text-4xl font-semibold tracking-tight text-[#FB923C]">
+                <span className="bg-gradient-to-r from-[#3781FC] via-[#77C6FA] to-[#CBE9FD] bg-clip-text text-4xl font-semibold tracking-tight text-transparent">
                   {step.number}
                 </span>
 
-                <span className="h-px flex-1 bg-white/15 transition-colors group-hover:bg-[#F97316]" />
+                <span className="h-px flex-1 bg-white/15 transition-all duration-500 group-hover:bg-gradient-to-r group-hover:from-[#1951FC] group-hover:to-[#77C6FA]" />
               </div>
 
               {/* Text */}
@@ -92,7 +98,7 @@ export default function EmployerHowItWorks() {
               </div>
 
               {/* Image */}
-              <div className="relative aspect-[4/3] overflow-hidden rounded-[22px] bg-zinc-800">
+              <div className="relative aspect-[4/3] overflow-hidden rounded-[22px] bg-[#27272A]">
                 <img
                   src={step.image}
                   alt={step.alt}
@@ -100,9 +106,9 @@ export default function EmployerHowItWorks() {
                   className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                 />
 
-                <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#18181B]/70 via-transparent to-transparent" />
 
-                <span className="absolute bottom-4 right-4 flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#18181B] transition-colors group-hover:bg-[#F97316] group-hover:text-white">
+                <span className="absolute bottom-4 right-4 flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#18181B] shadow-lg transition-all duration-300 group-hover:bg-gradient-to-br group-hover:from-[#1951FC] group-hover:to-[#3781FC] group-hover:text-white">
                   <ArrowUpRight size={19} />
                 </span>
               </div>
@@ -116,11 +122,14 @@ export default function EmployerHowItWorks() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
-          className="mt-16 flex flex-col items-start justify-between gap-6 rounded-[24px] border border-white/10 bg-white/[0.04] p-6 sm:flex-row sm:items-center sm:p-8"
+          className="relative mt-16 flex flex-col items-start justify-between gap-6 overflow-hidden rounded-[24px] border border-white/10 bg-gradient-to-r from-white/[0.07] to-white/[0.02] p-6 backdrop-blur-sm sm:flex-row sm:items-center sm:p-8"
         >
-          <div>
+          {/* CTA background glow */}
+          <div className="pointer-events-none absolute -right-16 -top-24 h-56 w-56 rounded-full bg-[#1951FC]/15 blur-[80px]" />
+
+          <div className="relative z-10">
             <div className="flex items-center gap-2 text-sm font-semibold text-white">
-              <CheckCircle2 size={17} className="text-[#FB923C]" />
+              <CheckCircle2 size={17} className="text-[#77C6FA]" />
               Ready to find your next great hire?
             </div>
 
@@ -131,16 +140,15 @@ export default function EmployerHowItWorks() {
 
           <a
             href="/company/register"
-            className="group inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#F97316] px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-[#EA580C]"
+            className="group relative z-10 inline-flex shrink-0 items-center gap-2 rounded-xl bg-gradient-to-r from-[#0B2CB1] via-[#1951FC] to-[#3781FC] px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-[#1951FC]/20 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-[#1951FC]/30"
           >
             Start hiring
             <ArrowUpRight
               size={17}
-              className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+              className="transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
             />
           </a>
         </motion.div>
-
       </div>
     </section>
   );

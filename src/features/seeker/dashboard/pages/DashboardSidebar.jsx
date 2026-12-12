@@ -1,13 +1,19 @@
+import { useEffect, useState } from "react";
 import { X } from "lucide-react";
+import api from "../../../../services/axios";
 
-const navItems = [
+const seekerNavItems = [
   { id: "overview", label: "Overview" },
   { id: "profile", label: "Profile & resume" },
   { id: "offers", label: "Offers" },
   { id: "applications", label: "Applications" },
-  { id: "matches", label: "Best matches" },
   { id: "saved", label: "Saved jobs" },
   { id: "browse", label: "Browse jobs" },
+];
+
+const recruiterNavItems = [
+  { id: "manage-jobs", label: "Manage job posts" },
+  { id: "manage-applicants", label: "Manage applicants" },
 ];
 
 export default function DashboardSidebar({
@@ -15,7 +21,59 @@ export default function DashboardSidebar({
   setActive,
   mobileOpen,
   setMobileOpen,
+  user,
 }) {
+  const [pendingOfferCount, setPendingOfferCount] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+
+    const loadPendingOffers = async () => {
+      try {
+        const response = await api.get("/v1/applications/my-applications");
+        const payload = response?.data?.data ?? response?.data ?? response;
+        const applications = Array.isArray(payload)
+          ? payload
+          : Array.isArray(payload?.data)
+            ? payload.data
+            : [];
+        const count = applications.filter((application) => {
+          const status = String(
+            application.status?.value ||
+              application.status?.label ||
+              application.status ||
+              application.application_status ||
+              "",
+          )
+            .toLowerCase()
+            .replaceAll(" ", "_");
+
+          return status === "offered";
+        }).length;
+
+        if (active) setPendingOfferCount(count);
+      } catch (error) {
+        console.error("Failed to retrieve pending offers:", error);
+      }
+    };
+
+    loadPendingOffers();
+    const intervalId = window.setInterval(loadPendingOffers, 15000);
+
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+    };
+  }, []);
+
+  const isRecruiter = (user?.companies || []).some(
+    (company) => company.role?.toLowerCase() === "recruiter",
+  );
+
+  const navItems = [
+    ...seekerNavItems,
+    ...(isRecruiter ? recruiterNavItems : []),
+  ];
   return (
     <>
       {/* Mobile Overlay */}
@@ -91,7 +149,17 @@ export default function DashboardSidebar({
                   }
                 `}
               >
-                {item.label}
+                <span>{item.label}</span>
+                {item.id === "offers" && pendingOfferCount > 0 && (
+                  <span
+                    aria-label={`${pendingOfferCount} offers awaiting your response`}
+                    className={`ml-auto inline-flex min-w-5 h-5 items-center justify-center rounded-full px-1.5 text-xs font-semibold ${
+                      isActive ? "bg-white text-[#181818]" : "bg-[#EF4444] text-white"
+                    }`}
+                  >
+                    {pendingOfferCount > 99 ? "99+" : pendingOfferCount}
+                  </span>
+                )}
               </button>
             );
           })}

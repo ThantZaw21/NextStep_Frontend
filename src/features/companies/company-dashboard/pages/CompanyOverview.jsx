@@ -1,15 +1,18 @@
 
+import { useNavigate } from "react-router-dom";
 import {
   BriefcaseBusiness,
   Users,
   CalendarDays,
   UserCheck,
   Plus,
-  ArrowUpRight,
+  TrendingUp,
   MoreHorizontal,
   MapPin,
   Clock,
   ChevronRight,
+  ArrowUpRight,
+  Building2,
 } from "lucide-react";
 
 const stats = [
@@ -18,24 +21,32 @@ const stats = [
     value: "12",
     change: "+2 this month",
     icon: BriefcaseBusiness,
+    iconColor: "text-indigo-600",
+    iconBg: "bg-indigo-50",
   },
   {
     title: "Total Applicants",
     value: "284",
     change: "+18.5% this month",
     icon: Users,
+    iconColor: "text-violet-600",
+    iconBg: "bg-violet-50",
   },
   {
     title: "Interviews",
     value: "24",
     change: "8 upcoming",
     icon: CalendarDays,
+    iconColor: "text-blue-600",
+    iconBg: "bg-blue-50",
   },
   {
     title: "Shortlisted",
     value: "36",
     change: "12 awaiting review",
     icon: UserCheck,
+    iconColor: "text-emerald-600",
+    iconBg: "bg-emerald-50",
   },
 ];
 
@@ -98,31 +109,38 @@ function StatCard({ item }) {
   const Icon = item.icon;
 
   return (
-    <div className="bg-white border border-zinc-200 rounded-2xl p-5 hover:border-zinc-300 hover:shadow-sm transition-all duration-200">
-      <div className="flex items-start justify-between">
-        <div className="w-11 h-11 rounded-xl bg-zinc-100 text-[#18181B] flex items-center justify-center">
-          <Icon size={21} strokeWidth={1.8} />
+    <div className="group rounded-2xl border border-[#EAEAF2] bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-[0_8px_25px_rgba(79,70,229,0.06)]">
+      <div className="flex items-center justify-between">
+        <div
+          className={`flex h-11 w-11 items-center justify-center rounded-xl ${item.iconBg} ${item.iconColor}`}
+        >
+          <Icon size={21} strokeWidth={1.9} />
         </div>
 
         <button
           type="button"
           aria-label={`More options for ${item.title}`}
-          className="text-zinc-400 hover:text-[#18181B] transition"
+          className="rounded-lg p-1.5 text-[#A1A1AA] transition hover:bg-[#F5F5FA] hover:text-[#52525B]"
         >
-          <MoreHorizontal size={20} />
+          <MoreHorizontal size={19} />
         </button>
       </div>
 
       <div className="mt-5">
-        <p className="text-sm text-zinc-500">{item.title}</p>
-        <h2 className="text-3xl font-bold text-[#18181B] mt-1">
+        <p className="text-[13px] font-medium text-[#71717A]">
+          {item.title}
+        </p>
+
+        <h2 className="mt-1.5 text-[30px] font-bold tracking-tight text-[#202033]">
           {item.value}
         </h2>
       </div>
 
-      <div className="flex items-center gap-2 mt-3">
-        <ArrowUpRight size={15} className="text-green-600" />
-        <span className="text-xs text-zinc-500">{item.change}</span>
+      <div className="mt-3 flex items-center gap-1.5">
+        <TrendingUp size={14} className="text-emerald-600" />
+        <span className="text-xs font-medium text-[#71717A]">
+          {item.change}
+        </span>
       </div>
     </div>
   );
@@ -131,13 +149,13 @@ function StatCard({ item }) {
 function StatusBadge({ status }) {
   const styles = {
     "Under Review": "bg-blue-50 text-blue-700",
-    Shortlisted: "bg-green-50 text-green-700",
+    Shortlisted: "bg-emerald-50 text-emerald-700",
     Interview: "bg-amber-50 text-amber-700",
   };
 
   return (
     <span
-      className={`px-3 py-1.5 rounded-full text-xs font-medium ${
+      className={`inline-flex whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] font-semibold ${
         styles[status] || "bg-zinc-100 text-zinc-600"
       }`}
     >
@@ -147,83 +165,96 @@ function StatusBadge({ status }) {
 }
 
 export default function CompanyOverview() {
-  return (
-    <div className="p-6 lg:p-8 space-y-8">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <p className="text-sm text-zinc-500 mb-2">
-            Monday, November 30, 2026
-          </p>
+  const navigate = useNavigate();
 
-          <h1 className="text-2xl md:text-3xl font-bold text-[#18181B]">
+  return (
+    <div className="space-y-7">
+
+      {/* Page Header */}
+      <section className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <div className="mb-2 flex items-center gap-2 text-xs font-medium text-[#A1A1AA]">
+            <Building2 size={14} />
+            <span>Company</span>
+            <ChevronRight size={13} />
+            <span className="text-indigo-600">Overview</span>
+          </div>
+
+          <h1 className="text-2xl font-bold tracking-tight text-[#202033] sm:text-[28px]">
             Company Overview
           </h1>
 
-          <p className="text-zinc-500 mt-2">
-            Here's what's happening with your hiring activity.
+          <p className="mt-1.5 text-sm text-[#71717A]">
+            Monitor your hiring performance and manage recruitment activities.
           </p>
         </div>
 
         <button
           type="button"
-          onClick={() => alert("Connect this button to your Create Job page.")}
-          className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#18181B] text-white text-sm font-semibold hover:bg-zinc-700 transition-colors shadow-sm"
+          onClick={() => navigate("/company/jobs/create")}
+          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#4F46E5] px-5 text-sm font-semibold text-white shadow-sm shadow-indigo-200 transition hover:bg-[#4338CA] active:scale-[0.98]"
         >
           <Plus size={18} />
           Post a Job
         </button>
-      </div>
+      </section>
 
       {/* Statistics */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((item) => (
           <StatCard key={item.title} item={item} />
         ))}
-      </div>
+      </section>
 
-      {/* Main Content */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+      {/* Dashboard Content */}
+      <section className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+
         {/* Recent Applications */}
-        <div className="xl:col-span-2 bg-white border border-zinc-200 rounded-2xl">
-          <div className="flex items-center justify-between p-5 border-b border-zinc-100">
+        <div className="overflow-hidden rounded-2xl border border-[#EAEAF2] bg-white xl:col-span-2">
+
+          <div className="flex items-center justify-between border-b border-[#F0F0F5] px-5 py-5 sm:px-6">
             <div>
-              <h2 className="font-semibold text-[#18181B]">
+              <h2 className="text-[15px] font-bold text-[#202033]">
                 Recent Applications
               </h2>
-              <p className="text-sm text-zinc-500 mt-1">
+              <p className="mt-1 text-xs text-[#A1A1AA]">
                 Latest candidates applying to your jobs
               </p>
             </div>
 
             <button
               type="button"
-              className="text-sm font-medium text-[#2563EB] hover:text-blue-700 flex items-center gap-1 transition"
+              onClick={() => navigate("/company/applicants")}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 transition hover:text-indigo-800"
             >
-              View all <ChevronRight size={16} />
+              View all
+              <ArrowUpRight size={15} />
             </button>
           </div>
 
-          <div className="divide-y divide-zinc-100">
+          {/* Application List */}
+          <div className="divide-y divide-[#F3F3F7]">
             {applications.map((applicant) => (
               <div
                 key={applicant.name}
-                className="flex items-center justify-between gap-4 p-5 hover:bg-zinc-50 transition-colors"
+                className="flex items-center justify-between gap-3 px-5 py-4 transition-colors hover:bg-[#FAFAFD] sm:px-6"
               >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-11 h-11 shrink-0 rounded-full bg-zinc-100 text-[#18181B] flex items-center justify-center font-semibold text-sm">
+                <div className="flex min-w-0 items-center gap-3.5">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-indigo-100 bg-indigo-50 text-xs font-bold text-indigo-600">
                     {applicant.initials}
                   </div>
 
                   <div className="min-w-0">
-                    <h3 className="font-medium text-sm text-[#18181B]">
+                    <h3 className="truncate text-[13px] font-semibold text-[#27272A]">
                       {applicant.name}
                     </h3>
-                    <p className="text-xs text-zinc-500 mt-1 truncate">
+
+                    <p className="mt-1 truncate text-xs text-[#71717A]">
                       {applicant.position}
                     </p>
-                    <p className="text-xs text-zinc-400 mt-1">
-                      {applicant.date}
+
+                    <p className="mt-1 text-[11px] text-[#A1A1AA]">
+                      Applied {applicant.date}
                     </p>
                   </div>
                 </div>
@@ -234,61 +265,77 @@ export default function CompanyOverview() {
               </div>
             ))}
           </div>
+
+          <button
+            type="button"
+            onClick={() => navigate("/company/applicants")}
+            className="flex w-full items-center justify-center gap-2 border-t border-[#F0F0F5] py-3.5 text-xs font-semibold text-[#71717A] transition hover:bg-[#FAFAFD] hover:text-indigo-600"
+          >
+            View all applications
+            <ChevronRight size={15} />
+          </button>
         </div>
 
         {/* Active Jobs */}
-        <div className="bg-white border border-zinc-200 rounded-2xl">
-          <div className="flex items-center justify-between p-5 border-b border-zinc-100">
+        <div className="overflow-hidden rounded-2xl border border-[#EAEAF2] bg-white">
+
+          <div className="flex items-center justify-between border-b border-[#F0F0F5] px-5 py-5">
             <div>
-              <h2 className="font-semibold text-[#18181B]">Active Jobs</h2>
-              <p className="text-sm text-zinc-500 mt-1">
-                Your currently published jobs
+              <h2 className="text-[15px] font-bold text-[#202033]">
+                Active Jobs
+              </h2>
+              <p className="mt-1 text-xs text-[#A1A1AA]">
+                Currently published positions
               </p>
             </div>
 
             <button
               type="button"
               aria-label="More active job options"
-              className="text-zinc-400 hover:text-zinc-700 transition"
+              className="rounded-lg p-1.5 text-[#A1A1AA] transition hover:bg-[#F5F5FA] hover:text-[#52525B]"
             >
-              <MoreHorizontal size={20} />
+              <MoreHorizontal size={19} />
             </button>
           </div>
 
-          <div className="divide-y divide-zinc-100">
+          <div className="divide-y divide-[#F3F3F7]">
             {jobs.map((job) => (
               <div
                 key={job.title}
-                className="p-5 hover:bg-zinc-50 transition-colors"
+                className="p-5 transition-colors hover:bg-[#FAFAFD]"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h3 className="text-sm font-semibold text-[#18181B]">
+                  <div className="min-w-0">
+                    <h3 className="truncate text-[13px] font-semibold text-[#27272A]">
                       {job.title}
                     </h3>
-                    <p className="text-xs text-zinc-500 mt-1">
+                    <p className="mt-1 text-xs text-[#A1A1AA]">
                       {job.department}
                     </p>
                   </div>
 
-                  <span className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-green-50 text-green-700">
+                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                     Active
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2 text-xs text-zinc-500 mt-3">
-                  <MapPin size={14} />
-                  {job.location}
+                <div className="mt-4 flex items-center gap-2 text-xs text-[#71717A]">
+                  <MapPin size={14} className="shrink-0 text-[#A1A1AA]" />
+                  <span className="truncate">{job.location}</span>
                 </div>
 
-                <div className="flex items-center justify-between mt-4">
-                  <div className="flex items-center gap-2 text-xs text-zinc-500">
-                    <Users size={14} />
-                    {job.applicants} applicants
+                <div className="mt-3 flex items-center justify-between border-t border-[#F3F3F7] pt-3">
+                  <div className="flex items-center gap-1.5 text-xs text-[#71717A]">
+                    <Users size={14} className="text-[#A1A1AA]" />
+                    <span className="font-semibold text-[#27272A]">
+                      {job.applicants}
+                    </span>
+                    applicants
                   </div>
 
-                  <div className="flex items-center gap-2 text-xs text-zinc-500">
-                    <Clock size={14} />
+                  <div className="flex items-center gap-1.5 text-xs text-[#71717A]">
+                    <Clock size={14} className="text-[#A1A1AA]" />
                     {job.type}
                   </div>
                 </div>
@@ -298,12 +345,14 @@ export default function CompanyOverview() {
 
           <button
             type="button"
-            className="w-full flex items-center justify-center gap-2 p-4 border-t border-zinc-100 text-sm font-medium text-[#18181B] hover:bg-zinc-50 transition-colors"
+            onClick={() => navigate("/company/jobs")}
+            className="flex w-full items-center justify-center gap-2 border-t border-[#F0F0F5] py-3.5 text-xs font-semibold text-[#71717A] transition hover:bg-[#FAFAFD] hover:text-indigo-600"
           >
-            Manage Jobs <ChevronRight size={16} />
+            Manage all jobs
+            <ChevronRight size={15} />
           </button>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

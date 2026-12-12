@@ -23,3 +23,7 @@ export async function getAuthenticatedUser() {
 export async function logout() {
   return axiosClient.post("/v1/logout");
 }
+
+export async function registerCompany(data) {
+  return axiosClient.post("/v1/companies/register", data);
+}

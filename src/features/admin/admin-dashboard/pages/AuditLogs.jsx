@@ -1,5 +1,4 @@
-
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import {
   Search,
   Activity,
@@ -11,7 +10,6 @@ import {
   ChevronRight,
   X,
   Calendar,
-  Clock,
   Globe,
   User,
   Building2,
@@ -20,7 +18,8 @@ import {
   Settings,
   LockKeyhole,
   Download,
-  Filter,
+  SlidersHorizontal,
+  Clock,
 } from "lucide-react";
 
 const mockLogs = [
@@ -198,22 +197,46 @@ const formatDateTime = (date) =>
     minute: "2-digit",
   });
 
-function StatItem({ label, value, icon: Icon, description }) {
+function getToday() {
+  const date = new Date();
+  const offset = date.getTimezoneOffset();
+
+  return new Date(date.getTime() - offset * 60000)
+    .toISOString()
+    .slice(0, 10);
+}
+
+function StatCard({ label, value, icon: Icon, description, color }) {
+  const colors = {
+    indigo: "bg-indigo-50 text-indigo-600",
+    emerald: "bg-emerald-50 text-emerald-600",
+    violet: "bg-violet-50 text-violet-600",
+    amber: "bg-amber-50 text-amber-600",
+  };
+
   return (
-    <div className="rounded-2xl border border-zinc-200 bg-white p-5 transition hover:border-[#F59E42]/50">
+    <div className="group rounded-[22px] border border-[#EAEAF2] bg-white p-5 shadow-[0_3px_15px_rgba(30,30,60,0.025)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(30,30,60,0.07)]">
       <div className="flex items-start justify-between">
         <div>
-          <p className="text-sm font-medium text-zinc-500">{label}</p>
+          <p className="text-sm font-medium text-[#77798B]">
+            {label}
+          </p>
 
-          <h3 className="mt-3 text-2xl font-semibold tracking-tight text-[#181818]">
+          <h3 className="mt-3 text-[27px] font-semibold tracking-tight text-[#202033]">
             {value}
           </h3>
 
-          <p className="mt-1 text-xs text-zinc-400">{description}</p>
+          <p className="mt-1 text-xs text-[#A1A2B1]">
+            {description}
+          </p>
         </div>
 
-        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F59E42]/10 text-[#F59E42]">
-          <Icon size={20} />
+        <div
+          className={`flex h-11 w-11 items-center justify-center rounded-[14px] ${
+            colors[color] || colors.indigo
+          }`}
+        >
+          <Icon size={20} strokeWidth={1.8} />
         </div>
       </div>
     </div>
@@ -234,8 +257,8 @@ function CategoryBadge({ category }) {
   const Icon = icons[category] || Activity;
 
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-100 px-3 py-1.5 text-xs font-medium text-zinc-700">
-      <Icon size={14} />
+    <span className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-600">
+      <Icon size={13} />
       {category}
     </span>
   );
@@ -243,39 +266,75 @@ function CategoryBadge({ category }) {
 
 function SeverityBadge({ severity }) {
   const styles = {
-    Normal: "bg-zinc-100 text-zinc-600",
-    Warning: "bg-[#F59E42]/10 text-[#A65D12]",
-    Critical: "bg-red-50 text-red-600",
+    Normal: "bg-emerald-50 text-emerald-700",
+    Warning: "bg-amber-50 text-amber-700",
+    Critical: "bg-rose-50 text-rose-600",
+  };
+
+  const dots = {
+    Normal: "bg-emerald-500",
+    Warning: "bg-amber-500",
+    Critical: "bg-rose-500",
   };
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium ${
+      className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium ${
         styles[severity] || styles.Normal
       }`}
     >
-      {severity === "Critical" ? (
-        <AlertTriangle size={14} />
-      ) : severity === "Warning" ? (
-        <AlertTriangle size={14} />
-      ) : (
-        <ShieldCheck size={14} />
-      )}
+      <span
+        className={`h-1.5 w-1.5 rounded-full ${
+          dots[severity] || dots.Normal
+        }`}
+      />
       {severity}
     </span>
   );
 }
 
-function getToday() {
-  return new Date().toISOString().slice(0, 10);
+function IconButton({ onClick, title, children }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={title}
+      aria-label={title}
+      className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#EAEAF2] text-[#77798B] transition-all duration-200 hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600"
+    >
+      {children}
+    </button>
+  );
+}
+
+function DetailItem({ icon: Icon, label, children }) {
+  return (
+    <div className="flex items-start gap-3">
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-indigo-500 shadow-sm">
+        <Icon size={16} />
+      </div>
+
+      <div className="min-w-0">
+        <p className="text-[11px] font-medium text-[#A1A2B1]">
+          {label}
+        </p>
+
+        <div className="mt-1 text-sm font-medium text-[#303145]">
+          {children}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export default function AuditLogs() {
   const [logs] = useState(mockLogs);
+
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("All");
   const [severityFilter, setSeverityFilter] = useState("All");
   const [dateFilter, setDateFilter] = useState("");
+
   const [selectedLog, setSelectedLog] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -302,7 +361,7 @@ export default function AuditLogs() {
   // Search and filters
   const filteredLogs = useMemo(() => {
     return logs.filter((log) => {
-      const searchValue = search.toLowerCase();
+      const searchValue = search.trim().toLowerCase();
 
       const matchesSearch =
         log.actor.toLowerCase().includes(searchValue) ||
@@ -330,7 +389,13 @@ export default function AuditLogs() {
         matchesDate
       );
     });
-  }, [logs, search, categoryFilter, severityFilter, dateFilter]);
+  }, [
+    logs,
+    search,
+    categoryFilter,
+    severityFilter,
+    dateFilter,
+  ]);
 
   // Pagination
   const totalPages = Math.max(
@@ -342,6 +407,14 @@ export default function AuditLogs() {
     (currentPage - 1) * itemsPerPage,
     currentPage * itemsPerPage
   );
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
+  const resetPage = () => setCurrentPage(1);
 
   // Export filtered logs
   const handleExport = () => {
@@ -369,20 +442,18 @@ export default function AuditLogs() {
       log.severity,
     ]);
 
-    const csvContent = [
-      headers,
-      ...rows,
-    ]
+    const csvContent = [headers, ...rows]
       .map((row) =>
         row
-          .map((value) =>
-            `"${String(value).replace(/"/g, '""')}"`
+          .map(
+            (value) =>
+              `"${String(value).replace(/"/g, '""')}"`
           )
           .join(",")
       )
       .join("\n");
 
-    const blob = new Blob([csvContent], {
+    const blob = new Blob(["\uFEFF" + csvContent], {
       type: "text/csv;charset=utf-8;",
     });
 
@@ -391,30 +462,52 @@ export default function AuditLogs() {
 
     link.href = url;
     link.download = "nextstep-audit-logs.csv";
+    document.body.appendChild(link);
     link.click();
+    link.remove();
 
     URL.revokeObjectURL(url);
   };
 
-  const resetPage = () => setCurrentPage(1);
+  const clearFilters = () => {
+    setSearch("");
+    setCategoryFilter("All");
+    setSeverityFilter("All");
+    setDateFilter("");
+    resetPage();
+  };
+
+  const hasActiveFilters =
+    search ||
+    categoryFilter !== "All" ||
+    severityFilter !== "All" ||
+    dateFilter;
 
   return (
     <div className="mx-auto max-w-[1600px] space-y-6">
-      {/* Header */}
+      {/* Page Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[#181818]">
+          <div className="mb-2 flex items-center gap-2 text-xs font-medium text-[#A1A2B1]">
+            <span>Administration</span>
+            <span>/</span>
+            <span className="text-indigo-600">Audit Logs</span>
+          </div>
+
+          <h1 className="text-[26px] font-semibold tracking-tight text-[#202033]">
             Audit Logs
           </h1>
 
-          <p className="mt-1 text-sm text-zinc-500">
+          <p className="mt-1 text-sm text-[#858698]">
             Monitor and review important activities across the platform.
           </p>
         </div>
 
         <button
+          type="button"
           onClick={handleExport}
-          className="inline-flex items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm font-medium text-[#181818] transition hover:border-[#F59E42] hover:bg-[#F59E42]/5"
+          disabled={filteredLogs.length === 0}
+          className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#EAEAF2] bg-white px-5 py-3 text-sm font-semibold text-[#55566B] shadow-[0_2px_8px_rgba(30,30,60,0.02)] transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Download size={17} />
           Export CSV
@@ -423,43 +516,65 @@ export default function AuditLogs() {
 
       {/* Statistics */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatItem
+        <StatCard
           label="Total Activities"
           value={stats.total}
           icon={Activity}
+          color="indigo"
           description="All recorded activities"
         />
 
-        <StatItem
+        <StatCard
           label="Today's Activities"
           value={stats.today}
           icon={Clock}
+          color="violet"
           description="Activities recorded today"
         />
 
-        <StatItem
+        <StatCard
           label="User Actions"
           value={stats.userActions}
           icon={Users}
+          color="emerald"
           description="User-related activity records"
         />
 
-        <StatItem
+        <StatCard
           label="Security Events"
           value={stats.security}
           icon={ShieldCheck}
+          color="amber"
           description="Authentication and security events"
         />
       </div>
 
-      {/* Search and Filters */}
-      <div className="rounded-2xl border border-zinc-200 bg-white p-4">
-        <div className="flex flex-col gap-3">
-          {/* Search */}
+      {/* Audit Logs Section */}
+      <div className="overflow-hidden rounded-[22px] border border-[#EAEAF2] bg-white shadow-[0_3px_15px_rgba(30,30,60,0.025)]">
+        {/* Section Header */}
+        <div className="flex flex-col gap-3 border-b border-[#F0F0F5] px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-base font-semibold text-[#202033]">
+              Activity History
+            </h2>
+
+            <p className="mt-1 text-xs text-[#A1A2B1]">
+              Review administrative, user, and system activities.
+            </p>
+          </div>
+
+          <div className="inline-flex w-fit items-center gap-2 rounded-lg border border-[#EAEAF2] bg-[#FAFAFC] px-3 py-2 text-xs font-medium text-[#77798B]">
+            <Activity size={14} className="text-indigo-500" />
+            {filteredLogs.length} records found
+          </div>
+        </div>
+
+        {/* Search and Filters */}
+        <div className="space-y-4 border-b border-[#F0F0F5] p-5">
           <div className="relative">
             <Search
-              size={18}
-              className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400"
+              size={17}
+              className="absolute left-4 top-1/2 -translate-y-1/2 text-[#A1A2B1]"
             />
 
             <input
@@ -470,19 +585,23 @@ export default function AuditLogs() {
                 setSearch(e.target.value);
                 resetPage();
               }}
-              className="h-12 w-full rounded-xl border border-zinc-200 bg-white pl-11 pr-4 text-sm outline-none transition focus:border-[#F59E42] focus:ring-2 focus:ring-[#F59E42]/10"
+              className="h-11 w-full rounded-xl border border-[#E9E9F0] bg-[#FAFAFC] pl-11 pr-4 text-sm text-[#343548] outline-none transition placeholder:text-[#A1A2B1] focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-50"
             />
           </div>
 
-          {/* Filters */}
-          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+            <div className="flex items-center gap-2 text-xs font-medium text-[#A1A2B1]">
+              <SlidersHorizontal size={15} />
+              Filters
+            </div>
+
             <select
               value={categoryFilter}
               onChange={(e) => {
                 setCategoryFilter(e.target.value);
                 resetPage();
               }}
-              className="h-11 rounded-xl border border-zinc-200 bg-white px-4 text-sm text-zinc-700 outline-none focus:border-[#F59E42]"
+              className="h-10 min-w-[160px] rounded-xl border border-[#E9E9F0] bg-white px-3 text-sm text-[#686A7D] outline-none transition focus:border-indigo-400 focus:ring-4 focus:ring-indigo-50"
             >
               <option value="All">All Categories</option>
               <option value="User">User</option>
@@ -500,7 +619,7 @@ export default function AuditLogs() {
                 setSeverityFilter(e.target.value);
                 resetPage();
               }}
-              className="h-11 rounded-xl border border-zinc-200 bg-white px-4 text-sm text-zinc-700 outline-none focus:border-[#F59E42]"
+              className="h-10 min-w-[145px] rounded-xl border border-[#E9E9F0] bg-white px-3 text-sm text-[#686A7D] outline-none transition focus:border-indigo-400 focus:ring-4 focus:ring-indigo-50"
             >
               <option value="All">All Severity</option>
               <option value="Normal">Normal</option>
@@ -508,29 +627,28 @@ export default function AuditLogs() {
               <option value="Critical">Critical</option>
             </select>
 
-            <input
-              type="date"
-              value={dateFilter}
-              onChange={(e) => {
-                setDateFilter(e.target.value);
-                resetPage();
-              }}
-              className="h-11 rounded-xl border border-zinc-200 bg-white px-4 text-sm text-zinc-700 outline-none focus:border-[#F59E42]"
-            />
+            <div className="relative">
+              <Calendar
+                size={15}
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#A1A2B1]"
+              />
 
-            {(search ||
-              categoryFilter !== "All" ||
-              severityFilter !== "All" ||
-              dateFilter) && (
-              <button
-                onClick={() => {
-                  setSearch("");
-                  setCategoryFilter("All");
-                  setSeverityFilter("All");
-                  setDateFilter("");
+              <input
+                type="date"
+                value={dateFilter}
+                onChange={(e) => {
+                  setDateFilter(e.target.value);
                   resetPage();
                 }}
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-zinc-200 px-4 text-sm text-zinc-500 transition hover:bg-zinc-100"
+                className="h-10 rounded-xl border border-[#E9E9F0] bg-white pl-9 pr-3 text-sm text-[#686A7D] outline-none transition focus:border-indigo-400 focus:ring-4 focus:ring-indigo-50"
+              />
+            </div>
+
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[#EAEAF2] px-4 text-sm font-medium text-[#77798B] transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
               >
                 <X size={15} />
                 Clear Filters
@@ -538,62 +656,53 @@ export default function AuditLogs() {
             )}
           </div>
         </div>
-      </div>
 
-      {/* Audit Log Table */}
-      <div className="overflow-hidden rounded-2xl border border-zinc-200 bg-white">
+        {/* Table */}
         <div className="overflow-x-auto">
           <table className="w-full min-w-[1200px] text-left">
-            <thead className="border-b border-zinc-200 bg-zinc-50/80">
+            <thead className="border-b border-[#EEEEF4] bg-[#FAFAFC]">
               <tr>
-                <th className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-zinc-500">
-                  Actor
-                </th>
+                {[
+                  "Actor",
+                  "Action",
+                  "Target",
+                  "Category",
+                  "Date & Time",
+                  "Severity",
+                ].map((heading) => (
+                  <th
+                    key={heading}
+                    className="px-6 py-4 text-[10px] font-semibold uppercase tracking-[1.1px] text-[#9293A3]"
+                  >
+                    {heading}
+                  </th>
+                ))}
 
-                <th className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-zinc-500">
-                  Action
-                </th>
-
-                <th className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-zinc-500">
-                  Target
-                </th>
-
-                <th className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-zinc-500">
-                  Category
-                </th>
-
-                <th className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-zinc-500">
-                  Date & Time
-                </th>
-
-                <th className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-zinc-500">
-                  Severity
-                </th>
-
-                <th className="px-6 py-4 text-right text-xs font-semibold uppercase tracking-wider text-zinc-500">
-                  Action
+                <th className="px-6 py-4 text-right text-[10px] font-semibold uppercase tracking-[1.1px] text-[#9293A3]">
+                  Actions
                 </th>
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-zinc-100">
+            <tbody className="divide-y divide-[#F1F1F5]">
               {paginatedLogs.map((log) => (
                 <tr
                   key={log.id}
-                  className="transition hover:bg-zinc-50/70"
+                  className="transition-colors duration-150 hover:bg-[#FAFAFD]"
                 >
                   {/* Actor */}
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-500">
-                        <User size={17} />
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[13px] bg-indigo-50 text-indigo-600">
+                        <User size={17} strokeWidth={1.8} />
                       </div>
 
                       <div>
-                        <p className="text-sm font-medium text-[#181818]">
+                        <p className="text-[13px] font-semibold text-[#303145]">
                           {log.actor}
                         </p>
-                        <p className="mt-1 text-xs text-zinc-400">
+
+                        <p className="mt-1 text-xs text-[#A1A2B1]">
                           {log.email}
                         </p>
                       </div>
@@ -602,14 +711,14 @@ export default function AuditLogs() {
 
                   {/* Action */}
                   <td className="px-6 py-4">
-                    <p className="text-sm font-medium text-[#181818]">
+                    <p className="text-[13px] font-semibold text-[#45465A]">
                       {log.action}
                     </p>
                   </td>
 
                   {/* Target */}
                   <td className="px-6 py-4">
-                    <p className="text-sm text-zinc-600">
+                    <p className="text-sm text-[#686A7D]">
                       {log.target}
                     </p>
                   </td>
@@ -621,8 +730,15 @@ export default function AuditLogs() {
 
                   {/* Date */}
                   <td className="px-6 py-4">
-                    <p className="text-sm text-zinc-600">
-                      {formatDateTime(log.date)}
+                    <p className="text-xs font-medium text-[#686A7D]">
+                      {formatDate(log.date)}
+                    </p>
+
+                    <p className="mt-1 text-[11px] text-[#A1A2B1]">
+                      {new Date(log.date).toLocaleTimeString("en-US", {
+                        hour: "numeric",
+                        minute: "2-digit",
+                      })}
                     </p>
                   </td>
 
@@ -634,33 +750,42 @@ export default function AuditLogs() {
                   {/* Actions */}
                   <td className="px-6 py-4">
                     <div className="flex justify-end">
-                      <button
+                      <IconButton
+                        title="View activity details"
                         onClick={() => setSelectedLog(log)}
-                        title="View details"
-                        className="flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-200 text-zinc-600 transition hover:border-[#F59E42] hover:bg-[#F59E42]/10 hover:text-[#181818]"
                       >
                         <Eye size={16} />
-                      </button>
+                      </IconButton>
                     </div>
                   </td>
                 </tr>
               ))}
 
-              {/* Empty state */}
+              {/* Empty State */}
               {paginatedLogs.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-6 py-16 text-center">
-                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-zinc-100 text-zinc-400">
-                      <Activity size={22} />
+                  <td colSpan={7} className="px-6 py-20 text-center">
+                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-400">
+                      <Activity size={23} strokeWidth={1.7} />
                     </div>
 
-                    <p className="mt-4 font-medium text-[#181818]">
+                    <p className="mt-4 text-sm font-semibold text-[#303145]">
                       No activity records found
                     </p>
 
-                    <p className="mt-1 text-sm text-zinc-500">
+                    <p className="mt-1 text-xs text-[#A1A2B1]">
                       Try adjusting your search or filters.
                     </p>
+
+                    {hasActiveFilters && (
+                      <button
+                        type="button"
+                        onClick={clearFilters}
+                        className="mt-4 text-xs font-semibold text-indigo-600 transition hover:text-indigo-700"
+                      >
+                        Clear all filters
+                      </button>
+                    )}
                   </td>
                 </tr>
               )}
@@ -670,21 +795,21 @@ export default function AuditLogs() {
 
         {/* Pagination */}
         {filteredLogs.length > 0 && (
-          <div className="flex flex-col gap-3 border-t border-zinc-200 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-zinc-500">
+          <div className="flex flex-col gap-3 border-t border-[#F0F0F5] px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs text-[#9293A3]">
               Showing{" "}
-              <span className="font-medium text-[#181818]">
+              <span className="font-semibold text-[#303145]">
                 {(currentPage - 1) * itemsPerPage + 1}
               </span>{" "}
               to{" "}
-              <span className="font-medium text-[#181818]">
+              <span className="font-semibold text-[#303145]">
                 {Math.min(
                   currentPage * itemsPerPage,
                   filteredLogs.length
                 )}
               </span>{" "}
               of{" "}
-              <span className="font-medium text-[#181818]">
+              <span className="font-semibold text-[#303145]">
                 {filteredLogs.length}
               </span>{" "}
               activities
@@ -692,27 +817,33 @@ export default function AuditLogs() {
 
             <div className="flex items-center gap-2">
               <button
+                type="button"
                 disabled={currentPage === 1}
                 onClick={() =>
                   setCurrentPage((page) => Math.max(1, page - 1))
                 }
-                className="flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-200 text-zinc-600 transition hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#EAEAF2] text-[#77798B] transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <ChevronLeft size={16} />
               </button>
 
-              <span className="flex h-9 min-w-9 items-center justify-center rounded-lg bg-[#181818] px-3 text-sm font-medium text-white">
+              <span className="flex h-9 min-w-9 items-center justify-center rounded-xl bg-indigo-600 px-3 text-xs font-semibold text-white shadow-[0_3px_8px_rgba(79,70,229,0.2)]">
                 {currentPage}
               </span>
 
+              <span className="px-1 text-xs text-[#A1A2B1]">
+                of {totalPages}
+              </span>
+
               <button
+                type="button"
                 disabled={currentPage >= totalPages}
                 onClick={() =>
                   setCurrentPage((page) =>
                     Math.min(totalPages, page + 1)
                   )
                 }
-                className="flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-200 text-zinc-600 transition hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#EAEAF2] text-[#77798B] transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <ChevronRight size={16} />
               </button>
@@ -721,133 +852,131 @@ export default function AuditLogs() {
         )}
       </div>
 
-      {/* Details Modal */}
+      {/* Activity Details Modal */}
       {selectedLog && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#17172B]/35 p-4 backdrop-blur-[3px]"
           onClick={() => setSelectedLog(null)}
         >
           <div
-            className="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="activity-details-title"
+            className="w-full max-w-[560px] overflow-hidden rounded-[24px] border border-white/70 bg-white shadow-[0_25px_80px_rgba(20,20,50,0.2)]"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Header */}
-            <div className="flex items-center justify-between border-b border-zinc-200 px-6 py-5">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between border-b border-[#F0F0F5] px-6 py-5">
               <div>
-                <h2 className="text-lg font-semibold text-[#181818]">
+                <h2
+                  id="activity-details-title"
+                  className="text-lg font-semibold text-[#202033]"
+                >
                   Activity Details
                 </h2>
 
-                <p className="mt-1 text-sm text-zinc-500">
+                <p className="mt-1 text-xs text-[#999AA8]">
                   Audit record #{selectedLog.id}
                 </p>
               </div>
 
               <button
+                type="button"
                 onClick={() => setSelectedLog(null)}
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-zinc-500 transition hover:bg-zinc-100"
+                aria-label="Close modal"
+                className="flex h-9 w-9 items-center justify-center rounded-xl text-[#9293A3] transition hover:bg-[#F4F4F8] hover:text-[#303145]"
               >
                 <X size={18} />
               </button>
             </div>
 
-            {/* Content */}
-            <div className="space-y-6 px-6 py-6">
-              {/* Action title */}
+            {/* Modal Content */}
+            <div className="max-h-[70vh] space-y-6 overflow-y-auto px-6 py-6">
+              {/* Activity Heading */}
               <div>
-                <h3 className="text-lg font-semibold text-[#181818]">
-                  {selectedLog.action}
-                </h3>
+                <div className="flex items-start gap-4">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[15px] bg-indigo-50 text-indigo-600">
+                    <Activity size={21} strokeWidth={1.8} />
+                  </div>
 
-                <div className="mt-3 flex flex-wrap gap-2">
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-base font-semibold leading-6 text-[#303145]">
+                      {selectedLog.action}
+                    </h3>
+
+                    <p className="mt-1 text-xs text-[#A1A2B1]">
+                      {selectedLog.target}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-4 flex flex-wrap gap-2">
                   <CategoryBadge category={selectedLog.category} />
                   <SeverityBadge severity={selectedLog.severity} />
                 </div>
               </div>
 
-              {/* Actor */}
-              <div className="flex items-start gap-3">
-                <User size={18} className="mt-0.5 text-zinc-400" />
+              {/* Activity Information */}
+              <div className="grid grid-cols-1 gap-5 rounded-2xl border border-[#EEEEF4] bg-[#FAFAFC] p-4 sm:grid-cols-2">
+                <DetailItem icon={User} label="Actor">
+                  {selectedLog.actor}
+                </DetailItem>
 
-                <div>
-                  <p className="text-xs font-medium text-zinc-400">
-                    Actor
-                  </p>
+                <DetailItem icon={Globe} label="IP Address">
+                  <span className="font-mono text-[13px]">
+                    {selectedLog.ip}
+                  </span>
+                </DetailItem>
 
-                  <p className="mt-1 text-sm font-medium text-[#181818]">
-                    {selectedLog.actor}
-                  </p>
+                <DetailItem icon={Calendar} label="Date">
+                  {formatDate(selectedLog.date)}
+                </DetailItem>
 
-                  <p className="mt-1 text-sm text-zinc-500">
-                    {selectedLog.email}
-                  </p>
-                </div>
+                <DetailItem icon={Clock} label="Time">
+                  {new Date(selectedLog.date).toLocaleTimeString(
+                    "en-US",
+                    {
+                      hour: "numeric",
+                      minute: "2-digit",
+                    }
+                  )}
+                </DetailItem>
               </div>
+
+              {/* Email */}
+              <DetailItem icon={Users} label="Actor Email">
+                <span className="break-all">{selectedLog.email}</span>
+              </DetailItem>
 
               {/* Target */}
-              <div className="flex items-start gap-3">
-                <FileText size={18} className="mt-0.5 text-zinc-400" />
-
-                <div>
-                  <p className="text-xs font-medium text-zinc-400">
-                    Target
-                  </p>
-
-                  <p className="mt-1 text-sm text-[#181818]">
-                    {selectedLog.target}
-                  </p>
-                </div>
-              </div>
-
-              {/* Date */}
-              <div className="flex items-start gap-3">
-                <Calendar size={18} className="mt-0.5 text-zinc-400" />
-
-                <div>
-                  <p className="text-xs font-medium text-zinc-400">
-                    Date & Time
-                  </p>
-
-                  <p className="mt-1 text-sm text-[#181818]">
-                    {formatDateTime(selectedLog.date)}
-                  </p>
-                </div>
-              </div>
-
-              {/* IP Address */}
-              <div className="flex items-start gap-3">
-                <Globe size={18} className="mt-0.5 text-zinc-400" />
-
-                <div>
-                  <p className="text-xs font-medium text-zinc-400">
-                    IP Address
-                  </p>
-
-                  <p className="mt-1 text-sm text-[#181818]">
-                    {selectedLog.ip}
-                  </p>
-                </div>
-              </div>
+              <DetailItem icon={FileText} label="Target">
+                {selectedLog.target}
+              </DetailItem>
 
               {/* Description */}
               <div>
-                <p className="text-xs font-medium text-zinc-400">
-                  Description
-                </p>
+                <div className="mb-2 flex items-center gap-2">
+                  <FileText size={15} className="text-indigo-500" />
 
-                <div className="mt-2 rounded-xl border border-zinc-200 bg-zinc-50 p-4">
-                  <p className="text-sm leading-6 text-zinc-600">
+                  <p className="text-xs font-semibold text-[#55566B]">
+                    Activity Description
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-[#EEEEF4] bg-[#FAFAFC] p-4">
+                  <p className="text-sm leading-6 text-[#686A7D]">
                     {selectedLog.description}
                   </p>
                 </div>
               </div>
             </div>
 
-            {/* Footer */}
-            <div className="flex justify-end border-t border-zinc-200 bg-zinc-50 px-6 py-4">
+            {/* Modal Footer */}
+            <div className="flex justify-end border-t border-[#F0F0F5] bg-[#FCFCFE] px-6 py-4">
               <button
+                type="button"
                 onClick={() => setSelectedLog(null)}
-                className="rounded-xl px-4 py-2.5 text-sm font-medium text-zinc-500 transition hover:bg-zinc-100"
+                className="rounded-xl px-4 py-2.5 text-sm font-semibold text-[#858698] transition hover:bg-[#F1F1F6] hover:text-[#303145]"
               >
                 Close
               </button>

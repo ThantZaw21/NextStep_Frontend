@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Menu,
   X,
@@ -8,18 +8,20 @@ import {
   UserRound,
   LogOut,
   BriefcaseBusiness,
-  Bell,
   MessageSquare,
   CircleHelp,
 } from "lucide-react";
 import { getAuthenticatedUser, logout } from "../../services/api/authApi";
 import { clearAuth } from "../../services/api/authStorage";
+import NotificationBell from "../../features/seeker/dashboard/components/notifications/NotificationBell";
 
 function normalizeUser(user) {
   if (!user) return null;
-  const name = user.name || [user.first_name, user.middle_name, user.last_name]
-    .filter(Boolean)
-    .join(" ");
+  const name =
+    user.name ||
+    [user.first_name, user.middle_name, user.last_name]
+      .filter(Boolean)
+      .join(" ");
   return { ...user, name: name || user.email };
 }
 
@@ -28,9 +30,12 @@ export default function PublicNavbar() {
   const [moreOpen, setMoreOpen] = useState(false);
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const navigate = useNavigate();
   const [user, setUser] = useState(() => {
     try {
-      return normalizeUser(JSON.parse(localStorage.getItem("auth_user") || "null"));
+      return normalizeUser(
+        JSON.parse(localStorage.getItem("auth_user") || "null"),
+      );
     } catch {
       return null;
     }
@@ -131,6 +136,9 @@ export default function PublicNavbar() {
       clearAuth();
       setUser(null);
       closeMenu();
+
+      // Redirect to PublicLandingPage
+      navigate("/", { replace: true });
     }
   };
 
@@ -247,15 +255,7 @@ export default function PublicNavbar() {
         {/* Desktop Actions */}
         <div className="hidden items-center gap-2 lg:flex">
           {/* Notifications */}
-          {user && (
-            <Link
-              to="/notifications"
-              title="Notifications"
-              className="flex h-11 w-11 items-center justify-center rounded-full bg-[#F8FAFC] text-[#18181B] transition hover:bg-[#FFF7ED] hover:text-[#F97316]"
-            >
-              <Bell size={19} strokeWidth={1.8} />
-            </Link>
-          )}
+          {user && <NotificationBell />}
 
           {/* Logged-in User */}
           {user ? (
@@ -440,14 +440,7 @@ export default function PublicNavbar() {
                   Messages
                 </Link>
 
-                <Link
-                  to="/notifications"
-                  onClick={closeMenu}
-                  className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-zinc-600 transition hover:bg-[#FFF7ED] hover:text-[#EA580C]"
-                >
-                  <Bell size={17} />
-                  Notifications
-                </Link>
+                {user && <NotificationBell />}
 
                 <button
                   type="button"

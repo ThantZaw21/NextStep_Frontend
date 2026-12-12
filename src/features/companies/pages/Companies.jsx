@@ -1,6 +1,7 @@
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import axiosClient from "../../../services/axios";
 import {
   Search,
   MapPin,
@@ -15,122 +16,10 @@ import {
   ChevronDown,
 } from "lucide-react";
 
-const companies = [
-  {
-    id: 1,
-    name: "Tech Solutions Myanmar",
-    category: "Information Technology",
-    location: "Yangon, Myanmar",
-    employees: "50–100",
-    openings: 8,
-    description:
-      "Building modern digital solutions and innovative software products for businesses.",
-    logo: "https://logo.clearbit.com/google.com",
-    featured: true,
-    website: "https://www.google.com",
-  },
-  {
-    id: 2,
-    name: "Digital Innovation Co.",
-    category: "Software Development",
-    location: "Yangon, Myanmar",
-    employees: "20–50",
-    openings: 5,
-    description:
-      "A technology company focused on web applications, enterprise systems, and digital transformation.",
-    logo: "https://logo.clearbit.com/microsoft.com",
-    featured: true,
-    website: "https://www.microsoft.com",
-  },
-  {
-    id: 3,
-    name: "Creative Web Studio",
-    category: "Design & Creative",
-    location: "Mandalay, Myanmar",
-    employees: "10–20",
-    openings: 3,
-    description:
-      "Creating meaningful digital experiences through creative design and modern technologies.",
-    logo: "https://logo.clearbit.com/canva.com",
-    featured: false,
-    website: "https://www.canva.com",
-  },
-  {
-    id: 4,
-    name: "Myanmar Digital Group",
-    category: "Information Technology",
-    location: "Yangon, Myanmar",
-    employees: "100–200",
-    openings: 12,
-    description:
-      "Developing technology-driven solutions to support businesses and digital growth.",
-    logo: "https://logo.clearbit.com/amazon.com",
-    featured: true,
-    website: "https://www.amazon.com",
-  },
-  {
-    id: 5,
-    name: "Data Insights Myanmar",
-    category: "Data & Analytics",
-    location: "Yangon, Myanmar",
-    employees: "20–50",
-    openings: 4,
-    description:
-      "Helping organizations make smarter decisions through data and technology.",
-    logo: "https://logo.clearbit.com/spotify.com",
-    featured: false,
-    website: "https://www.spotify.com",
-  },
-  {
-    id: 6,
-    name: "SecureNet Myanmar",
-    category: "Cybersecurity",
-    location: "Naypyidaw, Myanmar",
-    employees: "10–20",
-    openings: 2,
-    description:
-      "Providing security-focused technology services and protecting digital infrastructure.",
-    logo: "https://logo.clearbit.com/cisco.com",
-    featured: false,
-    website: "https://www.cisco.com",
-  },
-  {
-    id: 7,
-    name: "Future Systems",
-    category: "Software Development",
-    location: "Yangon, Myanmar",
-    employees: "50–100",
-    openings: 6,
-    description:
-      "Building scalable software solutions and helping companies modernize their operations.",
-    logo: "https://logo.clearbit.com/ibm.com",
-    featured: false,
-    website: "https://www.ibm.com",
-  },
-  {
-    id: 8,
-    name: "NextGen Technologies",
-    category: "Information Technology",
-    location: "Mandalay, Myanmar",
-    employees: "20–50",
-    openings: 3,
-    description:
-      "Empowering businesses with reliable software engineering and technology services.",
-    logo: "https://logo.clearbit.com/oracle.com",
-    featured: false,
-    website: "https://www.oracle.com",
-  },
-];
-
-const categories = [
-  "All Industries",
-  "Information Technology",
-  "Software Development",
-  "Design & Creative",
-  "Data & Analytics",
-  "Cybersecurity",
-];
-
+const getCompanyLocation = (address) =>
+  [address?.township?.name, address?.district?.name, address?.state?.name, address?.country?.name]
+    .filter(Boolean)
+    .join(", ") || "Location not specified";
 const CompanyLogo = ({ company, large = false }) => {
   const [imageError, setImageError] = useState(false);
 
@@ -140,7 +29,7 @@ const CompanyLogo = ({ company, large = false }) => {
         large ? "h-16 w-16" : "h-14 w-14"
       }`}
     >
-      {!imageError ? (
+      {!imageError && company.logo ? (
         <img
           src={company.logo}
           alt={`${company.name} logo`}
@@ -201,14 +90,9 @@ function CompanyCard({ company }) {
 
       {/* Footer */}
       <div className="mt-6 flex items-center justify-between border-t border-zinc-100 pt-4">
-        <div>
-          <p className="text-lg font-semibold text-[#18181B]">
-            {company.openings}
-          </p>
-          <p className="text-[11px] text-zinc-500">
-            Open positions
-          </p>
-        </div>
+        <p className="text-xs text-zinc-500">
+          {company.founded_year ? `Established ${company.founded_year}` : "Company profile"}
+        </p>
 
         <Link
           to={`/companies/${company.id}`}
@@ -223,18 +107,70 @@ function CompanyCard({ company }) {
 }
 
 export default function Companies() {
+  const [companies, setCompanies] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All Industries");
   const [selectedLocation, setSelectedLocation] = useState("All Locations");
   const [sortBy, setSortBy] = useState("Most Openings");
   const [showFilters, setShowFilters] = useState(false);
 
-  const locations = [
-    "All Locations",
-    "Yangon, Myanmar",
-    "Mandalay, Myanmar",
-    "Naypyidaw, Myanmar",
-  ];
+  useEffect(() => {
+    let active = true;
+
+    const fetchCompanies = async () => {
+      try {
+        setLoading(true);
+        setError("");
+        const response = await axiosClient.get("/v1/public/companies");
+        const payload =
+          response?.companies ??
+          response?.data?.companies ??
+          response?.data?.data?.companies ??
+          response?.data;
+        const records = Array.isArray(payload)
+          ? payload
+          : Array.isArray(payload?.data)
+            ? payload.data
+            : [];
+
+        if (active) {
+          setCompanies(records.map((company) => ({
+            ...company,
+            category: company.industry || "Other",
+            location: getCompanyLocation(company.address),
+            employees: company.company_size || "Not specified",
+            openings: 0,
+            description: company.description || "More company information coming soon.",
+            logo: company.logo || company.logo_url || null,
+            featured: false,
+          })));
+        }
+      } catch (fetchError) {
+        if (active) {
+          setError(fetchError.message || "Unable to load companies. Please try again.");
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    fetchCompanies();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const categories = useMemo(
+    () => ["All Industries", ...new Set(companies.map((company) => company.category).filter(Boolean))],
+    [companies],
+  );
+
+  const locations = useMemo(
+    () => ["All Locations", ...new Set(companies.map((company) => company.location).filter(Boolean))],
+    [companies],
+  );
 
   const filteredCompanies = useMemo(() => {
     let result = companies.filter((company) => {
@@ -261,7 +197,7 @@ export default function Companies() {
     }
 
     return result;
-  }, [search, selectedCategory, selectedLocation, sortBy]);
+  }, [companies, search, selectedCategory, selectedLocation, sortBy]);
 
   const clearFilters = () => {
     setSearch("");
@@ -312,19 +248,6 @@ export default function Companies() {
                 </p>
               </div>
 
-              <div className="h-10 w-px bg-white/15" />
-
-              <div>
-                <p className="text-2xl font-semibold text-white">
-                  {companies.reduce(
-                    (total, company) => total + company.openings,
-                    0
-                  )}
-                </p>
-                <p className="mt-1 text-xs text-zinc-400">
-                  Open positions
-                </p>
-              </div>
             </div>
           </div>
 
@@ -465,7 +388,22 @@ export default function Companies() {
         </div>
 
         {/* Company Grid */}
-        {filteredCompanies.length > 0 ? (
+        {loading ? (
+          <div className="rounded-[24px] border border-zinc-200 bg-white px-6 py-16 text-center text-sm text-zinc-500">
+            Loading companies...
+          </div>
+        ) : error ? (
+          <div className="rounded-[24px] border border-red-200 bg-white px-6 py-16 text-center">
+            <p className="text-sm text-red-600">{error}</p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="mt-4 rounded-full bg-[#18181B] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#F97316]"
+            >
+              Try again
+            </button>
+          </div>
+        ) : filteredCompanies.length > 0 ? (
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
             {filteredCompanies.map((company) => (
               <CompanyCard key={company.id} company={company} />

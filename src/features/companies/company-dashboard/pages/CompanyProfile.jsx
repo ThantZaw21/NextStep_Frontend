@@ -11,73 +11,173 @@ import {
   X,
   BriefcaseBusiness,
   CheckCircle2,
+  LoaderCircle,
+  AlertCircle,
 } from "lucide-react";
 
-const initialProfile = {
-  name: "NextStep Technologies",
-  industry: "Information Technology",
-  website: "https://www.example.com",
-  email: "contact@example.com",
-  location: "Yangon, Myanmar",
-  companySize: "11–50 employees",
-  founded: "2020",
-  description:
-    "We are a technology-focused company building innovative digital solutions and creating opportunities for talented professionals.",
-  about:
-    "Our company focuses on developing modern software solutions, digital platforms, and technology services. We believe in continuous learning, collaboration, and creating meaningful career opportunities for talented individuals.\n\nWe are committed to building a professional environment where people can grow their skills, contribute to impactful projects, and develop their careers.",
-  linkedin: "https://linkedin.com/company/example",
-  facebook: "https://facebook.com/example",
-  instagram: "https://instagram.com/example",
+import companyService from "../../../../services/api/companyService";
+
+const emptyProfile = {
+  name: "",
+  industry: "",
+  website: "",
+  email: "",
+  phone: "",
+  location: "",
+  companySize: "",
+  founded: "",
+  description: "",
+  facebook: "",
 };
 
-const initialAddress = {
-  country_id: "",
-  region_state_id: "",
-  city_id: "",
-  township_id: "",
-  ward_id: "",
-  street_id: "",
+const emptyAddress = {
+  country: "",
+  state: "",
+  district: "",
+  township: "",
+  ward: "",
   address_line: "",
   postal_code: "",
 };
 
-// Change these URLs if your Laravel API uses different routes.
-const ADDRESS_ENDPOINTS = {
-  countries: "/api/addresses/countries",
-  regions: "/api/addresses/regions",
-  cities: "/api/addresses/cities",
-  townships: "/api/addresses/townships",
-  wards: "/api/addresses/wards",
-  streets: "/api/addresses/streets",
+const emptyAddressIds = {
+  country_id: null,
+  state_id: null,
+  district_id: null,
+  township_id: null,
+  ward_id: null,
 };
 
-const getOptionList = (payload) => {
-  const list = payload?.data?.data ?? payload?.data ?? payload;
-  return Array.isArray(list) ? list : [];
+const getAddressLocation = (address) => {
+  if (!address) return "";
+
+  return [
+    address.township?.name,
+    address.district?.name,
+    address.state?.name,
+    address.country?.name,
+  ]
+    .filter(Boolean)
+    .join(", ");
 };
+
+const mapCompanyToProfile = (company) => ({
+  name: company.name ?? "",
+  industry: company.industry ?? "",
+  website: company.website ?? "",
+  email: company.email ?? "",
+  phone: company.phone ?? "",
+  location: getAddressLocation(company.address),
+  companySize: company.company_size ?? "",
+  founded: company.founded_year?.toString() ?? "",
+  description: company.description ?? "",
+  facebook: company.facebook_url ?? "",
+});
+
+const mapCompanyToAddress = (address) => ({
+  country: address?.country?.name ?? "",
+  state: address?.state?.name ?? "",
+  district: address?.district?.name ?? "",
+  township: address?.township?.name ?? "",
+  ward: address?.ward?.name ?? "",
+  address_line: address?.address_line ?? "",
+  postal_code: address?.postal_code ?? "",
+});
+
+const mapAddressToIds = (address) => ({
+  country_id: address?.country?.id ?? null,
+  state_id: address?.state?.id ?? null,
+  district_id: address?.district?.id ?? null,
+  township_id: address?.township?.id ?? null,
+  ward_id: address?.ward?.id ?? null,
+});
 
 export default function CompanyProfile() {
-  const [profile, setProfile] = useState(initialProfile);
+  const [profile, setProfile] = useState(emptyProfile);
+  const [originalProfile, setOriginalProfile] = useState(emptyProfile);
+
+  const [address, setAddress] = useState(emptyAddress);
+  const [originalAddress, setOriginalAddress] = useState(emptyAddress);
+
+  const [addressIds, setAddressIds] = useState(emptyAddressIds);
+
+  const [companyId, setCompanyId] = useState(null);
+
   const [isEditing, setIsEditing] = useState(false);
   const [saved, setSaved] = useState(false);
 
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  const [error, setError] = useState("");
+  const [saveError, setSaveError] = useState("");
+
+  // Company logo states.
+  const [logoUrl, setLogoUrl] = useState(null);
   const [logoPreview, setLogoPreview] = useState(null);
-  const [coverPreview, setCoverPreview] = useState(null);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [logoError, setLogoError] = useState("");
 
-  const [address, setAddress] = useState(initialAddress);
+  // Release temporary preview URL when the component unmounts.
+  useEffect(() => {
+    return () => {
+      if (logoPreview) {
+        URL.revokeObjectURL(logoPreview);
+      }
+    };
+  }, [logoPreview]);
 
-  const [addressOptions, setAddressOptions] = useState({
-    countries: [],
-    regions: [],
-    cities: [],
-    townships: [],
-    wards: [],
-    streets: [],
-  });
+  // Load authenticated user's company profile.
+  useEffect(() => {
+    const loadCompanyProfile = async () => {
+      try {
+        setLoading(true);
+        setError("");
 
-  const [addressLoading, setAddressLoading] = useState(false);
+        const response = await companyService.getMyCompanies();
 
-  // Update company profile fields
+        const companies = response?.data?.companies ?? [];
+
+        if (!Array.isArray(companies) || companies.length === 0) {
+          setError("No company is associated with your account.");
+          return;
+        }
+
+        // Currently display the first company associated with this user.
+        const company = companies[0];
+
+        const mappedProfile = mapCompanyToProfile(company);
+        const mappedAddress = mapCompanyToAddress(company.address);
+        const mappedAddressIds = mapAddressToIds(company.address);
+
+        setCompanyId(company.id);
+
+        setProfile(mappedProfile);
+        setOriginalProfile(mappedProfile);
+
+        setAddress(mappedAddress);
+        setOriginalAddress(mappedAddress);
+
+        setAddressIds(mappedAddressIds);
+
+        // Load previously uploaded company logo.
+        setLogoUrl(company.logo_url ?? null);
+      } catch (err) {
+        console.error("Company profile loading failed:", err);
+
+        setError(
+          err.message ||
+            "Unable to load your company profile. Please try again.",
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadCompanyProfile();
+  }, []);
+
+  // Update profile fields.
   const updateField = (field, value) => {
     setProfile((current) => ({
       ...current,
@@ -85,291 +185,207 @@ export default function CompanyProfile() {
     }));
 
     setSaved(false);
+    setSaveError("");
   };
 
-  // Update address fields and reset dependent fields
+  // Update address fields.
   const updateAddressField = (field, value) => {
-    const resetFields = {
-      country_id: [
-        "region_state_id",
-        "city_id",
-        "township_id",
-        "ward_id",
-        "street_id",
-      ],
-      region_state_id: ["city_id", "township_id", "ward_id", "street_id"],
-      city_id: ["township_id", "ward_id", "street_id"],
-      township_id: ["ward_id", "street_id"],
-      ward_id: ["street_id"],
-    };
-
-    setAddress((current) => {
-      const next = {
-        ...current,
-        [field]: value,
-      };
-
-      (resetFields[field] || []).forEach((dependentField) => {
-        next[dependentField] = "";
-      });
-
-      return next;
-    });
+    setAddress((current) => ({
+      ...current,
+      [field]: value,
+    }));
 
     setSaved(false);
+    setSaveError("");
   };
 
-  // Load address dropdown options from Laravel
-  const loadAddressOptions = async (key, params = {}) => {
-    const query = new URLSearchParams(
-      Object.entries(params).filter(
-        ([, value]) => value !== "" && value != null,
-      ),
-    ).toString();
-
-    try {
-      setAddressLoading(true);
-
-      const response = await fetch(
-        `${ADDRESS_ENDPOINTS[key]}${query ? `?${query}` : ""}`,
-        {
-          headers: {
-            Accept: "application/json",
-          },
-          credentials: "include",
-        },
-      );
-
-      if (!response.ok) {
-        throw new Error(`Unable to load ${key}.`);
-      }
-
-      const payload = await response.json();
-
-      setAddressOptions((current) => ({
-        ...current,
-        [key]: getOptionList(payload),
-      }));
-    } catch (error) {
-      console.error(error);
-
-      setAddressOptions((current) => ({
-        ...current,
-        [key]: [],
-      }));
-    } finally {
-      setAddressLoading(false);
-    }
-  };
-
-  // Load countries initially
-  useEffect(() => {
-    loadAddressOptions("countries");
-  }, []);
-
-  // Country -> Regions / States
-  useEffect(() => {
-    setAddressOptions((current) => ({
-      ...current,
-      regions: [],
-      cities: [],
-      townships: [],
-      wards: [],
-      streets: [],
-    }));
-
-    if (address.country_id) {
-      loadAddressOptions("regions", {
-        country_id: address.country_id,
-      });
-    }
-  }, [address.country_id]);
-
-  // Region / State -> Cities
-  useEffect(() => {
-    setAddressOptions((current) => ({
-      ...current,
-      cities: [],
-      townships: [],
-      wards: [],
-      streets: [],
-    }));
-
-    if (address.region_state_id) {
-      loadAddressOptions("cities", {
-        region_state_id: address.region_state_id,
-      });
-    }
-  }, [address.region_state_id]);
-
-  // City -> Townships
-  useEffect(() => {
-    setAddressOptions((current) => ({
-      ...current,
-      townships: [],
-      wards: [],
-      streets: [],
-    }));
-
-    if (address.city_id) {
-      loadAddressOptions("townships", {
-        city_id: address.city_id,
-      });
-    }
-  }, [address.city_id]);
-
-  // Township -> Wards
-  useEffect(() => {
-    setAddressOptions((current) => ({
-      ...current,
-      wards: [],
-      streets: [],
-    }));
-
-    if (address.township_id) {
-      loadAddressOptions("wards", {
-        township_id: address.township_id,
-      });
-    }
-  }, [address.township_id]);
-
-  // Ward -> Streets
-  useEffect(() => {
-    setAddressOptions((current) => ({
-      ...current,
-      streets: [],
-    }));
-
-    if (address.ward_id) {
-      loadAddressOptions("streets", {
-        ward_id: address.ward_id,
-      });
-    }
-  }, [address.ward_id]);
-
-  // Handle logo and cover uploads
-  const handleImageChange = (event, type) => {
+  // Upload company logo immediately after selection.
+  const handleLogoUpload = async (event) => {
     const file = event.target.files?.[0];
 
-    if (!file) return;
+    // Reset input so the same file can be selected again.
+    event.target.value = "";
 
-    if (!file.type.startsWith("image/")) {
-      alert("Please select a valid image file.");
+    if (!file || !companyId || uploadingLogo) return;
+
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+
+    if (!allowedTypes.includes(file.type)) {
+      setLogoError("Only JPEG, PNG, and WebP images are allowed.");
+      return;
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+      setLogoError("Company logo must not exceed 2 MB.");
       return;
     }
 
     const preview = URL.createObjectURL(file);
 
-    if (type === "logo") {
-      setLogoPreview(preview);
-    } else {
-      setCoverPreview(preview);
+    setLogoPreview(preview);
+    setLogoError("");
+    setUploadingLogo(true);
+
+    try {
+      const response = await companyService.uploadCompanyLogo(companyId, file);
+
+      const uploadedLogoUrl = response?.data?.logo_url;
+
+      if (!response?.success || !uploadedLogoUrl) {
+        throw new Error(response?.message || "Unable to upload company logo.");
+      }
+
+      // Save permanent URL returned by Laravel.
+      setLogoUrl(uploadedLogoUrl);
+      setLogoPreview(null);
+
+      setSaved(false);
+    } catch (err) {
+      console.error("Company logo upload failed:", err);
+
+      setLogoPreview(null);
+
+      setLogoError(
+        err.message || "Unable to upload company logo. Please try again.",
+      );
+    } finally {
+      setUploadingLogo(false);
     }
   };
 
-  // Save profile (frontend mock)
-  const handleSave = () => {
-    setIsEditing(false);
-    setSaved(true);
+  // Save company profile to the backend.
+  const handleSave = async () => {
+    if (!companyId || saving) return;
+
+    try {
+      setSaving(true);
+      setSaveError("");
+      setSaved(false);
+
+      const payload = {
+        name: profile.name.trim(),
+        industry: profile.industry.trim() || null,
+        website: profile.website.trim() || null,
+        email: profile.email.trim(),
+        phone: profile.phone.trim() || null,
+        company_size: profile.companySize || null,
+        founded_year: profile.founded ? Number(profile.founded) : null,
+        description: profile.description.trim() || null,
+        facebook_url: profile.facebook.trim() || null,
+
+        ...addressIds,
+
+        address_line: address.address_line.trim() || null,
+        postal_code: address.postal_code.trim() || null,
+      };
+
+      const response = await companyService.updateCompany(companyId, payload);
+
+      const updatedCompany = response?.data?.company;
+
+      if (!response?.success || !updatedCompany) {
+        throw new Error(
+          response?.message || "Unable to update company profile.",
+        );
+      }
+
+      const updatedProfile = mapCompanyToProfile(updatedCompany);
+      const updatedAddress = mapCompanyToAddress(updatedCompany.address);
+      const updatedAddressIds = mapAddressToIds(updatedCompany.address);
+
+      setProfile(updatedProfile);
+      setOriginalProfile(updatedProfile);
+
+      setAddress(updatedAddress);
+      setOriginalAddress(updatedAddress);
+
+      setAddressIds(updatedAddressIds);
+
+      setSaved(true);
+      setIsEditing(false);
+    } catch (err) {
+      console.error("Company profile update failed:", err);
+
+      setSaveError(
+        err.message || "Unable to save company profile. Please try again.",
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
-  // Cancel editing
+  // Restore the last server-saved values.
   const handleCancel = () => {
-    setProfile(initialProfile);
-    setLogoPreview(null);
-    setCoverPreview(null);
-    setAddress(initialAddress);
-    setIsEditing(false);
+    setProfile(originalProfile);
+    setAddress(originalAddress);
+
+    setSaveError("");
     setSaved(false);
+    setIsEditing(false);
   };
 
-  // Profile completion
+  const inputClass =
+    "w-full px-4 py-3 rounded-lg border border-zinc-200 bg-white text-sm text-[#18181B] outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-blue-100 transition disabled:bg-zinc-50 disabled:text-zinc-500";
+
+  const labelClass = "block text-xs font-semibold text-zinc-600 mb-2";
+
   const completionFields = [
     profile.name,
     profile.industry,
     profile.website,
     profile.email,
-    profile.location,
     profile.companySize,
     profile.founded,
     profile.description,
-    profile.about,
-    address.country_id,
-    address.region_state_id,
-    address.city_id,
-    address.township_id,
-    address.ward_id,
-    address.street_id,
-    address.address_line,
+    address.country,
+    address.state,
+    address.township,
   ];
 
-  const completedFields = completionFields.filter((field) =>
-    field?.trim(),
+  const completedFields = completionFields.filter(
+    (field) => String(field ?? "").trim() !== "",
   ).length;
 
   const completion = Math.round(
     (completedFields / completionFields.length) * 100,
   );
 
-  const inputClass =
-    "w-full px-4 py-3 rounded-lg border border-zinc-200 bg-white text-sm text-[#18181B] outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-blue-100 transition";
-
-  const labelClass = "block text-xs font-semibold text-zinc-600 mb-2";
-
-  const addressFields = [
-    {
-      key: "country_id",
-      label: "Country",
-      options: addressOptions.countries,
-      disabled: false,
-    },
-    {
-      key: "region_state_id",
-      label: "Region / State",
-      options: addressOptions.regions,
-      disabled: !address.country_id,
-    },
-    {
-      key: "city_id",
-      label: "City",
-      options: addressOptions.cities,
-      disabled: !address.region_state_id,
-    },
-    {
-      key: "township_id",
-      label: "Township",
-      options: addressOptions.townships,
-      disabled: !address.city_id,
-    },
-    {
-      key: "ward_id",
-      label: "Ward",
-      options: addressOptions.wards,
-      disabled: !address.township_id,
-    },
-    {
-      key: "street_id",
-      label: "Street",
-      options: addressOptions.streets,
-      disabled: !address.ward_id,
-    },
-  ];
-
-  const getAddressName = (key) => {
+  // Loading state.
+  if (loading) {
     return (
-      addressOptions[
-        {
-          country_id: "countries",
-          region_state_id: "regions",
-          city_id: "cities",
-          township_id: "townships",
-          ward_id: "wards",
-          street_id: "streets",
-        }[key]
-      ]?.find((option) => String(option.id) === String(address[key]))?.name ||
-      "Not provided"
+      <div className="min-h-screen bg-[#FAFAFA] flex items-center justify-center">
+        <div className="flex flex-col items-center gap-3">
+          <LoaderCircle size={32} className="animate-spin text-[#2563EB]" />
+          <p className="text-sm text-zinc-500">Loading company profile...</p>
+        </div>
+      </div>
     );
-  };
+  }
+
+  // Error state.
+  if (error) {
+    return (
+      <div className="min-h-screen bg-[#FAFAFA] p-5 md:p-8">
+        <div className="max-w-[700px] mx-auto mt-12 bg-white border border-zinc-200 rounded-xl p-8 text-center">
+          <AlertCircle size={36} className="mx-auto text-red-500 mb-4" />
+
+          <h2 className="text-lg font-bold text-[#18181B]">
+            Unable to load company profile
+          </h2>
+
+          <p className="text-sm text-zinc-500 mt-2">{error}</p>
+
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="mt-6 px-5 py-2.5 bg-[#18181B] text-white rounded-lg text-sm font-semibold"
+          >
+            Try Again
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#FAFAFA] p-5 md:p-8">
@@ -397,6 +413,7 @@ export default function CompanyProfile() {
               type="button"
               onClick={() => {
                 setSaved(false);
+                setSaveError("");
                 setIsEditing(true);
               }}
               className="flex items-center justify-center gap-2 px-5 py-2.5 bg-[#18181B] text-white rounded-lg text-sm font-semibold hover:bg-zinc-800 transition"
@@ -409,7 +426,8 @@ export default function CompanyProfile() {
               <button
                 type="button"
                 onClick={handleCancel}
-                className="flex items-center gap-2 px-4 py-2.5 border border-zinc-200 rounded-lg text-sm font-semibold text-zinc-600 hover:bg-zinc-100"
+                disabled={saving}
+                className="flex items-center gap-2 px-4 py-2.5 border border-zinc-200 rounded-lg text-sm font-semibold text-zinc-600 hover:bg-zinc-100 disabled:opacity-50"
               >
                 <X size={16} />
                 Cancel
@@ -418,10 +436,16 @@ export default function CompanyProfile() {
               <button
                 type="button"
                 onClick={handleSave}
-                className="flex items-center gap-2 px-5 py-2.5 bg-[#18181B] text-white rounded-lg text-sm font-semibold hover:bg-zinc-800"
+                disabled={saving}
+                className="flex items-center gap-2 px-5 py-2.5 bg-[#18181B] text-white rounded-lg text-sm font-semibold hover:bg-zinc-800 disabled:opacity-60"
               >
-                <Save size={16} />
-                Save Changes
+                {saving ? (
+                  <LoaderCircle size={16} className="animate-spin" />
+                ) : (
+                  <Save size={16} />
+                )}
+
+                {saving ? "Saving..." : "Save Changes"}
               </button>
             </div>
           )}
@@ -435,15 +459,21 @@ export default function CompanyProfile() {
           </div>
         )}
 
+        {/* Save Error */}
+        {saveError && (
+          <div className="flex items-center gap-2 p-4 mb-6 bg-red-50 border border-red-100 rounded-xl text-sm text-red-700">
+            <AlertCircle size={18} />
+            {saveError}
+          </div>
+        )}
+
         {/* Profile Completion */}
-        {/* <div className="bg-white border border-zinc-200 rounded-xl p-5 md:p-6 mb-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-3">
+        <div className="bg-white border border-zinc-200 rounded-xl p-5 md:p-6 mb-6">
+          <div className="flex items-center justify-between mb-3">
             <div>
               <h2 className="font-bold text-[#18181B]">Profile Completion</h2>
-
               <p className="text-xs text-zinc-500 mt-1">
-                Complete your company information to build trust with job
-                seekers.
+                Complete your company information.
               </p>
             </div>
 
@@ -458,281 +488,170 @@ export default function CompanyProfile() {
               style={{ width: `${completion}%` }}
             />
           </div>
-        </div> */}
+        </div>
 
-        {/* Company Profile Header */}
-        <div className="bg-white border border-zinc-200 rounded-xl overflow-hidden mb-6">
-          {/* Cover Image */}
-          <div className="relative h-48 md:h-64 bg-zinc-100">
-            {coverPreview ? (
-              <img
-                src={coverPreview}
-                alt="Company cover"
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <div className="w-full h-full bg-[#27272A] flex items-center justify-center">
-                <Building2 size={64} className="text-white/10" />
-              </div>
-            )}
-
-            {isEditing && (
-              <label className="absolute top-4 right-4 flex items-center gap-2 px-4 py-2 bg-white/95 text-zinc-700 rounded-lg text-xs font-semibold cursor-pointer hover:bg-white shadow-sm">
-                <Camera size={15} />
-                Edit cover photo
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => handleImageChange(e, "cover")}
-                />
-              </label>
-            )}
-          </div>
-
-          {/* Company Information */}
-          <div className="px-6 md:px-8 pb-7">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-5">
-              {/* Logo and Details */}
-              <div className="flex flex-col sm:flex-row sm:items-end gap-5">
-                {/* Company Logo */}
-                <div className="relative -mt-14 shrink-0">
-                  <div className="w-28 h-28 rounded-xl border-4 border-white bg-white shadow-sm overflow-hidden flex items-center justify-center">
-                    {logoPreview ? (
-                      <img
-                        src={logoPreview}
-                        alt="Company logo"
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <Building2 size={42} className="text-zinc-400" />
-                    )}
-                  </div>
-
-                  {isEditing && (
-                    <label className="absolute bottom-2 right-2 w-8 h-8 rounded-full bg-[#18181B] text-white flex items-center justify-center cursor-pointer hover:bg-[#2563EB] transition">
-                      <Camera size={15} />
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) => handleImageChange(e, "logo")}
-                      />
-                    </label>
-                  )}
-                </div>
-
-                {/* Company Details */}
-                <div className="min-w-0 pb-1">
-                  {isEditing ? (
-                    <input
-                      value={profile.name}
-                      onChange={(e) => updateField("name", e.target.value)}
-                      className={`${inputClass} max-w-md font-bold text-xl`}
-                      placeholder="Company name"
+        {/* Company Header */}
+        <div className="bg-white border border-zinc-200 rounded-xl p-6 md:p-8 mb-6">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-5">
+              {/* Company Logo */}
+              <div className="relative shrink-0">
+                <div className="w-28 h-28 rounded-xl border border-zinc-200 bg-zinc-50 shadow-sm overflow-hidden flex items-center justify-center">
+                  {logoPreview || logoUrl ? (
+                    <img
+                      src={logoPreview || logoUrl}
+                      alt="Company logo"
+                      className="w-full h-full object-cover"
                     />
                   ) : (
-                    <h2 className="text-2xl font-bold text-[#18181B]">
-                      {profile.name}
-                    </h2>
+                    <Building2 size={42} className="text-zinc-400" />
                   )}
 
-                  <p className="text-sm text-zinc-500 mt-1">
-                    {profile.industry}
-                  </p>
+                  {uploadingLogo && (
+                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center rounded-xl">
+                      <LoaderCircle
+                        size={28}
+                        className="animate-spin text-white"
+                      />
+                    </div>
+                  )}
+                </div>
 
-                  <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mt-3 text-xs text-zinc-500">
-                    <span className="flex items-center gap-1.5">
-                      <MapPin size={14} />
-                      {profile.location}
-                    </span>
+                {isEditing && (
+                  <label
+                    className={`absolute bottom-2 right-2 w-8 h-8 rounded-full bg-[#18181B] text-white flex items-center justify-center transition ${
+                      uploadingLogo
+                        ? "opacity-50 cursor-not-allowed"
+                        : "cursor-pointer hover:bg-[#2563EB]"
+                    }`}
+                    title="Upload company logo"
+                  >
+                    <Camera size={15} />
 
-                    <span className="flex items-center gap-1.5">
-                      <Users size={14} />
-                      {profile.companySize}
-                    </span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="hidden"
+                      disabled={uploadingLogo}
+                      onChange={handleLogoUpload}
+                    />
+                  </label>
+                )}
+              </div>
 
-                    {profile.website && (
-                      <a
-                        href={profile.website}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex items-center gap-1.5 text-[#2563EB] hover:underline"
-                      >
-                        <Globe size={14} />
-                        Website
-                      </a>
-                    )}
-                  </div>
+              {/* Company Information */}
+              <div className="min-w-0">
+                <h2 className="text-2xl font-bold text-[#18181B]">
+                  {profile.name || "Company Name"}
+                </h2>
+
+                <p className="text-sm text-zinc-500 mt-1">
+                  {profile.industry || "Industry not provided"}
+                </p>
+
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mt-3 text-xs text-zinc-500">
+                  <span className="flex items-center gap-1.5">
+                    <MapPin size={14} />
+                    {profile.location || "Location not provided"}
+                  </span>
+
+                  <span className="flex items-center gap-1.5">
+                    <Users size={14} />
+                    {profile.companySize || "Company size not provided"}
+                  </span>
+
+                  {profile.website && (
+                    <a
+                      href={profile.website}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center gap-1.5 text-[#2563EB] hover:underline"
+                    >
+                      <Globe size={14} />
+                      Website
+                    </a>
+                  )}
                 </div>
               </div>
-
-              {/* Actions */}
-              <div className="flex items-center gap-2 md:pb-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSaved(false);
-                    setIsEditing(true);
-                  }}
-                  className="flex items-center justify-center gap-2 px-5 py-2.5 bg-[#18181B] text-white rounded-lg text-sm font-semibold hover:bg-zinc-700 transition"
-                >
-                  <Pencil size={15} />
-                  Edit Profile
-                </button>
-              </div>
             </div>
+
+            <p className="text-xs text-zinc-400">Company ID: {companyId}</p>
           </div>
+
+          {/* Logo Upload Status */}
+          {logoError && (
+            <div className="flex items-center gap-2 mt-5 p-3 bg-red-50 border border-red-100 rounded-lg text-sm text-red-600">
+              <AlertCircle size={17} />
+              {logoError}
+            </div>
+          )}
+
+          {uploadingLogo && (
+            <p className="text-xs text-blue-600 mt-4 flex items-center gap-2">
+              <LoaderCircle size={14} className="animate-spin" />
+              Uploading company logo...
+            </p>
+          )}
+
+          {!uploadingLogo && isEditing && (
+            <p className="text-xs text-zinc-400 mt-4">
+              Upload a JPEG, PNG, or WebP image. Maximum size: 2 MB.
+            </p>
+          )}
         </div>
 
         {/* Main Content */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Left: Company Information */}
+          {/* Left Content */}
           <div className="lg:col-span-2 space-y-6">
             {/* Basic Information */}
             <section className="bg-white border border-zinc-200 rounded-xl p-5 md:p-6">
               <div className="mb-6">
                 <h2 className="font-bold text-[#18181B]">Basic Information</h2>
-
                 <p className="text-xs text-zinc-500 mt-1">
                   Essential details about your company.
                 </p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                <div>
-                  <label className={labelClass}>Company Name</label>
+                {[
+                  { key: "name", label: "Company Name" },
+                  { key: "industry", label: "Industry" },
+                  { key: "website", label: "Company Website" },
+                  { key: "email", label: "Contact Email" },
+                  { key: "phone", label: "Contact Phone" },
+                  { key: "companySize", label: "Company Size" },
+                  { key: "founded", label: "Founded Year" },
+                ].map(({ key, label }) => (
+                  <div key={key}>
+                    <label className={labelClass}>{label}</label>
 
-                  {isEditing ? (
-                    <input
-                      value={profile.name}
-                      onChange={(e) => updateField("name", e.target.value)}
-                      className={inputClass}
-                    />
-                  ) : (
-                    <p className="text-sm text-[#18181B] font-medium">
-                      {profile.name}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label className={labelClass}>Industry</label>
-
-                  {isEditing ? (
-                    <input
-                      value={profile.industry}
-                      onChange={(e) => updateField("industry", e.target.value)}
-                      className={inputClass}
-                    />
-                  ) : (
-                    <p className="text-sm text-[#18181B] font-medium">
-                      {profile.industry}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label className={labelClass}>Company Website</label>
-
-                  {isEditing ? (
-                    <input
-                      value={profile.website}
-                      onChange={(e) => updateField("website", e.target.value)}
-                      className={inputClass}
-                      placeholder="https://example.com"
-                    />
-                  ) : (
-                    <a
-                      href={profile.website}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-sm text-[#2563EB] hover:underline break-all"
-                    >
-                      {profile.website}
-                    </a>
-                  )}
-                </div>
-
-                <div>
-                  <label className={labelClass}>Contact Email</label>
-
-                  {isEditing ? (
-                    <input
-                      type="email"
-                      value={profile.email}
-                      onChange={(e) => updateField("email", e.target.value)}
-                      className={inputClass}
-                    />
-                  ) : (
-                    <p className="text-sm text-[#18181B] font-medium">
-                      {profile.email}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label className={labelClass}>Company Size</label>
-
-                  {isEditing ? (
-                    <select
-                      value={profile.companySize}
-                      onChange={(e) =>
-                        updateField("companySize", e.target.value)
-                      }
-                      className={inputClass}
-                    >
-                      <option>1–10 employees</option>
-                      <option>11–50 employees</option>
-                      <option>51–200 employees</option>
-                      <option>201–500 employees</option>
-                      <option>501–1000 employees</option>
-                      <option>1000+ employees</option>
-                    </select>
-                  ) : (
-                    <p className="text-sm text-[#18181B] font-medium">
-                      {profile.companySize}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label className={labelClass}>Founded Year</label>
-
-                  {isEditing ? (
-                    <input
-                      type="number"
-                      value={profile.founded}
-                      onChange={(e) => updateField("founded", e.target.value)}
-                      className={inputClass}
-                    />
-                  ) : (
-                    <p className="text-sm text-[#18181B] font-medium">
-                      {profile.founded}
-                    </p>
-                  )}
-                </div>
-
-                <div className="md:col-span-2">
-                  <label className={labelClass}>Public Location</label>
-
-                  {isEditing ? (
-                    <input
-                      value={profile.location}
-                      onChange={(e) => updateField("location", e.target.value)}
-                      className={inputClass}
-                      placeholder="City, Country (e.g. Yangon, Myanmar)"
-                    />
-                  ) : (
-                    <p className="text-sm text-[#18181B] font-medium">
-                      {profile.location}
-                    </p>
-                  )}
-
-                  <p className="text-xs text-zinc-400 mt-2">
-                    This general location can be shown publicly to job seekers.
-                  </p>
-                </div>
+                    {isEditing ? (
+                      <input
+                        type={
+                          key === "email"
+                            ? "email"
+                            : key === "founded"
+                              ? "number"
+                              : "text"
+                        }
+                        min={key === "founded" ? 1800 : undefined}
+                        max={
+                          key === "founded"
+                            ? new Date().getFullYear()
+                            : undefined
+                        }
+                        value={profile[key]}
+                        onChange={(e) => updateField(key, e.target.value)}
+                        className={inputClass}
+                      />
+                    ) : (
+                      <p className="text-sm text-[#18181B] font-medium">
+                        {profile[key] || "Not provided"}
+                      </p>
+                    )}
+                  </div>
+                ))}
               </div>
             </section>
 
@@ -741,134 +660,56 @@ export default function CompanyProfile() {
               <div className="mb-6">
                 <h2 className="font-bold text-[#18181B]">Business Address</h2>
                 <p className="text-xs text-zinc-500 mt-1">
-                  Enter your company's registered or physical business address.
+                  Your company's registered or physical business address.
                 </p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {/* Country */}
-                <div>
-                  <label className={labelClass}>Country</label>
-                  <input
-                    type="text"
-                    value={address.country}
-                    onChange={(e) =>
-                      updateAddressField("country", e.target.value)
-                    }
-                    disabled={!isEditing}
-                    className={inputClass}
-                    placeholder="e.g. Myanmar"
-                  />
-                </div>
+                {[
+                  { key: "country", label: "Country" },
+                  { key: "state", label: "State / Region" },
+                  { key: "district", label: "District" },
+                  { key: "township", label: "Township" },
+                  { key: "ward", label: "Ward" },
+                ].map(({ key, label }) => (
+                  <div key={key}>
+                    <label className={labelClass}>{label}</label>
 
-                {/* State / Region */}
-                <div>
-                  <label className={labelClass}>State / Region</label>
-                  <input
-                    type="text"
-                    value={address.region_state}
-                    onChange={(e) =>
-                      updateAddressField("region_state", e.target.value)
-                    }
-                    disabled={!isEditing}
-                    className={inputClass}
-                    placeholder="e.g. Yangon Region"
-                  />
-                </div>
+                    <input
+                      type="text"
+                      value={address[key]}
+                      readOnly
+                      disabled
+                      className={inputClass}
+                      title="Location selection will be available when address management is connected."
+                    />
+                  </div>
+                ))}
 
-                {/* City */}
-                <div>
-                  <label className={labelClass}>City</label>
-                  <input
-                    type="text"
-                    value={address.city}
-                    onChange={(e) => updateAddressField("city", e.target.value)}
-                    disabled={!isEditing}
-                    className={inputClass}
-                    placeholder="e.g. Yangon"
-                  />
-                </div>
+                {[
+                  { key: "address_line", label: "Address Line" },
+                  { key: "postal_code", label: "Postal Code" },
+                ].map(({ key, label }) => (
+                  <div key={key}>
+                    <label className={labelClass}>{label}</label>
 
-                {/* Township */}
-                <div>
-                  <label className={labelClass}>Township</label>
-                  <input
-                    type="text"
-                    value={address.township}
-                    onChange={(e) =>
-                      updateAddressField("township", e.target.value)
-                    }
-                    disabled={!isEditing}
-                    className={inputClass}
-                    placeholder="e.g. Kamayut Township"
-                  />
-                </div>
-
-                {/* Ward */}
-                <div>
-                  <label className={labelClass}>Ward</label>
-                  <input
-                    type="text"
-                    value={address.ward}
-                    onChange={(e) => updateAddressField("ward", e.target.value)}
-                    disabled={!isEditing}
-                    className={inputClass}
-                    placeholder="e.g. Ward 5"
-                  />
-                </div>
-
-                {/* Street */}
-                <div>
-                  <label className={labelClass}>Street / Road</label>
-                  <input
-                    type="text"
-                    value={address.street}
-                    onChange={(e) =>
-                      updateAddressField("street", e.target.value)
-                    }
-                    disabled={!isEditing}
-                    className={inputClass}
-                    placeholder="e.g. Pyay Road"
-                  />
-                </div>
-
-                {/* Address Line */}
-                <div className="md:col-span-2">
-                  <label className={labelClass}>
-                    Building / House Number and Address Line
-                  </label>
-                  <input
-                    type="text"
-                    value={address.address_line}
-                    onChange={(e) =>
-                      updateAddressField("address_line", e.target.value)
-                    }
-                    disabled={!isEditing}
-                    className={inputClass}
-                    placeholder="e.g. No. 123, Building A, Floor 5"
-                  />
-                </div>
-
-                {/* Postal Code */}
-                <div>
-                  <label className={labelClass}>Postal Code</label>
-                  <input
-                    type="text"
-                    value={address.postal_code}
-                    onChange={(e) =>
-                      updateAddressField("postal_code", e.target.value)
-                    }
-                    disabled={!isEditing}
-                    className={inputClass}
-                    placeholder="e.g. 11041"
-                  />
-                </div>
+                    {isEditing ? (
+                      <input
+                        type="text"
+                        value={address[key]}
+                        onChange={(e) =>
+                          updateAddressField(key, e.target.value)
+                        }
+                        className={inputClass}
+                      />
+                    ) : (
+                      <p className="text-sm text-[#18181B] font-medium">
+                        {address[key] || "Not provided"}
+                      </p>
+                    )}
+                  </div>
+                ))}
               </div>
-
-              <p className="text-xs text-zinc-400 mt-5">
-                Please provide an accurate business address so applicants and
-                authorized representatives can identify your company's location.
-              </p>
             </section>
 
             {/* About Company */}
@@ -876,44 +717,22 @@ export default function CompanyProfile() {
               <h2 className="font-bold text-[#18181B]">About Company</h2>
 
               <p className="text-xs text-zinc-500 mt-1 mb-5">
-                Introduce your company, mission, and working environment.
+                Introduce your company and working environment.
               </p>
 
-              <div className="mb-5">
-                <label className={labelClass}>Short Description</label>
-
-                {isEditing ? (
-                  <textarea
-                    rows={3}
-                    value={profile.description}
-                    onChange={(e) => updateField("description", e.target.value)}
-                    className={inputClass}
-                    placeholder="Write a short company introduction..."
-                  />
-                ) : (
-                  <p className="text-sm text-zinc-600 leading-7">
-                    {profile.description}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label className={labelClass}>Company Overview</label>
-
-                {isEditing ? (
-                  <textarea
-                    rows={7}
-                    value={profile.about}
-                    onChange={(e) => updateField("about", e.target.value)}
-                    className={inputClass}
-                    placeholder="Tell job seekers about your company..."
-                  />
-                ) : (
-                  <p className="text-sm text-zinc-600 leading-7 whitespace-pre-line">
-                    {profile.about}
-                  </p>
-                )}
-              </div>
+              {isEditing ? (
+                <textarea
+                  rows={5}
+                  value={profile.description}
+                  onChange={(e) => updateField("description", e.target.value)}
+                  className={inputClass}
+                  placeholder="Write about your company..."
+                />
+              ) : (
+                <p className="text-sm text-zinc-600 leading-7 whitespace-pre-line">
+                  {profile.description || "No company description provided."}
+                </p>
+              )}
             </section>
           </div>
 
@@ -931,145 +750,116 @@ export default function CompanyProfile() {
                     size={18}
                     className="text-zinc-400 mt-0.5"
                   />
-
                   <div>
                     <p className="text-xs text-zinc-400">Industry</p>
-
                     <p className="text-sm font-medium text-[#18181B] mt-1">
-                      {profile.industry}
+                      {profile.industry || "Not provided"}
                     </p>
                   </div>
                 </div>
 
                 <div className="flex items-start gap-3">
                   <Users size={18} className="text-zinc-400 mt-0.5" />
-
                   <div>
                     <p className="text-xs text-zinc-400">Company Size</p>
-
                     <p className="text-sm font-medium text-[#18181B] mt-1">
-                      {profile.companySize}
+                      {profile.companySize || "Not provided"}
                     </p>
                   </div>
                 </div>
 
                 <div className="flex items-start gap-3">
                   <CalendarDays size={18} className="text-zinc-400 mt-0.5" />
-
                   <div>
                     <p className="text-xs text-zinc-400">Founded</p>
-
                     <p className="text-sm font-medium text-[#18181B] mt-1">
-                      {profile.founded}
+                      {profile.founded || "Not provided"}
                     </p>
                   </div>
                 </div>
 
                 <div className="flex items-start gap-3">
                   <MapPin size={18} className="text-zinc-400 mt-0.5" />
-
                   <div>
                     <p className="text-xs text-zinc-400">Location</p>
-
                     <p className="text-sm font-medium text-[#18181B] mt-1">
-                      {profile.location}
+                      {profile.location || "Not provided"}
                     </p>
                   </div>
                 </div>
               </div>
             </section>
-            {/* Social Links */}
-            <section className="bg-white border border-zinc-200 rounded-xl p-5 md:p-6">
+
+            {/* Social Media */}
+            <section className="bg-white border border-zinc-200 rounded-xl p-5">
               <h2 className="font-bold text-[#18181B]">Social Media</h2>
 
               <p className="text-xs text-zinc-500 mt-1 mb-5">
-                Connect your company's social media profiles.
+                Connect your company's social media profile.
               </p>
 
-              <div className="space-y-4">
-                {[
-                  {
-                    key: "linkedin",
-                    label: "LinkedIn",
-                    Icon: BriefcaseBusiness,
-                  },
-                  {
-                    key: "facebook",
-                    label: "Facebook",
-                    Icon: Globe,
-                  },
-                  {
-                    key: "instagram",
-                    label: "Instagram",
-                    Icon: Camera,
-                  },
-                ].map(({ key, label, Icon }) => (
-                  <div key={key} className="flex items-center gap-3">
-                    <div className="w-10 h-10 shrink-0 rounded-lg bg-zinc-100 flex items-center justify-center text-zinc-600">
-                      <Icon size={18} />
-                    </div>
+              <div>
+                <label className={labelClass}>Facebook</label>
 
-                    {isEditing ? (
-                      <div className="flex-1">
-                        <label className={labelClass}>{label}</label>
-
-                        <input
-                          value={profile[key]}
-                          onChange={(e) => updateField(key, e.target.value)}
-                          className={inputClass}
-                          placeholder={`${label} URL`}
-                        />
-                      </div>
-                    ) : (
-                      <div className="min-w-0">
-                        <p className="text-xs text-zinc-400">{label}</p>
-
-                        <a
-                          href={profile[key] || "#"}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-sm text-[#2563EB] hover:underline break-all"
-                        >
-                          {profile[key] || "Not provided"}
-                        </a>
-                      </div>
-                    )}
-                  </div>
-                ))}
+                {isEditing ? (
+                  <input
+                    type="url"
+                    value={profile.facebook}
+                    onChange={(e) => updateField("facebook", e.target.value)}
+                    className={inputClass}
+                    placeholder="https://facebook.com/your-company"
+                  />
+                ) : profile.facebook ? (
+                  <a
+                    href={profile.facebook}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-sm text-[#2563EB] hover:underline break-all"
+                  >
+                    {profile.facebook}
+                  </a>
+                ) : (
+                  <p className="text-sm text-zinc-500">Not provided</p>
+                )}
               </div>
             </section>
+
             {/* Public Profile Preview */}
             <section className="bg-white border border-zinc-200 rounded-xl p-5">
               <div className="flex items-center gap-2 mb-3">
                 <Globe size={17} className="text-zinc-500" />
-
                 <h2 className="font-bold text-[#18181B]">Public Profile</h2>
               </div>
 
               <p className="text-xs text-zinc-500 leading-5 mb-4">
-                This information will be displayed to job seekers when they view
-                your company profile.
+                Preview how job seekers may see your company information.
               </p>
 
               <div className="border border-zinc-200 rounded-lg p-4">
-                <div className="w-11 h-11 rounded-lg bg-zinc-100 flex items-center justify-center mb-3">
-                  <Building2 size={22} className="text-zinc-500" />
+                <div className="w-11 h-11 rounded-lg bg-zinc-100 overflow-hidden flex items-center justify-center mb-3">
+                  {logoPreview || logoUrl ? (
+                    <img
+                      src={logoPreview || logoUrl}
+                      alt="Company logo"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <Building2 size={22} className="text-zinc-500" />
+                  )}
                 </div>
 
                 <h3 className="font-bold text-sm text-[#18181B]">
-                  {profile.name}
+                  {profile.name || "Company Name"}
                 </h3>
 
-                <p className="text-xs text-zinc-500 mt-1">{profile.industry}</p>
+                <p className="text-xs text-zinc-500 mt-1">
+                  {profile.industry || "Industry not provided"}
+                </p>
 
                 <p className="text-xs text-zinc-500 mt-3 line-clamp-3">
-                  {profile.description}
+                  {profile.description || "No description provided."}
                 </p>
               </div>
-
-              <p className="text-[11px] text-zinc-400 mt-3">
-                Public visibility depends on company verification.
-              </p>
             </section>
           </div>
         </div>

@@ -10,7 +10,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { login } from "../../../services/api/authApi";
+import { login, getAuthenticatedUser } from "../../../services/api/authApi";
 import { saveAuth } from "../../../services/api/authStorage";
 
 export default function Login() {
@@ -34,17 +34,71 @@ export default function Login() {
 
     setErrorMessage("");
     setLoading(true);
+
     const form = new FormData(e.currentTarget);
+
     try {
+      // 1. Authenticate user
       const result = await login({
         email: form.get("email"),
         password: form.get("password"),
         remember: rememberMe,
       });
+
+      // 2. Save Passport token and authenticated user data
       saveAuth(result);
-      navigate("/", { replace: true });
+
+      // 3. Retrieve authenticated user information
+      const response = await getAuthenticatedUser();
+      const user = response.user;
+
+      if (!user) {
+        throw new Error("Unable to retrieve authenticated user information.");
+      }
+
+      // Save the complete authenticated user, including company memberships.
+      saveAuth({ ...result, user });
+
+      // 4. Read global user roles
+      const roles = (user.roles || []).map((role) =>
+        (typeof role === "string" ? role : role.name).toLowerCase(),
+      );
+
+      // 5. Read company-specific roles from company_users
+      const companyRoles = (user.companies || []).map((company) =>
+        company.role?.toLowerCase(),
+      );
+
+      // 6. Define administrator roles
+      const adminRoles = [
+        "super-admin",
+        "user-administrator",
+        "role-administrator",
+        "permission-administrator",
+      ];
+
+      // 7. Preserve the original destination if login started from another page
+      const redirectTo = location.state?.from;
+
+      if (redirectTo) {
+        // Return to the invitation acceptance page or original destination.
+        navigate(redirectTo, { replace: true });
+      } else if (roles.some((role) => adminRoles.includes(role))) {
+        // Administrators go to the admin dashboard.
+        navigate("/admin/dashboard", { replace: true });
+      } else if (companyRoles.includes("owner")) {
+        // Company owners go to the company dashboard.
+        navigate("/company/dashboard", { replace: true });
+      } else {
+        // Job seekers and recruiters share the normal homepage.
+        navigate("/", { replace: true });
+      }
     } catch (error) {
-      setErrorMessage(error.message);
+      setErrorMessage(
+        error.response?.data?.message ||
+          error.message ||
+          "Login failed. Please try again.",
+      );
     } finally {
       setLoading(false);
     }
@@ -56,10 +110,8 @@ export default function Login() {
   return (
     <main className="min-h-screen bg-[#F4F4F5] p-0 sm:p-3 lg:p-4">
       <div className="mx-auto grid min-h-screen max-w-[1440px] overflow-hidden bg-white shadow-[0_20px_80px_-30px_rgba(24,24,27,0.18)] sm:min-h-[calc(100dvh-24px)] sm:rounded-2xl lg:min-h-0 lg:h-[calc(100dvh-32px)] lg:grid-cols-[0.92fr_1.08fr]">
-
         {/* LEFT PANEL */}
         <section className="relative hidden min-h-full overflow-hidden bg-[#18181B] lg:block">
-
           <img
             src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1600&q=90"
             alt="Professionals collaborating in a modern workplace"
@@ -76,10 +128,6 @@ export default function Login() {
             to="/"
             className="absolute left-9 top-8 z-10 inline-flex items-center gap-3 xl:left-11 xl:top-9"
           >
-            {/* <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F97316] text-white">
-              <ArrowUpRight size={23} strokeWidth={2.2} />
-            </span> */}
-
             <span className="text-2xl font-bold tracking-tight text-white">
               NextStep<span className="text-[#F97316]">.</span>
             </span>
@@ -87,10 +135,8 @@ export default function Login() {
 
           {/* Main Content */}
           <div className="absolute bottom-0 left-0 right-0 z-10 p-9 xl:p-12">
-
             <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.08] px-3.5 py-2 backdrop-blur-md">
               <span className="h-1.5 w-1.5 rounded-full bg-[#F97316]" />
-
               <span className="text-[10px] font-semibold uppercase tracking-[2px] text-white/80">
                 Welcome back
               </span>
@@ -118,7 +164,6 @@ export default function Login() {
                   <p className="text-xs font-semibold text-white">
                     Your journey, your opportunities
                   </p>
-
                   <p className="mt-1 text-[11px] text-white/55">
                     Take your next step with NextStep.
                   </p>
@@ -130,9 +175,7 @@ export default function Login() {
 
         {/* RIGHT PANEL */}
         <section className="flex min-h-screen items-center justify-center px-6 py-6 sm:px-10 lg:min-h-0 lg:px-10 lg:py-3 xl:px-16">
-
           <div className="w-full max-w-[390px]">
-
             {/* Mobile Brand */}
             <Link
               to="/"
@@ -183,29 +226,37 @@ export default function Login() {
               className="flex h-[42px] w-full items-center justify-center gap-3 rounded-lg border border-[#E4E4E7] bg-white text-[13px] font-semibold text-[#27272A] transition-all duration-200 hover:border-[#D4D4D8] hover:bg-[#FAFAFA] active:scale-[0.99]"
             >
               <svg viewBox="0 0 48 48" className="h-[17px] w-[17px]">
-                <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z" />
-                <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.93c-.58 2.96-2.25 5.48-4.71 7.18l7.28 5.65c4.25-3.92 7.48-9.72 7.48-17.3Z" />
-                <path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.52 2.56 10.78l7.97-6.19Z" />
-                <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.28-5.65c-2.02 1.36-4.6 2.15-8.62 2.15-6.26 0-11.57-4.22-13.46-9.91l-7.98 6.19C6.51 43.62 14.62 48 24 48Z" />
+                <path
+                  fill="#EA4335"
+                  d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"
+                />
+                <path
+                  fill="#4285F4"
+                  d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.93c-.58 2.96-2.25 5.48-4.71 7.18l7.28 5.65c4.25-3.92 7.48-9.72 7.48-17.3Z"
+                />
+                <path
+                  fill="#FBBC05"
+                  d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.52 2.56 10.78l7.97-6.19Z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.28-5.65c-2.02 1.36-4.6 2.15-8.62 2.15-6.26 0-11.57-4.22-13.46-9.91l-7.98 6.19C6.51 43.62 14.62 48 24 48Z"
+                />
               </svg>
-
               Continue with Google
             </Button>
 
             {/* Divider */}
             <div className="my-4 flex items-center gap-3">
               <div className="h-px flex-1 bg-[#E4E4E7]" />
-
               <span className="text-[9px] font-semibold tracking-[1.3px] text-[#A1A1AA]">
                 OR CONTINUE WITH EMAIL
               </span>
-
               <div className="h-px flex-1 bg-[#E4E4E7]" />
             </div>
 
             {/* Login Form */}
             <form onSubmit={handleLogin} className="space-y-3">
-
               {/* Email */}
               <div>
                 <label className="mb-1.5 block text-[11px] font-semibold text-[#3F3F46]">
@@ -281,7 +332,6 @@ export default function Login() {
                   onChange={(e) => setRememberMe(e.target.checked)}
                   className="h-3.5 w-3.5 rounded accent-[#F97316]"
                 />
-
                 Keep me signed in
               </label>
 

@@ -16,20 +16,30 @@ const PublicLayout = lazy(
 const PublicLandingPage = lazy(
   () => import("./features/home/pages/PublicLandingPage"),
 );
-const FindJobs = lazy(() => import("./features/jobs/pages/FindJobs"));
+const FindJobs = lazy(() => import("./features/seeker/jobs/pages/FindJobs"));
 const FindInternships = lazy(
-  () => import("./features/internships/pages/FindInternships"),
+  () => import("./features/seeker/internships/pages/FindInternships"),
 );
 const Companies = lazy(() => import("./features/companies/pages/Companies"));
-const ContactUs = lazy(() => import("./features/contact/pages/ContactUs"));
-const AboutUs = lazy(() => import("./features/contact/pages/AboutUs"));
-const HowItWorks = lazy(() => import("./features/contact/pages/HowItWorks"));
+const ContactUs = lazy(
+  () => import("./features/seeker/contact/pages/ContactUs"),
+);
+const AboutUs = lazy(() => import("./features/seeker/contact/pages/AboutUs"));
+const HowItWorks = lazy(
+  () => import("./features/seeker/contact/pages/HowItWorks"),
+);
 
 // Job seeker pages
 const JobSeekerDashboard = lazy(
-  () => import("./features/dashboard/pages/JobSeekerDashboard"),
+  () => import("./features/seeker/dashboard/pages/JobSeekerDashboard"),
 );
-const JobDetails = lazy(() => import("./features/jobs/pages/JobDetails"));
+const JobDetails = lazy(
+  () => import("./features/seeker/jobs/pages/JobDetails"),
+);
+
+const CompanyPublicProfile = lazy(
+  () => import("./features/companies/pages/CompanyPublicProfile"),
+);
 
 // Company layout and pages
 const CompanyLayout = lazy(
@@ -96,24 +106,37 @@ const AuditLogs = lazy(
   () => import("./features/admin/admin-dashboard/pages/AuditLogs"),
 );
 
+const ApplicantDetails = lazy(
+  () => import("./features/companies/company-dashboard/pages/ApplicantDetails"),
+);
+
+const ScheduleInterview = lazy(
+  () =>
+    import("./features/companies/company-dashboard/pages/ScheduleInterview"),
+);
+
+const CreateJob = lazy(
+  () => import("./features/companies/company-dashboard/pages/CreateJob"),
+);
+
+const AcceptInvitation = lazy(
+  () => import("./features/companies/pages/AcceptInvitation"),
+);
+
+const SeekerNotifications = lazy(
+  () => import("./features/seeker/notifications/Notifications"),
+);
+
 function App() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center bg-white">
-          <div className="flex flex-col items-center gap-3">
-            <div className="h-10 w-10 animate-spin rounded-full border-4 border-gray-200 border-t-blue-600" />
-            <p className="text-sm font-medium text-gray-500">Loading...</p>
-          </div>
-        </div>
-      }
-    >
+    <Suspense>
       <Routes>
         {/* Public pages */}
         <Route element={<PublicLayout />}>
           <Route path="/" element={<PublicLandingPage />} />
           <Route path="/internships" element={<FindInternships />} />
           <Route path="/companies" element={<Companies />} />
+          <Route path="/companies/:id" element={<CompanyPublicProfile />} />
           <Route path="/contact" element={<ContactUs />} />
           <Route path="/about" element={<AboutUs />} />
           <Route path="/howitworks" element={<HowItWorks />} />
@@ -121,13 +144,11 @@ function App() {
           <Route path="/jobs/:id" element={<JobDetails />} />
           <Route path="/jobs" element={<FindJobs />} />
         </Route>
-
         {/* Authentication */}
         <Route path="/register" element={<Register />} />
         <Route path="/company/register" element={<CompanyRegister />} />
         <Route path="/verify-email" element={<VerifyOtp />} />
         <Route path="/login" element={<Login />} />
-
         {/* Company dashboard */}
         <Route
           path="/company/dashboard"
@@ -137,7 +158,6 @@ function App() {
             </CompanyLayout>
           }
         />
-
         <Route
           path="/company/jobs"
           element={
@@ -146,7 +166,6 @@ function App() {
             </CompanyLayout>
           }
         />
-
         <Route
           path="/company/applicants"
           element={
@@ -155,7 +174,6 @@ function App() {
             </CompanyLayout>
           }
         />
-
         <Route
           path="/company/candidates"
           element={
@@ -164,7 +182,6 @@ function App() {
             </CompanyLayout>
           }
         />
-
         <Route
           path="/company/interviews"
           element={
@@ -173,7 +190,6 @@ function App() {
             </CompanyLayout>
           }
         />
-
         <Route
           path="/company/shortlisted"
           element={
@@ -182,7 +198,6 @@ function App() {
             </CompanyLayout>
           }
         />
-
         <Route
           path="/company/profile"
           element={
@@ -191,7 +206,6 @@ function App() {
             </CompanyLayout>
           }
         />
-
         <Route
           path="/company/team"
           element={
@@ -200,7 +214,6 @@ function App() {
             </CompanyLayout>
           }
         />
-
         <Route
           path="/company/notifications"
           element={
@@ -209,7 +222,33 @@ function App() {
             </CompanyLayout>
           }
         />
-
+        {/* Applicant Details */}
+        <Route
+          path="/company/applicants/:id"
+          element={
+            <CompanyLayout>
+              <ApplicantDetails />
+            </CompanyLayout>
+          }
+        />
+        {/* Schedule or Reschedule Interview */}
+        <Route
+          path="/company/applicants/:id/schedule-interview"
+          element={
+            <CompanyLayout>
+              <ScheduleInterview />
+            </CompanyLayout>
+          }
+        />
+        <Route
+          path="/company/jobs/create"
+          element={
+            <CompanyLayout>
+              <CreateJob />
+            </CompanyLayout>
+          }
+        />
+        <Route path="/invitations/accept" element={<AcceptInvitation />} />
         {/* admin part */}
         {/* Admin Dashboard */}
         <Route
@@ -268,6 +307,8 @@ function App() {
             </AdminLayout>
           }
         />
+        {/* //notifications */}
+        <Route path="/notifications" element={<SeekerNotifications />} />
       </Routes>
     </Suspense>
   );

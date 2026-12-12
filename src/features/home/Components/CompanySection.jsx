@@ -27,17 +27,17 @@ const companies = [
 
 export default function CompanySection() {
   return (
-    <section className="relative overflow-hidden border-y border-[#E4E4E7] bg-white py-14 sm:py-16">
+    <section className="relative overflow-hidden border-y border-[#CBE9FD]/50 bg-white py-14 sm:py-16">
       <div className="mx-auto max-w-7xl px-6 lg:px-8">
         {/* Heading */}
         <div className="mx-auto mb-12 max-w-2xl text-center">
-          <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.22em] text-[#F97316]">
+          <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.22em] text-[#1951FC]">
             Our company network
           </p>
 
-          <h2 className="text-2xl font-semibold tracking-tight text-[#18181B] sm:text-3xl">
+          <h2 className="text-2xl font-semibold tracking-tight text-[#03195B] sm:text-3xl">
             Connect with companies
-            <span className="text-[#F97316]"> that move you forward.</span>
+            <span className="text-[#1951FC]"> that move you forward.</span>
           </h2>
 
           <p className="mx-auto mt-3 max-w-lg text-sm leading-7 text-[#71717A] sm:text-base">
@@ -46,7 +46,7 @@ export default function CompanySection() {
           </p>
         </div>
 
-        {/* Logos */}
+        {/* Company Logos */}
         <div className="flex flex-wrap items-center justify-center gap-x-12 gap-y-10 sm:gap-x-16 lg:gap-x-20">
           {companies.map((company) => (
             <div
@@ -65,16 +65,17 @@ export default function CompanySection() {
                 className="h-8 w-auto max-w-[120px] object-contain opacity-60 grayscale transition-all duration-300 group-hover:scale-105 group-hover:opacity-100 group-hover:grayscale-0"
               />
 
-              <span className="hidden text-lg font-bold tracking-tight text-[#18181B]">
+              <span className="hidden text-lg font-bold tracking-tight text-[#03195B]">
                 {company.name}
               </span>
             </div>
           ))}
         </div>
 
-        {/* Bottom note */}
+        {/* Bottom Note */}
         <div className="mt-12 flex items-center justify-center gap-2">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#F97316]" />
+          <span className="h-1.5 w-1.5 rounded-full bg-[#1951FC]" />
+
           <p className="text-xs font-medium tracking-wide text-[#A1A1AA]">
             Your next opportunity starts here.
           </p>

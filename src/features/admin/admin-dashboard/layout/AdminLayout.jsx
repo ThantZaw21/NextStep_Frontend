@@ -1,70 +1,107 @@
 import { useState } from "react";
 import { Outlet } from "react-router-dom";
-import { Menu, Search, Bell } from "lucide-react";
+import { Menu, Search, Bell, ChevronDown } from "lucide-react";
 import AdminSidebar from "./AdminSidebar";
 
 function AdminLayout({ children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC]">
-      {/* Sidebar */}
+    <div className="min-h-screen bg-[#F8F8FC]">
       <AdminSidebar
         isOpen={sidebarOpen}
+        desktopOpen={desktopSidebarOpen}
         onClose={() => setSidebarOpen(false)}
+        onToggleDesktop={() => setDesktopSidebarOpen((prev) => !prev)}
       />
 
-      {/* Main content */}
-      <div className="min-h-screen lg:pl-[270px]">
+      {/* Mobile overlay */}
+      {sidebarOpen && (
+        <button
+          type="button"
+          aria-label="Close sidebar"
+          onClick={() => setSidebarOpen(false)}
+          className="fixed inset-0 z-40 bg-[#17172B]/40 backdrop-blur-[2px] lg:hidden"
+        />
+      )}
+      <div
+        className={`
+    min-h-screen
+    transition-[padding] duration-300 ease-in-out
+    ${desktopSidebarOpen ? "lg:pl-[270px]" : "lg:pl-[76px]"}
+  `}
+      >
         {/* Topbar */}
-        <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between border-b border-gray-200  bg-white/95 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
-          <div className="flex items-center gap-4">
-            {/* Mobile menu button */}
+        <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between border-b border-[#EAEAF2] bg-white/90 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-4">
             <button
+              type="button"
               onClick={() => setSidebarOpen(true)}
-              className="rounded-lg p-2 text-gray-600 transition hover:bg-gray-100 lg:hidden"
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#EAEAF2] text-[#77798B] transition hover:bg-indigo-50 hover:text-indigo-600 lg:hidden"
               aria-label="Open sidebar"
             >
-              <Menu size={22} />
+              <Menu size={20} />
             </button>
 
             <div>
-              <h2 className="text-base font-semibold text-[#18181B]">
-                Admin Workspace
-              </h2>
-              <p className="hidden text-xs text-gray-500 sm:block">
+              <div className="flex items-center gap-2">
+                <h2 className="text-[15px] font-semibold text-[#202033]">
+                  Admin Workspace
+                </h2>
+                <span className="hidden rounded-full border border-indigo-100 bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-600 sm:inline-flex">
+                  ADMIN
+                </span>
+              </div>
+              <p className="mt-0.5 hidden text-xs text-[#999AA8] sm:block">
                 Manage and monitor your NextStep platform
               </p>
             </div>
           </div>
 
-          {/* Header actions */}
-          <div className="flex items-center gap-2 sm:gap-4">
+          <div className="flex items-center gap-2 sm:gap-3">
             <button
-              className="rounded-lg p-2 text-gray-500 transition hover:bg-gray-100 hover:text-gray-900"
+              type="button"
               aria-label="Search"
+              className="flex h-10 w-10 items-center justify-center rounded-xl text-[#858697] transition hover:bg-[#F8F8FC] hover:text-indigo-600"
             >
               <Search size={19} />
             </button>
 
             <button
-              className="relative rounded-lg p-2 text-gray-500 transition hover:bg-gray-100 hover:text-gray-900"
+              type="button"
               aria-label="Notifications"
+              className="relative flex h-10 w-10 items-center justify-center rounded-xl text-[#858697] transition hover:bg-[#F8F8FC] hover:text-indigo-600"
             >
               <Bell size={19} />
-              <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#2563EB] ring-2 ring-white" />
+              <span className="absolute right-[9px] top-[8px] h-[7px] w-[7px] rounded-full bg-indigo-600 ring-[3px] ring-white" />
             </button>
 
-            <div className="hidden h-8 w-px bg-gray-200 sm:block" />
+            <div className="mx-1 hidden h-8 w-px bg-[#EAEAF2] sm:block" />
 
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#18181B] text-sm font-semibold text-white">
-              A
-            </div>
+            <button
+              type="button"
+              aria-label="Admin profile"
+              className="flex items-center gap-2.5 rounded-xl p-1.5 transition hover:bg-[#F8F8FC]"
+            >
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-sm font-semibold text-white">
+                A
+              </div>
+              <div className="hidden text-left sm:block">
+                <p className="text-[13px] font-semibold text-[#202033]">
+                  Administrator
+                </p>
+                <p className="text-[11px] text-[#999AA8]">System Admin</p>
+              </div>
+              <ChevronDown
+                size={15}
+                className="hidden text-[#A1A2B1] sm:block"
+              />
+            </button>
           </div>
         </header>
 
-        {/* Page content */}
-        <main className=" py-5 sm:px-6 lg:px-8">
+        <main className="min-h-[calc(100vh-76px)] px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
           {children || <Outlet />}
         </main>
       </div>

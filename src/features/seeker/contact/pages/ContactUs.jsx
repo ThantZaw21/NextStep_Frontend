@@ -111,7 +111,7 @@ export default function ContactUs() {
                     </p>
 
                     <p className="mt-1 text-sm text-zinc-500">
-                      support@nextstep.com
+                      careerconnectmm.ucs@gmail.com
                     </p>
                   </div>
                 </div>

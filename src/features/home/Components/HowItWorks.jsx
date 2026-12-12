@@ -1,4 +1,3 @@
-
 import { motion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 
@@ -34,9 +33,12 @@ const steps = [
 
 export default function HowItWorks() {
   return (
-    <section className="bg-white px-4 py-20 sm:px-6 sm:py-24 lg:px-8">
-      <div className="mx-auto max-w-7xl">
+    <section className="relative overflow-hidden bg-white px-4 py-20 sm:px-6 sm:py-24 lg:px-8">
+      {/* Subtle Background Glow */}
+      <div className="pointer-events-none absolute -left-40 top-20 h-80 w-80 rounded-full bg-[#CBE9FD]/30 blur-[100px]" />
+      <div className="pointer-events-none absolute -right-40 bottom-10 h-96 w-96 rounded-full bg-[#77C6FA]/15 blur-[120px]" />
 
+      <div className="relative mx-auto max-w-7xl">
         {/* Section Heading */}
         <motion.div
           initial={{ opacity: 0, y: 25 }}
@@ -45,13 +47,16 @@ export default function HowItWorks() {
           transition={{ duration: 0.6 }}
           className="mb-14 max-w-3xl sm:mb-16"
         >
-          <p className="mb-4 text-xs font-bold uppercase tracking-[0.22em] text-[#F97316]">
+          <p className="mb-4 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.22em] text-[#1951FC]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#3781FC]" />
             How it works
           </p>
 
-          <h2 className="text-4xl font-semibold leading-[1.12] tracking-[-0.045em] text-[#18181B] sm:text-5xl lg:text-6xl">
+          <h2 className="text-4xl font-semibold leading-[1.12] tracking-[-0.045em] text-[#03195B] sm:text-5xl lg:text-6xl">
             From profile to
-            <span className="text-[#F97316]"> opportunity </span>
+            <span className="bg-gradient-to-r from-[#0B2CB1] via-[#1951FC] to-[#77C6FA] bg-clip-text text-transparent">
+              {" "}opportunity{" "}
+            </span>
             in three simple steps.
           </h2>
 
@@ -78,16 +83,16 @@ export default function HowItWorks() {
             >
               {/* Step Number */}
               <div className="mb-5 flex items-center gap-3">
-                <span className="text-4xl font-semibold tracking-tight text-[#F97316]">
+                <span className="bg-gradient-to-br from-[#0B2CB1] via-[#1951FC] to-[#77C6FA] bg-clip-text text-4xl font-semibold tracking-tight text-transparent">
                   {step.number}
                 </span>
 
-                <span className="h-px flex-1 bg-zinc-200 transition-colors duration-300 group-hover:bg-[#FED7AA]" />
+                <span className="h-px flex-1 bg-gradient-to-r from-[#CBE9FD] to-zinc-100 transition-all duration-500 group-hover:from-[#1951FC] group-hover:to-[#77C6FA]" />
               </div>
 
               {/* Step Content */}
               <div className="mb-6 min-h-[145px]">
-                <h3 className="max-w-sm text-xl font-semibold leading-snug tracking-tight text-[#18181B] sm:text-2xl">
+                <h3 className="max-w-sm text-xl font-semibold leading-snug tracking-tight text-[#03195B] sm:text-2xl">
                   {step.title}
                 </h3>
 
@@ -97,7 +102,7 @@ export default function HowItWorks() {
               </div>
 
               {/* Image */}
-              <div className="relative aspect-[4/3] overflow-hidden rounded-[22px] bg-zinc-100">
+              <div className="relative aspect-[4/3] overflow-hidden rounded-[22px] bg-[#F4F8FF]">
                 <img
                   src={step.image}
                   alt={step.imageAlt}
@@ -105,16 +110,17 @@ export default function HowItWorks() {
                   className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                 />
 
-                <div className="absolute inset-0 bg-gradient-to-t from-black/15 to-transparent opacity-60" />
+                {/* Image Overlay */}
+                <div className="absolute inset-0 bg-gradient-to-t from-[#03195B]/70 via-[#03195B]/10 to-transparent opacity-60 transition-opacity duration-500 group-hover:opacity-90" />
 
-                <span className="absolute bottom-4 right-4 flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#18181B] shadow-sm transition-all duration-300 group-hover:bg-[#F97316] group-hover:text-white">
+                {/* Action Button */}
+                <span className="absolute bottom-4 right-4 flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#03195B] shadow-sm transition-all duration-300 group-hover:scale-110 group-hover:bg-gradient-to-r group-hover:from-[#0B2CB1] group-hover:to-[#3781FC] group-hover:text-white">
                   <ArrowUpRight size={19} />
                 </span>
               </div>
             </motion.article>
           ))}
         </div>
-
       </div>
     </section>
   );

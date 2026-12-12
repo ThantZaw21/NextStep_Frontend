@@ -1,6 +1,15 @@
 import { Button, Input, Select, Textarea } from "../../../components/ui";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+
+import {
+  getCountries,
+  getStates,
+  getDistricts,
+  getTownships,
+  getWards,
+} from "../../../services/api/locationApi";
+
 import {
   ArrowLeft,
   ArrowRight,
@@ -22,14 +31,18 @@ import {
   register,
   verifyRegistrationEmail,
   resendRegistrationCode,
+  registerCompany,
 } from "../../../services/api/authApi";
 
+// Initial account information
 const initialAccount = {
+  name: "",
   email: "",
   password: "",
   password_confirmation: "",
 };
 
+// Initial company information
 const initialCompany = {
   name: "",
   registration_number: "",
@@ -42,21 +55,29 @@ const initialCompany = {
   founded_year: "",
   facebook_url: "",
 
-  // Address selection IDs
+  // Address information
+  country_name: "",
   country_id: "",
-  region_state_id: "",
-  city_id: "",
+  state_name: "",
+  state_id: "",
+  district_name: "",
+  district_id: "",
+  township_name: "",
   township_id: "",
+  ward_name: "",
   ward_id: "",
-  street_id: "",
+  address_line: "",
+  postal_code: "",
 };
 
+// Registration steps
 const steps = [
   { number: 1, label: "Account" },
   { number: 2, label: "Verification" },
   { number: 3, label: "Company profile" },
 ];
 
+// Industry options
 const industries = [
   "Information Technology",
   "Education",
@@ -74,7 +95,7 @@ const industries = [
 
 export default function CompanyRegister() {
   const navigate = useNavigate();
-
+  // Registration states
   const [currentStep, setCurrentStep] = useState(1);
 
   const [account, setAccount] = useState(initialAccount);
@@ -90,6 +111,250 @@ export default function CompanyRegister() {
 
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState("");
+  const [messageType, setMessageType] = useState("");
+
+  // Location data
+  const [countries, setCountries] = useState([]);
+  const [states, setStates] = useState([]);
+  const [districts, setDistricts] = useState([]);
+  const [townships, setTownships] = useState([]);
+  const [wards, setWards] = useState([]);
+  const usesMyanmarLocations = company.country_name.trim().toLowerCase() === "myanmar";
+
+  // Location loading states
+  const [locationLoading, setLocationLoading] = useState({
+    countries: false,
+    states: false,
+    districts: false,
+    townships: false,
+    wards: false,
+  });
+
+  // --------------------------------------------------
+  // LOCATION API
+  // --------------------------------------------------
+
+  // Load countries
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadCountries() {
+      setLocationLoading((prev) => ({
+        ...prev,
+        countries: true,
+      }));
+
+      try {
+        const data = await getCountries();
+
+        if (!cancelled) {
+          setCountries(data);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setCountries([]);
+          console.error("Failed to load countries:", error);
+        }
+      } finally {
+        if (!cancelled) {
+          setLocationLoading((prev) => ({
+            ...prev,
+            countries: false,
+          }));
+        }
+      }
+    }
+
+    loadCountries();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (company.country_name.trim().toLowerCase() !== "myanmar" || company.country_id) return;
+    const myanmar = countries.find((country) => country.name.toLowerCase() === "myanmar");
+    if (myanmar) {
+      setCompany((prev) => ({ ...prev, country_id: String(myanmar.id) }));
+    }
+  }, [countries, company.country_name, company.country_id]);
+
+  // Load states when country changes
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadStates() {
+      if (!company.country_id) {
+        setStates([]);
+        return;
+      }
+
+      setLocationLoading((prev) => ({
+        ...prev,
+        states: true,
+      }));
+
+      try {
+        const data = await getStates(company.country_id);
+
+        if (!cancelled) {
+          setStates(data);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setStates([]);
+          console.error("Failed to load states:", error);
+        }
+      } finally {
+        if (!cancelled) {
+          setLocationLoading((prev) => ({
+            ...prev,
+            states: false,
+          }));
+        }
+      }
+    }
+
+    loadStates();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [company.country_id]);
+
+  // Load districts when state changes
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadDistricts() {
+      if (!company.state_id) {
+        setDistricts([]);
+        return;
+      }
+
+      setLocationLoading((prev) => ({
+        ...prev,
+        districts: true,
+      }));
+
+      try {
+        const data = await getDistricts(company.state_id);
+
+        if (!cancelled) {
+          setDistricts(data);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setDistricts([]);
+          console.error("Failed to load districts:", error);
+        }
+      } finally {
+        if (!cancelled) {
+          setLocationLoading((prev) => ({
+            ...prev,
+            districts: false,
+          }));
+        }
+      }
+    }
+
+    loadDistricts();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [company.state_id]);
+
+  // Load townships when district changes
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadTownships() {
+      if (!company.district_id) {
+        setTownships([]);
+        return;
+      }
+
+      setLocationLoading((prev) => ({
+        ...prev,
+        townships: true,
+      }));
+
+      try {
+        const data = await getTownships(company.district_id);
+
+        if (!cancelled) {
+          setTownships(data);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setTownships([]);
+          console.error("Failed to load townships:", error);
+        }
+      } finally {
+        if (!cancelled) {
+          setLocationLoading((prev) => ({
+            ...prev,
+            townships: false,
+          }));
+        }
+      }
+    }
+
+    loadTownships();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [company.district_id]);
+
+  // Load wards when township changes
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadWards() {
+      if (!company.township_id) {
+        setWards([]);
+        return;
+      }
+
+      setLocationLoading((prev) => ({
+        ...prev,
+        wards: true,
+      }));
+
+      try {
+        const data = await getWards(company.township_id);
+
+        if (!cancelled) {
+          setWards(data);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setWards([]);
+          console.error("Failed to load wards:", error);
+        }
+      } finally {
+        if (!cancelled) {
+          setLocationLoading((prev) => ({
+            ...prev,
+            wards: false,
+          }));
+        }
+      }
+    }
+
+    loadWards();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [company.township_id]);
+
+  // --------------------------------------------------
+  // FORM HANDLERS
+  // --------------------------------------------------
 
   // Account input handler
   const updateAccount = (e) => {
@@ -110,10 +375,57 @@ export default function CompanyRegister() {
   const updateCompany = (e) => {
     const { name, value } = e.target;
 
-    setCompany((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
+    setCompany((prev) => {
+      const updated = {
+        ...prev,
+        [name]: value,
+      };
+
+      if (name === "country_name") {
+        const isMyanmar = value.trim().toLowerCase() === "myanmar";
+        const myanmar = countries.find((country) => country.name.toLowerCase() === "myanmar");
+        updated.country_id = isMyanmar ? String(myanmar?.id || "") : "";
+        updated.state_name = "";
+        updated.district_name = "";
+        updated.township_name = "";
+        updated.ward_name = "";
+        updated.state_id = "";
+        updated.district_id = "";
+        updated.township_id = "";
+        updated.ward_id = "";
+      }
+
+      // Reset dependent locations
+      if (name === "country_id") {
+        updated.state_id = "";
+        updated.district_id = "";
+        updated.township_id = "";
+        updated.ward_id = "";
+      }
+
+      if (name === "state_id") {
+        updated.district_name = "";
+        updated.township_name = "";
+        updated.ward_name = "";
+        updated.district_id = "";
+        updated.township_id = "";
+        updated.ward_id = "";
+      }
+
+      if (name === "district_id") {
+        updated.township_name = "";
+        updated.ward_name = "";
+        updated.township_id = "";
+        updated.ward_id = "";
+      }
+
+      if (name === "township_id") {
+        updated.ward_name = "";
+        updated.ward_id = "";
+      }
+
+      return updated;
+    });
 
     setErrors((prev) => ({
       ...prev,
@@ -121,79 +433,144 @@ export default function CompanyRegister() {
     }));
   };
 
-  // Step 1 handle account submit
+  // --------------------------------------------------
+  // STEP 1: ACCOUNT REGISTRATION
+  // --------------------------------------------------
+
   async function handleAccountSubmit(e) {
     e.preventDefault();
 
     setErrors({});
     setMessage("");
+    setMessageType("");
     setLoading(true);
 
-    //collect values from form using their names and attributes
     const form = new FormData(e.currentTarget);
 
     try {
       const result = await register({
+        name: form.get("name"),
         email: form.get("email"),
         password: form.get("password"),
         password_confirmation: form.get("password_confirmation"),
       });
 
-      //display larvel success message and move to laravel OTP verification
       setMessage(result.message || "Verification code sent.");
-      setStep(2);
-    } catch (error) {
-      //display laravel success message and mover to otp verification
-      setErrors(error.fields || {});
+      setMessageType("success");
 
-      //display the general message
+      setCurrentStep(2);
+    } catch (error) {
+      setErrors(error.fields || {});
       setMessage(error.message || "Registration failed.");
+      setMessageType("error");
     } finally {
-      // Stop the loading state whether the request succeeds or fails
       setLoading(false);
     }
   }
 
-  // Step 2
-  const handleVerifyOtp = (event) => {
-    event.preventDefault();
+  // --------------------------------------------------
+  // STEP 2: EMAIL VERIFICATION
+  // --------------------------------------------------
 
-    if (otp.length !== 6) {
+  async function handleVerifyOtp(e) {
+    e.preventDefault();
+
+    setErrors({});
+    setMessage("");
+    setMessageType("");
+
+    // Validate OTP
+    if (!/^\d{6}$/.test(otp)) {
       setErrors({
         otp: "Enter the six-digit verification code.",
       });
+
       return;
     }
 
-    setErrors({});
-    setCurrentStep(3);
-    setMessage("Email verified for this demo.");
-  };
+    setLoading(true);
 
-  // Resend OTP demo
-  const handleResendOtp = () => {
+    try {
+      const result = await verifyRegistrationEmail({
+        email: account.email,
+        otp: otp,
+      });
+
+      // Save authentication token
+      if (!result.token) {
+        throw new Error("Authentication token was not returned.");
+      }
+
+      localStorage.setItem("auth_token", result.token);
+
+      setMessage(result.message || "Email verified successfully.");
+      setMessageType("success");
+
+      setCurrentStep(3);
+    } catch (error) {
+      setErrors(error.fields || {});
+      setMessage(error.message || "OTP verification failed.");
+      setMessageType("error");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // Resend OTP
+  async function handleResendOtp() {
     setResending(true);
-    setMessage("Demo verification code sent.");
+    setErrors({});
+    setMessage("");
+    setMessageType("");
 
-    setResending(false);
-  };
+    try {
+      const result = await resendRegistrationCode(account.email);
 
-  // Step 3
-  const handleCompanySubmit = (event) => {
+      setMessage(result.message || "A new verification code has been sent.");
+      setMessageType("success");
+    } catch (error) {
+      setErrors(error.fields || {});
+      setMessage(error.message || "Could not resend verification code.");
+      setMessageType("error");
+    } finally {
+      setResending(false);
+    }
+  }
+
+  // --------------------------------------------------
+  // STEP 3: COMPANY REGISTRATION
+  // --------------------------------------------------
+
+  async function handleCompanySubmit(event) {
     event.preventDefault();
 
     setLoading(true);
+    setErrors({});
+    setMessage("");
+    setMessageType("");
 
-    setTimeout(() => {
+    try {
+      const result = await registerCompany(company);
+
+      setMessage(
+        result.message ||
+          "Your company profile has been registered successfully.",
+      );
+
+      setMessageType("success");
+      navigate("/company/dashboard", { replace: true });
+    } catch (error) {
+      setErrors(error.fields || {});
+      setMessage(error.message || "Company registration failed.");
+      setMessageType("error");
+    } finally {
       setLoading(false);
+    }
+  }
 
-      navigate("/login", {
-        state: {
-          message: "Company registration complete for this demo.",
-        },
-      });
-    }, 800);
-  };
+  // --------------------------------------------------
+  // UI HELPERS
+  // --------------------------------------------------
 
   // Input styles
   const inputClass = (field) =>
@@ -213,6 +590,10 @@ export default function CompanyRegister() {
 
     return <p className="mt-1.5 text-xs text-red-500">{error}</p>;
   };
+
+  // --------------------------------------------------
+  // RENDER
+  // --------------------------------------------------
 
   return (
     <div className="min-h-screen bg-[#FAFAFA]">
@@ -304,7 +685,7 @@ export default function CompanyRegister() {
               })}
             </div>
 
-            {/* Small trust line */}
+            {/* Trust line */}
             <div className="mt-12 flex items-center gap-3">
               <div className="flex -space-x-2">
                 {[1, 2, 3].map((item) => (
@@ -449,21 +830,49 @@ export default function CompanyRegister() {
             {message && (
               <div
                 className={`mb-5 flex items-start gap-3 rounded-xl border px-4 py-3 ${
-                  message.toLowerCase().includes("sent") ||
-                  message.toLowerCase().includes("verified")
-                    ? "border-orange-100 bg-orange-50/70 text-orange-800"
+                  messageType === "success"
+                    ? "border-green-100 bg-green-50 text-green-800"
                     : "border-red-100 bg-red-50 text-red-700"
                 }`}
               >
                 <ShieldCheck size={16} className="mt-0.5 shrink-0" />
-
                 <p className="text-[12px] leading-5">{message}</p>
               </div>
             )}
 
-            {/* STEP 1: ACCOUNT */}
+            {/* ==========================================
+                STEP 1: ACCOUNT
+            ========================================== */}
             {currentStep === 1 && (
               <form onSubmit={handleAccountSubmit} className="space-y-5">
+                {/* Contact Person Name */}
+                <div>
+                  <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
+                    Contact Person Name
+                    <span className="ml-1 text-[#F97316]">*</span>
+                  </label>
+
+                  <div className="relative">
+                    <Users
+                      size={16}
+                      className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400"
+                    />
+
+                    <Input
+                      type="text"
+                      name="name"
+                      value={account.name}
+                      onChange={updateAccount}
+                      placeholder="Enter your full name"
+                      className={`${inputClass("name")} pl-11`}
+                      autoComplete="name"
+                      required
+                    />
+                  </div>
+
+                  {renderError("name")}
+                </div>
+
                 {/* Email */}
                 <div>
                   <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
@@ -590,18 +999,24 @@ export default function CompanyRegister() {
                 {/* Continue */}
                 <Button
                   type="submit"
-                  className="group flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#F97316] px-5 text-[13px] font-semibold text-white transition-all hover:bg-[#EA580C] active:scale-[0.99]"
+                  disabled={loading}
+                  className="group flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#F97316] px-5 text-[13px] font-semibold text-white transition-all hover:bg-[#EA580C] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  Continue
-                  <ArrowRight
-                    size={17}
-                    className="transition-transform group-hover:translate-x-1"
-                  />
+                  {loading ? "Creating account..." : "Continue"}
+
+                  {!loading && (
+                    <ArrowRight
+                      size={17}
+                      className="transition-transform group-hover:translate-x-1"
+                    />
+                  )}
                 </Button>
               </form>
             )}
 
-            {/* STEP 2: OTP */}
+            {/* ==========================================
+                STEP 2: OTP VERIFICATION
+            ========================================== */}
             {currentStep === 2 && (
               <form onSubmit={handleVerifyOtp} className="space-y-6">
                 {/* Icon */}
@@ -658,11 +1073,14 @@ export default function CompanyRegister() {
                   disabled={loading || otp.length !== 6}
                   className="group flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#F97316] px-5 text-[13px] font-semibold text-white transition-all hover:bg-[#EA580C] disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  Verify email
-                  <ArrowRight
-                    size={17}
-                    className="transition-transform group-hover:translate-x-1"
-                  />
+                  {loading ? "Verifying..." : "Verify email"}
+
+                  {!loading && (
+                    <ArrowRight
+                      size={17}
+                      className="transition-transform group-hover:translate-x-1"
+                    />
+                  )}
                 </Button>
 
                 {/* Resend */}
@@ -689,6 +1107,7 @@ export default function CompanyRegister() {
                     setOtp("");
                     setErrors({});
                     setMessage("");
+                    setMessageType("");
                   }}
                   className="mx-auto flex items-center gap-2 text-[12px] font-medium text-zinc-500 transition-colors hover:text-[#18181B]"
                 >
@@ -698,7 +1117,9 @@ export default function CompanyRegister() {
               </form>
             )}
 
-            {/* STEP 3: COMPANY PROFILE */}
+            {/* ==========================================
+                STEP 3: COMPANY PROFILE
+            ========================================== */}
             {currentStep === 3 && (
               <form
                 onSubmit={handleCompanySubmit}
@@ -730,6 +1151,7 @@ export default function CompanyRegister() {
                     <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
                       Company name <span className="text-[#F97316]">*</span>
                     </label>
+
                     <Input
                       type="text"
                       name="name"
@@ -739,6 +1161,7 @@ export default function CompanyRegister() {
                       className={inputClass("name")}
                       required
                     />
+
                     {renderError("name")}
                   </div>
 
@@ -748,6 +1171,7 @@ export default function CompanyRegister() {
                       Registration number{" "}
                       <span className="text-[#F97316]">*</span>
                     </label>
+
                     <Input
                       type="text"
                       name="registration_number"
@@ -757,6 +1181,7 @@ export default function CompanyRegister() {
                       className={inputClass("registration_number")}
                       required
                     />
+
                     {renderError("registration_number")}
                   </div>
 
@@ -766,6 +1191,7 @@ export default function CompanyRegister() {
                       <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
                         Industry <span className="text-[#F97316]">*</span>
                       </label>
+
                       <Select
                         name="industry"
                         value={company.industry}
@@ -774,12 +1200,14 @@ export default function CompanyRegister() {
                         required
                       >
                         <option value="">Select industry</option>
+
                         {industries.map((industry) => (
                           <option key={industry} value={industry}>
                             {industry}
                           </option>
                         ))}
                       </Select>
+
                       {renderError("industry")}
                     </div>
 
@@ -787,6 +1215,7 @@ export default function CompanyRegister() {
                       <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
                         Company size
                       </label>
+
                       <Select
                         name="company_size"
                         value={company.company_size}
@@ -801,6 +1230,7 @@ export default function CompanyRegister() {
                         <option value="501-1000">501–1,000 employees</option>
                         <option value="1000+">1,000+ employees</option>
                       </Select>
+
                       {renderError("company_size")}
                     </div>
                   </div>
@@ -810,6 +1240,7 @@ export default function CompanyRegister() {
                     <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
                       Founded year
                     </label>
+
                     <Input
                       type="number"
                       name="founded_year"
@@ -820,6 +1251,7 @@ export default function CompanyRegister() {
                       max={new Date().getFullYear()}
                       className={inputClass("founded_year")}
                     />
+
                     {renderError("founded_year")}
                   </div>
 
@@ -829,11 +1261,13 @@ export default function CompanyRegister() {
                       <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
                         Company email
                       </label>
+
                       <div className="relative">
                         <Mail
                           size={15}
                           className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400"
                         />
+
                         <Input
                           type="email"
                           name="email"
@@ -843,6 +1277,7 @@ export default function CompanyRegister() {
                           className={`${inputClass("email")} pl-10`}
                         />
                       </div>
+
                       {renderError("email")}
                     </div>
 
@@ -850,6 +1285,7 @@ export default function CompanyRegister() {
                       <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
                         Phone number
                       </label>
+
                       <Input
                         type="tel"
                         name="phone"
@@ -858,6 +1294,7 @@ export default function CompanyRegister() {
                         placeholder="+95 ..."
                         className={inputClass("phone")}
                       />
+
                       {renderError("phone")}
                     </div>
                   </div>
@@ -867,11 +1304,13 @@ export default function CompanyRegister() {
                     <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
                       Company website
                     </label>
+
                     <div className="relative">
                       <Globe
                         size={16}
                         className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400"
                       />
+
                       <Input
                         type="url"
                         name="website"
@@ -881,6 +1320,7 @@ export default function CompanyRegister() {
                         className={`${inputClass("website")} pl-11`}
                       />
                     </div>
+
                     {renderError("website")}
                   </div>
 
@@ -889,6 +1329,7 @@ export default function CompanyRegister() {
                     <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
                       Facebook page
                     </label>
+
                     <Input
                       type="url"
                       name="facebook_url"
@@ -897,6 +1338,7 @@ export default function CompanyRegister() {
                       placeholder="https://www.facebook.com/yourcompany"
                       className={inputClass("facebook_url")}
                     />
+
                     {renderError("facebook_url")}
                   </div>
 
@@ -905,6 +1347,7 @@ export default function CompanyRegister() {
                     <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
                       Company description
                     </label>
+
                     <Textarea
                       name="description"
                       value={company.description}
@@ -913,20 +1356,25 @@ export default function CompanyRegister() {
                       rows={4}
                       className={`${inputClass("description")} resize-y`}
                     />
+
                     {renderError("description")}
                   </div>
                 </div>
 
-                {/* Company location */}
+                {/* ==========================================
+                    COMPANY LOCATION
+                ========================================== */}
                 <div className="border-t border-zinc-200 pt-5">
                   <div className="mb-5 flex items-center gap-3">
                     <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-50 text-[#F97316]">
                       <MapPin size={18} />
                     </div>
+
                     <div>
                       <h4 className="text-[13px] font-semibold text-[#18181B]">
                         Company location
                       </h4>
+
                       <p className="mt-0.5 text-[11px] text-zinc-500">
                         Provide your organization's registered or operating
                         location.
@@ -934,125 +1382,226 @@ export default function CompanyRegister() {
                     </div>
                   </div>
 
-                  {/* Country and Region/State */}
+                  {/* Country and region */}
                   <div className="grid gap-5 sm:grid-cols-2">
+                    {/* Country */}
                     <div>
                       <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
                         Country
                       </label>
+
                       <Input
                         type="text"
-                        name="country_id"
-                        value={company.country_id}
+                        name="country_name"
+                        value={company.country_name}
                         onChange={updateCompany}
-                        placeholder="Country"
-                        className={inputClass("country_id")}
+                        placeholder="Enter any country"
+                        className={inputClass("country_name")}
                       />
-                      {renderError("country_id")}
+
+                      {renderError("country_name")}
                     </div>
 
+                    {/* State */}
                     <div>
                       <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
                         Region / State
                       </label>
-                      <Input
-                        type="text"
-                        name="region_state_id"
-                        value={company.region_state_id}
+
+                      {usesMyanmarLocations ? <Select
+                        name="state_id"
+                        value={company.state_id}
                         onChange={updateCompany}
-                        placeholder="Region or state"
-                        className={inputClass("region_state_id")}
-                      />
-                      {renderError("region_state_id")}
+                        disabled={
+                          !company.country_id ||
+                          locationLoading.states ||
+                          states.length === 0
+                        }
+                        className={inputClass("state_id")}
+                      >
+                        <option value="">
+                          {!company.country_id
+                            ? "Select country first"
+                            : locationLoading.states
+                              ? "Loading states..."
+                              : states.length === 0
+                                ? "No states available"
+                                : "Select region / state"}
+                        </option>
+
+                        {states.map((state) => (
+                          <option key={state.id} value={state.id}>
+                            {state.name}
+                          </option>
+                        ))}
+                      </Select> : <Input
+                        name="state_name"
+                        value={company.state_name}
+                        onChange={updateCompany}
+                        placeholder="Enter region or state"
+                        className={inputClass("state_name")}
+                      />}
+
+                      {renderError(usesMyanmarLocations ? "state_id" : "state_name")}
                     </div>
                   </div>
 
-                  {/* City and Township */}
-                  <div className="mt-5 grid gap-5 sm:grid-cols-2">
-                    <div>
-                      <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
-                        City
-                      </label>
-                      <Input
-                        type="text"
-                        name="city_id"
-                        value={company.city_id}
-                        onChange={updateCompany}
-                        placeholder="City"
-                        className={inputClass("city_id")}
-                      />
-                      {renderError("city_id")}
-                    </div>
+                  {/* District */}
+                  <div className="mt-5">
+                    <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
+                      District
+                    </label>
 
+                    {usesMyanmarLocations ? <Select
+                      name="district_id"
+                      value={company.district_id}
+                      onChange={updateCompany}
+                      disabled={
+                        !company.state_id ||
+                        locationLoading.districts ||
+                        districts.length === 0
+                      }
+                      className={inputClass("district_id")}
+                    >
+                      <option value="">
+                        {!company.state_id
+                          ? "Select state first"
+                          : locationLoading.districts
+                            ? "Loading districts..."
+                            : districts.length === 0
+                              ? "No districts available"
+                              : "Select district"}
+                      </option>
+
+                      {districts.map((district) => (
+                        <option key={district.id} value={district.id}>
+                          {district.name}
+                        </option>
+                      ))}
+                    </Select> : <Input
+                      name="district_name"
+                      value={company.district_name}
+                      onChange={updateCompany}
+                      placeholder="Enter district"
+                      className={inputClass("district_name")}
+                    />}
+
+                    {renderError(usesMyanmarLocations ? "district_id" : "district_name")}
+                  </div>
+
+                  {/* Township and Ward */}
+                  <div className="mt-5 grid gap-5 sm:grid-cols-2">
+                    {/* Township */}
                     <div>
                       <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
                         Township
                       </label>
-                      <Input
-                        type="text"
+
+                      {usesMyanmarLocations ? <Select
                         name="township_id"
                         value={company.township_id}
                         onChange={updateCompany}
-                        placeholder="Township"
+                        disabled={
+                          !company.district_id ||
+                          locationLoading.townships ||
+                          townships.length === 0
+                        }
                         className={inputClass("township_id")}
-                      />
-                      {renderError("township_id")}
-                    </div>
-                  </div>
+                      >
+                        <option value="">
+                          {!company.district_id
+                            ? "Select district first"
+                            : locationLoading.townships
+                              ? "Loading townships..."
+                              : townships.length === 0
+                                ? "No townships available"
+                                : "Select township"}
+                        </option>
 
-                  {/* Ward and Street */}
-                  <div className="mt-5 grid gap-5 sm:grid-cols-2">
+                        {townships.map((township) => (
+                          <option key={township.id} value={township.id}>
+                            {township.name}
+                          </option>
+                        ))}
+                      </Select> : <Input
+                        name="township_name"
+                        value={company.township_name}
+                        onChange={updateCompany}
+                        placeholder="Enter township"
+                        className={inputClass("township_name")}
+                      />}
+
+                      {renderError(usesMyanmarLocations ? "township_id" : "township_name")}
+                    </div>
+
+                    {/* Ward */}
                     <div>
                       <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
                         Ward
                       </label>
-                      <Input
-                        type="text"
+
+                      {usesMyanmarLocations ? <Select
                         name="ward_id"
                         value={company.ward_id}
                         onChange={updateCompany}
-                        placeholder="Ward"
+                        disabled={
+                          !company.township_id ||
+                          locationLoading.wards ||
+                          wards.length === 0
+                        }
                         className={inputClass("ward_id")}
-                      />
-                      {renderError("ward_id")}
-                    </div>
+                      >
+                        <option value="">
+                          {!company.township_id
+                            ? "Select township first"
+                            : locationLoading.wards
+                              ? "Loading wards..."
+                              : wards.length === 0
+                                ? "No wards available"
+                                : "Select ward"}
+                        </option>
 
-                    <div>
-                      <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
-                        Street
-                      </label>
-                      <Input
-                        type="text"
-                        name="street_id"
-                        value={company.street_id}
+                        {wards.map((ward) => (
+                          <option key={ward.id} value={ward.id}>
+                            {ward.name}
+                          </option>
+                        ))}
+                      </Select> : <Input
+                        name="ward_name"
+                        value={company.ward_name}
                         onChange={updateCompany}
-                        placeholder="Street"
-                        className={inputClass("street_id")}
-                      />
-                      {renderError("street_id")}
+                        placeholder="Enter ward"
+                        className={inputClass("ward_name")}
+                      />}
+
+                      {renderError(usesMyanmarLocations ? "ward_id" : "ward_name")}
                     </div>
                   </div>
 
-                  {/* Address line and postal code */}
+                  {/* Address line */}
                   <div className="mt-5">
                     <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
                       Address line
                     </label>
+
                     <Input
                       type="text"
                       name="address_line"
                       value={company.address_line}
                       onChange={updateCompany}
-                      placeholder="Building name, floor, unit number..."
+                      placeholder="Building name, street, floor, unit number..."
                       className={inputClass("address_line")}
                     />
+
                     {renderError("address_line")}
                   </div>
 
+                  {/* Postal code */}
                   <div className="mt-5">
                     <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
                       Postal code
                     </label>
+
                     <Input
                       type="text"
                       name="postal_code"
@@ -1061,6 +1610,7 @@ export default function CompanyRegister() {
                       placeholder="Postal code"
                       className={inputClass("postal_code")}
                     />
+
                     {renderError("postal_code")}
                   </div>
                 </div>
@@ -1071,10 +1621,12 @@ export default function CompanyRegister() {
                     size={18}
                     className="mt-0.5 shrink-0 text-[#F97316]"
                   />
+
                   <div>
                     <p className="text-[12px] font-semibold text-[#18181B]">
                       Your company profile
                     </p>
+
                     <p className="mt-1 text-[11px] leading-5 text-zinc-600">
                       Make sure your information is accurate. It helps job
                       seekers learn about your organization and builds trust.
@@ -1111,6 +1663,7 @@ export default function CompanyRegister() {
                     setCurrentStep(2);
                     setErrors({});
                     setMessage("");
+                    setMessageType("");
                   }}
                   className="mx-auto flex items-center gap-2 text-[12px] font-medium text-zinc-500 transition-colors hover:text-[#18181B]"
                 >

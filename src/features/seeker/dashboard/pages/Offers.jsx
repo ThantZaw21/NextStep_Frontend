@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import api from "../../../../services/axios";
 import {
   BriefcaseBusiness,
   CalendarDays,
@@ -10,59 +11,129 @@ import {
   Eye,
   X,
   ArrowUpRight,
+  LoaderCircle,
 } from "lucide-react";
 
-const sampleOffers = [
-  {
-    id: 1,
-    jobTitle: "Junior Laravel Developer",
-    company: "Tech Solutions Myanmar",
-    location: "Yangon, Myanmar",
-    employmentType: "Full-time",
-    salary: "700,000 MMK / month",
-    offerDate: "Nov 25, 2026",
-    deadline: "Dec 05, 2026",
-    startDate: "Jan 05, 2027",
-    status: "Pending",
-    message:
-      "We are pleased to offer you the position of Junior Laravel Developer. We look forward to having you join our development team.",
-  },
-  {
-    id: 2,
-    jobTitle: "Frontend Developer Intern",
-    company: "Digital Vision",
-    location: "Yangon, Myanmar",
-    employmentType: "Internship",
-    salary: "300,000 MMK / month",
-    offerDate: "Nov 20, 2026",
-    deadline: "Nov 30, 2026",
-    startDate: "Dec 15, 2026",
-    status: "Accepted",
-    message:
-      "Congratulations! We would like to welcome you to our frontend development internship program.",
-  },
-];
-
 export default function Offers() {
-  const [offers] = useState(sampleOffers);
+  const [applications, setApplications] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [respondingId, setRespondingId] = useState(null);
   const [filter, setFilter] = useState("All");
   const [selectedOffer, setSelectedOffer] = useState(null);
 
-  const filteredOffers = offers.filter((offer) =>
-    filter === "All" ? true : offer.status === filter
+  useEffect(() => {
+    let active = true;
+
+    const loadApplications = async () => {
+      try {
+        const response = await api.get("/v1/applications/my-applications");
+        const payload = response?.data?.data ?? response?.data ?? response;
+        const records = Array.isArray(payload)
+          ? payload
+          : Array.isArray(payload?.data)
+            ? payload.data
+            : [];
+
+        if (active) setApplications(records);
+      } catch (err) {
+        if (active) {
+          setError(err.message || "Unable to load your offers.");
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    loadApplications();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const offers = useMemo(
+    () => applications
+      .map((application) => {
+        const statusValue = String(
+          application.status?.value ||
+            application.status?.label ||
+            application.status ||
+            application.application_status ||
+            "",
+        ).toLowerCase().replaceAll(" ", "_");
+        const status = {
+          offered: "Awaiting Candidate Acceptance",
+          hired: "Hired",
+          rejected: "Rejected",
+        }[statusValue];
+
+        return {
+          id: application.id,
+          jobTitle: application.job?.title || "Position not specified",
+          company: application.job?.company?.name || "Company not specified",
+          location: application.job?.location || "Location not specified",
+          employmentType: "Not specified",
+          salary: "Not specified",
+          offerDate: application.applied_at
+            ? new Date(application.applied_at).toLocaleDateString()
+            : "Not specified",
+          deadline: "Not specified",
+          startDate: "Not specified",
+          status,
+          message: statusValue === "offered"
+            ? `${application.job?.company?.name || "The company"} has offered you ${application.job?.title || "this position"}. Accept or reject the offer below.`
+            : statusValue === "hired"
+              ? `You accepted the offer for ${application.job?.title || "this position"}.`
+              : `You rejected the offer for ${application.job?.title || "this position"}.`,
+        };
+      })
+      .filter((offer) => offer.status),
+    [applications],
   );
 
-  const pendingCount = offers.filter(
-    (offer) => offer.status === "Pending"
-  ).length;
+  const respondToOffer = async (offer, response) => {
+    if (respondingId) return;
+    setRespondingId(offer.id);
+    setActionError("");
 
-  const acceptedCount = offers.filter(
-    (offer) => offer.status === "Accepted"
-  ).length;
+    try {
+      const result = await api.patch(
+        `/v1/applications/${offer.id}/offer-response`,
+        { response },
+      );
+      const updatedApplication = result?.data?.data ?? result?.data;
+      setApplications((current) => current.map((application) =>
+        application.id === offer.id
+          ? {
+              ...application,
+              ...(updatedApplication || {}),
+              status: updatedApplication?.status || (response === "accepted" ? "hired" : "rejected"),
+            }
+          : application,
+      ));
+      setSelectedOffer((current) => current?.id === offer.id
+        ? { ...current, status: response === "accepted" ? "Hired" : "Rejected" }
+        : current,
+      );
+    } catch (err) {
+      setActionError(
+        err.response?.data?.message || err.message || "Unable to save your offer response.",
+      );
+    } finally {
+      setRespondingId(null);
+    }
+  };
 
-  const declinedCount = offers.filter(
-    (offer) => offer.status === "Declined"
-  ).length;
+  const filteredOffers = offers.filter((offer) =>
+    filter === "All" ? true : offer.status === filter,
+  );
+
+  const pendingCount = offers.filter((offer) => offer.status === "Awaiting Candidate Acceptance").length;
+
+  const acceptedCount = offers.filter((offer) => offer.status === "Hired").length;
+
+  const declinedCount = offers.filter((offer) => offer.status === "Rejected").length;
 
   return (
     <div className="space-y-6">
@@ -73,7 +144,7 @@ export default function Offers() {
             Job Offers
           </h1>
           <p className="mt-1 text-sm text-[#71717A]">
-            Review and manage the job offers you've received.
+            Review and respond to job offers you've received.
           </p>
         </div>
 
@@ -88,7 +159,7 @@ export default function Offers() {
       {/* Summary */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <SummaryCard
-          title="Pending offers"
+          title="Awaiting your response"
           count={pendingCount}
           icon={<Clock size={20} />}
           color="orange"
@@ -117,12 +188,12 @@ export default function Offers() {
               Received offers
             </h2>
             <p className="mt-1 text-sm text-[#71717A]">
-              Your offers from employers
+              Offers and hiring decisions from employers
             </p>
           </div>
 
           <div className="flex flex-wrap gap-2">
-            {["All", "Pending", "Accepted", "Declined"].map((item) => (
+            {["All", "Awaiting Candidate Acceptance", "Hired", "Rejected"].map((item) => (
               <button
                 key={item}
                 onClick={() => setFilter(item)}
@@ -140,15 +211,33 @@ export default function Offers() {
 
         {/* Cards */}
         <div className="space-y-4">
-          {filteredOffers.map((offer) => (
+          {actionError && (
+            <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              {actionError}
+            </p>
+          )}
+          {loading ? (
+            <div className="flex items-center justify-center gap-3 py-16 text-sm text-[#71717A]">
+              <LoaderCircle size={20} className="animate-spin text-[#F97316]" />
+              Loading offers...
+            </div>
+          ) : error ? (
+            <div className="py-12 text-center">
+              <p className="font-semibold text-red-600">Unable to load offers</p>
+              <p className="mt-2 text-sm text-[#71717A]">{error}</p>
+            </div>
+          ) : filteredOffers.map((offer) => (
             <OfferCard
               key={offer.id}
               offer={offer}
               onView={() => setSelectedOffer(offer)}
+              onAccept={() => respondToOffer(offer, "accepted")}
+              onDecline={() => respondToOffer(offer, "rejected")}
+              responding={respondingId === offer.id}
             />
           ))}
 
-          {filteredOffers.length === 0 && (
+          {!loading && !error && filteredOffers.length === 0 && (
             <div className="py-16 text-center">
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F4F4F5] text-[#71717A]">
                 <BriefcaseBusiness size={24} />
@@ -171,6 +260,10 @@ export default function Offers() {
         <OfferDetails
           offer={selectedOffer}
           onClose={() => setSelectedOffer(null)}
+          onAccept={() => respondToOffer(selectedOffer, "accepted")}
+          onDecline={() => respondToOffer(selectedOffer, "rejected")}
+          responding={respondingId === selectedOffer.id}
+          actionError={actionError}
         />
       )}
     </div>
@@ -198,11 +291,11 @@ function SummaryCard({ title, count, icon, color }) {
 }
 
 /* Offer Card */
-function OfferCard({ offer, onView }) {
+function OfferCard({ offer, onView, onAccept, onDecline, responding }) {
   const statusStyles = {
-    Pending: "bg-[#FFF7ED] text-[#C2410C]",
-    Accepted: "bg-green-50 text-green-700",
-    Declined: "bg-[#F4F4F5] text-[#71717A]",
+    "Awaiting Candidate Acceptance": "bg-[#FFF7ED] text-[#C2410C]",
+    Hired: "bg-green-50 text-green-700",
+    Rejected: "bg-[#F4F4F5] text-[#71717A]",
   };
 
   return (
@@ -237,11 +330,7 @@ function OfferCard({ offer, onView }) {
           </div>
         </div>
 
-        <span
-          className={`w-fit shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${
-            statusStyles[offer.status]
-          }`}
-        >
+        <span className={`w-fit shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${statusStyles[offer.status]}`}>
           {offer.status}
         </span>
       </div>
@@ -255,25 +344,37 @@ function OfferCard({ offer, onView }) {
 
           <p className="flex items-center gap-2 text-xs text-[#71717A]">
             <CalendarDays size={15} />
-            Received {offer.offerDate}
+            Applied {offer.offerDate}
           </p>
         </div>
 
-        <button
-          onClick={onView}
-          className="flex items-center justify-center gap-2 rounded-xl border border-[#E4E4E7] px-4 py-2.5 text-sm font-medium text-[#18181B] transition hover:border-[#F97316] hover:bg-[#FFF7ED]"
-        >
-          <Eye size={16} />
-          View offer
-          <ArrowUpRight size={15} />
-        </button>
+        <div className="flex flex-wrap gap-2">
+          {offer.status === "Awaiting Candidate Acceptance" && (
+            <>
+              <button disabled={responding} onClick={onAccept} className="rounded-xl bg-[#F97316] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#EA580C] disabled:opacity-60">
+                {responding ? "Saving..." : "Accept"}
+              </button>
+              <button disabled={responding} onClick={onDecline} className="rounded-xl border border-[#E4E4E7] px-4 py-2.5 text-sm font-semibold text-[#18181B] transition hover:bg-[#F4F4F5] disabled:opacity-60">
+                Reject
+              </button>
+            </>
+          )}
+          <button
+            onClick={onView}
+            className="flex items-center justify-center gap-2 rounded-xl border border-[#E4E4E7] px-4 py-2.5 text-sm font-medium text-[#18181B] transition hover:border-[#F97316] hover:bg-[#FFF7ED]"
+          >
+            <Eye size={16} />
+            View offer
+            <ArrowUpRight size={15} />
+          </button>
+        </div>
       </div>
     </div>
   );
 }
 
 /* Offer Details Modal */
-function OfferDetails({ offer, onClose }) {
+function OfferDetails({ offer, onClose, onAccept, onDecline, responding, actionError }) {
   return (
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4"
@@ -304,9 +405,10 @@ function OfferDetails({ offer, onClose }) {
             {offer.employmentType}
           </span>
 
-          <span className="rounded-lg bg-[#FFF7ED] px-3 py-2 text-sm text-[#C2410C]">
-            {offer.status}
+          <span className="rounded-lg bg-blue-50 px-3 py-2 text-sm font-medium text-blue-700">
+            Application status: {offer.status}
           </span>
+
         </div>
 
         <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -324,7 +426,7 @@ function OfferDetails({ offer, onClose }) {
 
           <DetailItem
             icon={<CalendarDays size={18} />}
-            label="Offer date"
+            label="Application date"
             value={offer.offerDate}
           />
 
@@ -351,27 +453,35 @@ function OfferDetails({ offer, onClose }) {
           </div>
         </div>
 
-        {offer.status === "Pending" && (
+        {actionError && (
+          <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            {actionError}
+          </p>
+        )}
+
+        {offer.status === "Awaiting Candidate Acceptance" && (
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <button
-              onClick={() => alert("Accept offer UI demo")}
+              disabled={responding}
+              onClick={onAccept}
               className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#F97316] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#EA580C]"
             >
               <Check size={18} />
-              Accept offer
+              {responding ? "Saving..." : "Accept"}
             </button>
 
             <button
-              onClick={() => alert("Decline offer UI demo")}
+              disabled={responding}
+              onClick={onDecline}
               className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-[#E4E4E7] px-4 py-3 text-sm font-semibold text-[#18181B] transition hover:bg-[#F4F4F5]"
             >
               <X size={18} />
-              Decline
+              Reject
             </button>
           </div>
         )}
 
-        {offer.status !== "Pending" && (
+        {offer.status !== "Awaiting Candidate Acceptance" && (
           <button
             onClick={onClose}
             className="mt-6 w-full rounded-xl bg-[#18181B] px-4 py-3 text-sm font-semibold text-white hover:bg-[#27272A]"
