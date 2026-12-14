@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -15,12 +15,15 @@ import {
   Clock,
   Wallet,
   GraduationCap,
+  Camera,
 } from "lucide-react";
 
 import axiosClient from "../../../services/axios";
 
 export default function CompanyPublicProfile() {
   const { id } = useParams();
+
+  const navigate = useNavigate();
 
   const [company, setCompany] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -30,8 +33,9 @@ export default function CompanyPublicProfile() {
   const [jobsLoading, setJobsLoading] = useState(true);
   const [jobsError, setJobsError] = useState("");
   const [jobsRetry, setJobsRetry] = useState(0);
-
   const [jobsPagination, setJobsPagination] = useState(null);
+
+  const [imageError, setImageError] = useState(false);
 
   // Fetch company information.
   useEffect(() => {
@@ -52,6 +56,7 @@ export default function CompanyPublicProfile() {
         }
 
         setCompany(result);
+        setImageError(false);
       } catch (err) {
         setError(
           err.response?.data?.message ||
@@ -66,7 +71,7 @@ export default function CompanyPublicProfile() {
     fetchCompany();
   }, [id]);
 
-  // Fetch all published jobs and internships belonging to this company.
+  // Fetch published jobs and internships belonging to this company.
   useEffect(() => {
     const fetchCompanyJobs = async () => {
       try {
@@ -76,6 +81,7 @@ export default function CompanyPublicProfile() {
         const firstResponse = await axiosClient.get(`/v1/jobs/company/${id}`, {
           params: { page: 1 },
         });
+
         const firstPageJobs = Array.isArray(firstResponse?.data)
           ? firstResponse.data
           : Array.isArray(firstResponse?.data?.data)
@@ -93,6 +99,7 @@ export default function CompanyPublicProfile() {
           const response = await axiosClient.get(`/v1/jobs/company/${id}`, {
             params: { page },
           });
+
           const pageJobs = Array.isArray(response?.data)
             ? response.data
             : Array.isArray(response?.data?.data)
@@ -103,7 +110,6 @@ export default function CompanyPublicProfile() {
         }
 
         setJobs(allJobs);
-
         setJobsPagination(firstResponse?.meta ?? null);
       } catch (err) {
         setJobs([]);
@@ -131,6 +137,21 @@ export default function CompanyPublicProfile() {
       .map((word) => word[0])
       .join("")
       .toUpperCase();
+  };
+
+  // Support common company image response fields.
+  const getCompanyImage = () => {
+    const image =
+      company?.logo_url ||
+      company?.logo ||
+      company?.profile_photo_url ||
+      company?.profile_image_url ||
+      company?.image_url ||
+      company?.image?.url;
+
+    if (typeof image === "string") return image;
+
+    return image?.url || null;
   };
 
   // Safely build the company's location.
@@ -198,8 +219,8 @@ export default function CompanyPublicProfile() {
         <div className="mx-auto max-w-7xl animate-pulse">
           <div className="h-5 w-32 rounded bg-zinc-200" />
 
-          <div className="mt-10 flex items-center gap-5">
-            <div className="h-24 w-24 rounded-2xl bg-zinc-200" />
+          <div className="mt-10 flex items-center gap-6">
+            <div className="h-28 w-28 rounded-2xl bg-zinc-200" />
 
             <div className="space-y-3">
               <div className="h-7 w-64 rounded bg-zinc-200" />
@@ -241,12 +262,13 @@ export default function CompanyPublicProfile() {
   }
 
   const totalJobs = jobsPagination?.total ?? jobs.length;
+  const companyImage = getCompanyImage();
 
   return (
     <main className="min-h-screen bg-[#FAFAFA] pb-20 pt-28">
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         {/* Breadcrumb */}
-        <div className="mb-8">
+        <div className="mb-7">
           <Link
             to="/companies"
             className="inline-flex items-center gap-2 text-sm font-medium text-zinc-500 transition hover:text-[#2563EB]"
@@ -256,68 +278,105 @@ export default function CompanyPublicProfile() {
           </Link>
         </div>
 
-        {/* Company Header */}
-        <section className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm">
-          <div className="h-36 bg-gradient-to-r from-[#18181B] via-[#27272A] to-[#1E3A5F] sm:h-44" />
+        {/* Professional Company Profile Header */}
+        <section className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-9">
+          <div className="flex flex-col gap-7 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-7">
+              {/* Company Profile Photo */}
+              <div className="relative flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-100 sm:h-32 sm:w-32">
+                {companyImage && !imageError ? (
+                  <img
+                    src={companyImage}
+                    alt={`${company.name} logo`}
+                    className="h-full w-full object-cover"
+                    onError={() => setImageError(true)}
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center bg-[#18181B] text-3xl font-bold tracking-wide text-white">
+                    {getInitials(company.name)}
+                  </div>
+                )}
 
-          <div className="px-6 pb-7 sm:px-9">
-            <div className="-mt-12 flex flex-col gap-5 sm:-mt-14 sm:flex-row sm:items-end sm:justify-between">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
-                {/* Company Avatar */}
-                <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border-4 border-white bg-[#18181B] text-3xl font-semibold tracking-wide text-white shadow-md sm:h-28 sm:w-28">
-                  {getInitials(company.name)}
+                <div className="absolute bottom-2 right-2 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-white text-zinc-500 shadow-sm">
+                  <Camera size={13} />
                 </div>
+              </div>
 
-                {/* Company Name */}
-                <div className="pb-1">
+              {/* Company Identity */}
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
                   <h1 className="text-2xl font-bold tracking-tight text-[#18181B] sm:text-3xl">
                     {company.name}
                   </h1>
+                </div>
 
-                  <p className="mt-2 text-sm text-zinc-500">
-                    {company.industry || "Industry not specified"}
-                  </p>
+                <p className="mt-2 text-sm font-medium text-[#2563EB]">
+                  {company.industry || "Industry not specified"}
+                </p>
+
+                <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
+                  <div className="flex items-center gap-2 text-sm text-zinc-500">
+                    <MapPin size={16} className="shrink-0 text-zinc-400" />
+                    {getLocation()}
+                  </div>
+
+                  {company.company_size && (
+                    <div className="flex items-center gap-2 text-sm text-zinc-500">
+                      <Users size={16} className="shrink-0 text-zinc-400" />
+                      {company.company_size}
+                    </div>
+                  )}
+
+                  {company.founded_year && (
+                    <div className="flex items-center gap-2 text-sm text-zinc-500">
+                      <CalendarDays
+                        size={16}
+                        className="shrink-0 text-zinc-400"
+                      />
+                      Founded {company.founded_year}
+                    </div>
+                  )}
                 </div>
               </div>
-
-              {company.website && (
-                <a
-                  href={
-                    company.website.startsWith("http")
-                      ? company.website
-                      : `https://${company.website}`
-                  }
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex w-fit items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-5 py-3 text-sm font-medium text-white transition hover:bg-blue-700"
-                >
-                  Visit website
-                  <ArrowUpRight size={16} />
-                </a>
-              )}
             </div>
 
-            {/* Quick Information */}
-            <div className="mt-8 flex flex-wrap gap-x-7 gap-y-4 border-t border-zinc-100 pt-6">
-              <div className="flex items-center gap-2 text-sm text-zinc-500">
-                <MapPin size={17} className="text-zinc-400" />
-                {getLocation()}
-              </div>
+            {/* Website Action */}
+            {company.website && (
+              <a
+                href={
+                  company.website.startsWith("http")
+                    ? company.website
+                    : `https://${company.website}`
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex w-fit shrink-0 items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700"
+              >
+                Visit website
+                <ArrowUpRight size={16} />
+              </a>
+            )}
+          </div>
 
-              {company.company_size && (
-                <div className="flex items-center gap-2 text-sm text-zinc-500">
-                  <Users size={17} className="text-zinc-400" />
-                  {company.company_size}
-                </div>
-              )}
+          {/* Header Bottom Information */}
+          <div className="mt-8 grid grid-cols-1 gap-4 border-t border-zinc-100 pt-6 sm:grid-cols-3">
+            <HeaderInfo
+              icon={Building2}
+              label="Industry"
+              value={company.industry}
+            />
 
-              {company.founded_year && (
-                <div className="flex items-center gap-2 text-sm text-zinc-500">
-                  <CalendarDays size={17} className="text-zinc-400" />
-                  Founded in {company.founded_year}
-                </div>
-              )}
-            </div>
+            <HeaderInfo
+              icon={Users}
+              label="Company size"
+              value={company.company_size}
+            />
+
+            <HeaderInfo
+              icon={CalendarDays}
+              label="Founded"
+              value={company.founded_year}
+            />
           </div>
         </section>
 
@@ -327,21 +386,11 @@ export default function CompanyPublicProfile() {
           <div className="space-y-7 lg:col-span-2">
             {/* About Company */}
             <section className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB]">
-                  <Building2 size={20} />
-                </div>
-
-                <div>
-                  <h2 className="text-lg font-semibold text-[#18181B]">
-                    About the company
-                  </h2>
-
-                  <p className="text-xs text-zinc-400">
-                    Company overview and background
-                  </p>
-                </div>
-              </div>
+              <SectionHeading
+                icon={Building2}
+                title="About the company"
+                subtitle="Company overview and background"
+              />
 
               <div className="mt-6">
                 <p className="whitespace-pre-line text-sm leading-8 text-zinc-600">
@@ -353,27 +402,16 @@ export default function CompanyPublicProfile() {
 
             {/* Company Information */}
             <section className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB]">
-                  <BriefcaseBusiness size={20} />
-                </div>
-
-                <div>
-                  <h2 className="text-lg font-semibold text-[#18181B]">
-                    Company information
-                  </h2>
-
-                  <p className="text-xs text-zinc-400">Basic company details</p>
-                </div>
-              </div>
+              <SectionHeading
+                icon={BriefcaseBusiness}
+                title="Company information"
+                subtitle="Basic company details"
+              />
 
               <div className="mt-7 grid grid-cols-1 gap-6 sm:grid-cols-2">
                 <InfoItem label="Industry" value={company.industry} />
-
                 <InfoItem label="Company size" value={company.company_size} />
-
                 <InfoItem label="Founded year" value={company.founded_year} />
-
                 <InfoItem
                   label="Registration number"
                   value={company.registration_number}
@@ -469,7 +507,6 @@ export default function CompanyPublicProfile() {
 
         {/* Published Jobs and Internships */}
         <section className="mt-10">
-          {/* Section Heading */}
           <div className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
             <div>
               <div className="flex items-center gap-3">
@@ -560,7 +597,6 @@ export default function CompanyPublicProfile() {
                   key={job.id}
                   className="group flex flex-col rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm transition duration-200 hover:-translate-y-1 hover:border-blue-200 hover:shadow-md"
                 >
-                  {/* Job Heading */}
                   <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0">
                       <h3 className="text-lg font-semibold leading-7 text-[#18181B] transition group-hover:text-[#2563EB]">
@@ -577,7 +613,6 @@ export default function CompanyPublicProfile() {
                     </div>
                   </div>
 
-                  {/* Job Type and Category */}
                   <div className="mt-5 flex flex-wrap gap-2">
                     {job.job_type && (
                       <span className="rounded-md bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700">
@@ -598,7 +633,6 @@ export default function CompanyPublicProfile() {
                     )}
                   </div>
 
-                  {/* Job Details */}
                   <div className="mt-6 space-y-4">
                     <JobDetail
                       icon={MapPin}
@@ -633,7 +667,6 @@ export default function CompanyPublicProfile() {
                     )}
                   </div>
 
-                  {/* Student Eligibility */}
                   {job.student_eligibility && (
                     <div className="mt-5 rounded-lg bg-zinc-50 p-3">
                       <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
@@ -646,7 +679,6 @@ export default function CompanyPublicProfile() {
                     </div>
                   )}
 
-                  {/* Footer */}
                   <div className="mt-auto border-t border-zinc-100 pt-5">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
@@ -669,15 +701,81 @@ export default function CompanyPublicProfile() {
                         </p>
                       )}
                     </div>
+                    {/* Footer */}
+                    <div className="mt-auto border-t border-zinc-100 pt-5">
+                      <div className="flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                          {job.application_deadline && (
+                            <>
+                              <p className="text-xs text-zinc-400">
+                                Application deadline
+                              </p>
+
+                              <p className="mt-1 text-sm font-medium text-zinc-700">
+                                {formatDate(job.application_deadline)}
+                              </p>
+                            </>
+                          )}
+
+                          {job.created_at && (
+                            <p className="mt-2 text-xs text-zinc-400">
+                              Posted {formatDate(job.created_at)}
+                            </p>
+                          )}
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/jobs/${job.id}`)}
+                          className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
+                        >
+                          Apply Now
+                          <ArrowUpRight size={16} />
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 </article>
               ))}
             </div>
           )}
-
         </section>
       </div>
     </main>
+  );
+}
+
+// Reusable profile header information.
+function HeaderInfo({ icon: Icon, label, value }) {
+  return (
+    <div className="flex items-center gap-3">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-zinc-50 text-zinc-500">
+        <Icon size={18} />
+      </div>
+
+      <div>
+        <p className="text-xs text-zinc-400">{label}</p>
+        <p className="mt-1 text-sm font-semibold text-[#18181B]">
+          {value || "Not provided"}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// Reusable section heading.
+function SectionHeading({ icon: Icon, title, subtitle }) {
+  return (
+    <div className="flex items-center gap-3">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB]">
+        <Icon size={20} />
+      </div>
+
+      <div>
+        <h2 className="text-lg font-semibold text-[#18181B]">{title}</h2>
+        <p className="text-xs text-zinc-400">{subtitle}</p>
+      </div>
+    </div>
   );
 }
 

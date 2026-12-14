@@ -7,6 +7,7 @@ import {
   Clock3,
   Plus,
   Trash2,
+  Pencil,
   MapPin,
   CalendarDays,
   ChevronLeft,
@@ -15,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import axiosClient from "../../../../services/axios";
+import { getAuthUser } from "../../../../services/api/authStorage";
 
 const statusStyles = {
   published: "bg-emerald-50 text-emerald-700",
@@ -23,7 +25,32 @@ const statusStyles = {
   closed: "bg-rose-50 text-rose-700",
 };
 
-export default function ManageJobPosts({ onCreateJob }) {
+// Company role IDs from the current roles table.
+const COMPANY_ROLES = {
+  OWNER: 5,
+  RECRUITER: 6,
+};
+
+// Read the company-scoped role from the membership.
+const getCompanyRole = (company) => {
+  const role =
+    typeof company.role === "string"
+      ? company.role
+      : (company.role?.name ??
+        company.pivot?.role?.name ??
+        company.pivot?.role_name);
+
+  if (role) return String(role).toLowerCase();
+
+  const roleId = Number(company.role_id ?? company.pivot?.role_id);
+
+  if (roleId === COMPANY_ROLES.OWNER) return "owner";
+  if (roleId === COMPANY_ROLES.RECRUITER) return "recruiter";
+
+  return "";
+};
+
+export default function ManageJobPosts({ onCreateJob, onEditJob }) {
   const [jobs, setJobs] = useState([]);
   const [pagination, setPagination] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -35,6 +62,16 @@ export default function ManageJobPosts({ onCreateJob }) {
   const [statusFilter, setStatusFilter] = useState("all");
   const [page, setPage] = useState(1);
 
+  // Get the authenticated user's company memberships.
+  const authData = getAuthUser();
+  const user = authData?.user ?? authData?.data?.user ?? authData;
+
+  const companies = Array.isArray(user?.companies) ? user.companies : [];
+
+  const isOwner = companies.some(
+    (company) => getCompanyRole(company) === "owner",
+  );
+
   // Retrieve the authenticated company's job postings.
   const fetchJobs = async (currentPage = 1) => {
     try {
@@ -45,10 +82,9 @@ export default function ManageJobPosts({ onCreateJob }) {
         params: { page: currentPage },
       });
 
-      // Support both direct paginator and wrapped API responses.
       const paginator = response?.data ?? response;
 
-      setJobs(paginator?.data || []);
+      setJobs(Array.isArray(paginator?.data) ? paginator.data : []);
       setPagination(paginator || null);
     } catch (err) {
       setError(err.message || "Unable to load job postings.");
@@ -61,42 +97,30 @@ export default function ManageJobPosts({ onCreateJob }) {
     fetchJobs(page);
   }, [page]);
 
-  // Determine whether a posting is an internship.
-  // This follows the job_type.value structure from the API.
-  const isInternship = (job) => {
-    return job.job_type?.value === "internship";
-  };
+  const isInternship = (job) =>
+    job.job_type?.value?.toLowerCase() === "internship";
 
-  // Separate regular jobs and internships.
   const regularJobs = useMemo(
     () => jobs.filter((job) => !isInternship(job)),
     [jobs],
   );
 
-  const internships = useMemo(
-    () => jobs.filter((job) => isInternship(job)),
-    [jobs],
-  );
+  const internships = useMemo(() => jobs.filter(isInternship), [jobs]);
 
-  // Select the current tab's postings.
   const currentPostings = activeTab === "job" ? regularJobs : internships;
 
-  // Apply search and status filters to the selected tab.
   const filteredPostings = useMemo(() => {
     return currentPostings.filter((job) => {
       const term = search.trim().toLowerCase();
-
       const matchesSearch = job.title?.toLowerCase().includes(term);
 
       const status = job.status?.value?.toLowerCase() || "";
-
       const matchesStatus = statusFilter === "all" || status === statusFilter;
 
       return matchesSearch && matchesStatus;
     });
   }, [currentPostings, search, statusFilter]);
 
-  // Summary metrics.
   const totalJobs = pagination?.total ?? jobs.length;
 
   const publishedJobs = jobs.filter(
@@ -117,24 +141,11 @@ export default function ManageJobPosts({ onCreateJob }) {
       value: totalJobs,
       icon: BriefcaseBusiness,
     },
-    {
-      label: "Published",
-      value: publishedJobs,
-      icon: Users,
-    },
-    {
-      label: "Drafts",
-      value: draftJobs,
-      icon: Clock3,
-    },
-    {
-      label: "Closed",
-      value: closedJobs,
-      icon: BriefcaseBusiness,
-    },
+    { label: "Published", value: publishedJobs, icon: Users },
+    { label: "Drafts", value: draftJobs, icon: Clock3 },
+    { label: "Closed", value: closedJobs, icon: BriefcaseBusiness },
   ];
 
-  // Format the job creation date.
   const formatDate = (date) => {
     if (!date) return "Not specified";
 
@@ -145,30 +156,26 @@ export default function ManageJobPosts({ onCreateJob }) {
     });
   };
 
-  // Format the salary range.
   const formatSalary = (job) => {
     if (job.payment_min == null && job.payment_max == null) {
       return "Salary not specified";
     }
 
-    if (!job.payment_min && !job.payment_max) {
-      return "Salary not specified";
-    }
-
     const currency = job.currency || "MMK";
-
     const minimum = Number(job.payment_min || 0).toLocaleString();
     const maximum = Number(job.payment_max || 0).toLocaleString();
 
-    if (job.payment_min && job.payment_max) {
+    if (job.payment_min != null && job.payment_max != null) {
       return `${minimum} - ${maximum} ${currency}`;
     }
 
-    return `${job.payment_min ? minimum : maximum} ${currency}`;
+    return `${job.payment_min != null ? minimum : maximum} ${currency}`;
   };
 
-  // Delete a job posting.
+  // Only company Owners can delete job postings.
   const handleDelete = async (jobId) => {
+    if (!isOwner || deletingId !== null) return;
+
     const confirmed = window.confirm(
       "Are you sure you want to delete this job posting?",
     );
@@ -181,7 +188,6 @@ export default function ManageJobPosts({ onCreateJob }) {
 
       await axiosClient.delete(`/v1/company/jobs/${jobId}`);
 
-      // Reload the current page after deletion.
       await fetchJobs(page);
     } catch (err) {
       setError(err.message || "Unable to delete this job posting.");
@@ -190,20 +196,23 @@ export default function ManageJobPosts({ onCreateJob }) {
     }
   };
 
-  // Change tabs and reset search and status filters.
+  const handleEdit = (job) => {
+    onEditJob?.(job);
+  };
+
   const changeTab = (tab) => {
     setActiveTab(tab);
     setSearch("");
     setStatusFilter("all");
   };
 
-  // Clear search and filters.
   const clearFilters = () => {
     setSearch("");
     setStatusFilter("all");
   };
 
   const hasFilters = search !== "" || statusFilter !== "all";
+
   const isJobTab = activeTab === "job";
 
   return (
@@ -314,7 +323,7 @@ export default function ManageJobPosts({ onCreateJob }) {
           </div>
         </div>
 
-        {/* Current Tab Heading and Filters */}
+        {/* Filters */}
         <div className="border-b border-[#E4E4E7] px-5 py-6 sm:px-6">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
@@ -330,7 +339,6 @@ export default function ManageJobPosts({ onCreateJob }) {
             </div>
 
             <div className="flex flex-col gap-2.5 sm:flex-row">
-              {/* Search */}
               <div className="relative sm:w-52">
                 <Search
                   size={16}
@@ -357,7 +365,6 @@ export default function ManageJobPosts({ onCreateJob }) {
                 )}
               </div>
 
-              {/* Status Filter */}
               <select
                 value={statusFilter}
                 onChange={(event) => setStatusFilter(event.target.value)}
@@ -412,7 +419,7 @@ export default function ManageJobPosts({ onCreateJob }) {
           </div>
         )}
 
-        {/* Loading State */}
+        {/* Loading and Posting List */}
         {loading ? (
           <div className="flex min-h-64 items-center justify-center gap-3 text-sm text-[#71717A]">
             <LoaderCircle size={19} className="animate-spin text-[#2563EB]" />
@@ -420,7 +427,6 @@ export default function ManageJobPosts({ onCreateJob }) {
           </div>
         ) : (
           <>
-            {/* Posting List */}
             {filteredPostings.length > 0 ? (
               <div className="space-y-3 bg-[#FAFAFA] p-4 sm:p-5">
                 {filteredPostings.map((job) => {
@@ -433,7 +439,6 @@ export default function ManageJobPosts({ onCreateJob }) {
                       key={job.id}
                       className="group rounded-xl border border-[#E4E4E7] bg-white p-5 transition-all duration-200 hover:border-[#C7D2FE] hover:shadow-[0_4px_16px_rgba(24,24,27,0.04)] sm:p-6"
                     >
-                      {/* Posting Header */}
                       <div className="flex items-start justify-between gap-4">
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-3">
@@ -452,7 +457,6 @@ export default function ManageJobPosts({ onCreateJob }) {
                             </span>
                           </div>
 
-                          {/* Posting Metadata */}
                           <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-[#71717A]">
                             <span className="font-medium text-[#52525B]">
                               {job.category?.name || "Uncategorized"}
@@ -482,7 +486,6 @@ export default function ManageJobPosts({ onCreateJob }) {
                             </span>
                           </div>
 
-                          {/* Internship Information */}
                           {!isJobTab && (
                             <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-[#71717A]">
                               {job.internship_duration && (
@@ -498,23 +501,40 @@ export default function ManageJobPosts({ onCreateJob }) {
                           )}
                         </div>
 
-                        {/* Delete Action */}
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(job.id)}
-                          disabled={deletingId === job.id}
-                          title="Delete posting"
-                          className="shrink-0 rounded-lg p-2 text-[#A1A1AA] transition hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                          {deletingId === job.id ? (
-                            <LoaderCircle size={18} className="animate-spin" />
-                          ) : (
-                            <Trash2 size={18} />
+                        {/* Update and Delete Actions */}
+                        <div className="flex shrink-0 items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => handleEdit(job)}
+                            title="Update posting"
+                            aria-label={`Edit ${job.title}`}
+                            className="rounded-lg p-2 text-[#71717A] transition hover:bg-blue-50 hover:text-[#2563EB]"
+                          >
+                            <Pencil size={18} />
+                          </button>
+
+                          {isOwner && (
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(job.id)}
+                              disabled={deletingId === job.id}
+                              title="Delete posting"
+                              aria-label={`Delete ${job.title}`}
+                              className="rounded-lg p-2 text-[#A1A1AA] transition hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              {deletingId === job.id ? (
+                                <LoaderCircle
+                                  size={18}
+                                  className="animate-spin"
+                                />
+                              ) : (
+                                <Trash2 size={18} />
+                              )}
+                            </button>
                           )}
-                        </button>
+                        </div>
                       </div>
 
-                      {/* Posting Details */}
                       <div className="mt-5 flex flex-wrap items-end justify-between gap-5 border-t border-[#F0F0F1] pt-5">
                         <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
                           <div>
@@ -538,7 +558,6 @@ export default function ManageJobPosts({ onCreateJob }) {
                           </div>
                         </div>
 
-                        {/* Applicant Count */}
                         <div className="flex items-center gap-2.5 rounded-lg border border-[#E4E4E7] px-3.5 py-2.5">
                           <Users size={17} className="text-[#71717A]" />
 

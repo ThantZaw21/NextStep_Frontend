@@ -27,7 +27,7 @@ const navigation = [
     end: true,
   },
   {
-    label: "Job Management",
+    label: "Posts Management",
     path: "/company/jobs",
     icon: BriefcaseBusiness,
   },

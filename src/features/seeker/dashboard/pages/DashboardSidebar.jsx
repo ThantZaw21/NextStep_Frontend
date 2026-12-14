@@ -104,8 +104,9 @@ export default function DashboardSidebar({
       >
         {/* Mobile Header */}
         <div className="flex items-center justify-between px-3 pt-3 pb-2 lg:hidden">
-          <span className="text-sm font-medium text-[#18181B]">JOB SEEKER</span>
-
+          <span className="text-sm font-medium text-[#18181B]">
+            {isRecruiter ? "RECRUITER & JOB SEEKER" : "JOB SEEKER"}
+          </span>
           <button
             onClick={() => setMobileOpen(false)}
             className="rounded-full p-2 hover:bg-[#F3F4F6]"
@@ -117,7 +118,7 @@ export default function DashboardSidebar({
         {/* Sidebar Label */}
         <div className="px-3 pt-3 pb-2">
           <span className="text-[13px] font-medium tracking-wide text-[#52525B]">
-            JOB SEEKER
+            {isRecruiter ? "RECRUITER WORKSPACE" : "JOB SEEKER"}
           </span>
         </div>
 
@@ -154,7 +155,9 @@ export default function DashboardSidebar({
                   <span
                     aria-label={`${pendingOfferCount} offers awaiting your response`}
                     className={`ml-auto inline-flex min-w-5 h-5 items-center justify-center rounded-full px-1.5 text-xs font-semibold ${
-                      isActive ? "bg-white text-[#181818]" : "bg-[#EF4444] text-white"
+                      isActive
+                        ? "bg-white text-[#181818]"
+                        : "bg-[#EF4444] text-white"
                     }`}
                   >
                     {pendingOfferCount > 99 ? "99+" : pendingOfferCount}

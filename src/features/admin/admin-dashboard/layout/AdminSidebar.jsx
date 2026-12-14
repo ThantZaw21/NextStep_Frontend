@@ -30,7 +30,7 @@ const navigationGroups = [
     items: [
       { name: "Reports & Moderation", path: "/admin/reports", icon: Flag },
       { name: "Notifications", path: "/admin/notifications", icon: Bell },
-      { name: "Audit Logs", path: "/admin/audit-logs", icon: History },
+      // { name: "Audit Logs", path: "/admin/audit-logs", icon: History },
     ],
   },
 ];

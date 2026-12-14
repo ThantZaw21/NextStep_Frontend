@@ -20,6 +20,7 @@ import {
   UserRound,
   CheckCircle2,
 } from "lucide-react";
+
 import api from "../../../../services/axios";
 import applicationService from "../../../../services/api/applicationService";
 
@@ -83,15 +84,20 @@ function mapInterview(item) {
 
   return {
     id: item.id,
-    applicantId: item.job_application_id,
+
+    // Application ID, not candidate user ID.
+    applicantId: item.application?.id ?? item.job_application_id ?? null,
+
     profilePhoto: null,
 
     candidateName: item.application?.user?.name ?? "Unknown candidate",
+
     candidateEmail: item.application?.user?.email ?? "",
 
     position: item.application?.job?.title ?? "Position unavailable",
 
     interviewer: item.interviewer?.name ?? "Not assigned",
+
     scheduler: item.scheduler?.name ?? "Not specified",
 
     date:
@@ -112,17 +118,18 @@ function mapInterview(item) {
     interviewType: item.interview_type?.label ?? "Interview",
 
     location: item.location ?? "Not specified",
+
     meetingLink: item.meeting_link ?? "",
+
     notes: item.notes ?? "",
 
     status,
+
     scheduledAt: item.scheduled_at,
   };
 }
 
 export default function Interviews() {
-  const navigate = useNavigate();
-
   const [interviews, setInterviews] = useState([]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
@@ -131,12 +138,22 @@ export default function Interviews() {
   const [loadingInterviewId, setLoadingInterviewId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
   const profilePhotoUrls = useRef([]);
+  const navigate = useNavigate();
+
+  // Revoke generated profile photo URLs.
+  const clearProfilePhotoUrls = () => {
+    profilePhotoUrls.current.forEach((url) => {
+      URL.revokeObjectURL(url);
+    });
+
+    profilePhotoUrls.current = [];
+  };
 
   // Fetch company interviews.
   const refreshInterviews = useCallback(async (showLoading = false) => {
-    profilePhotoUrls.current.forEach(URL.revokeObjectURL);
-    profilePhotoUrls.current = [];
+    clearProfilePhotoUrls();
 
     if (showLoading) {
       setLoading(true);
@@ -147,27 +164,43 @@ export default function Interviews() {
 
       const response = await api.get("/v1/company/interviews");
 
-      const data = Array.isArray(response.data) ? response.data : [];
+      const data = Array.isArray(response.data)
+        ? response.data
+        : Array.isArray(response.data?.data)
+          ? response.data.data
+          : [];
 
       const mappedInterviews = data.map(mapInterview);
+
       const interviewsWithPhotos = await Promise.all(
         mappedInterviews.map(async (interview) => {
+          if (!interview.applicantId) {
+            return interview;
+          }
+
           try {
             const photoResponse =
               await applicationService.getCompanyApplicantPhoto(
                 interview.applicantId,
               );
+
             const photoBlob =
-              photoResponse instanceof Blob ? photoResponse : photoResponse?.data;
+              photoResponse instanceof Blob
+                ? photoResponse
+                : photoResponse?.data;
 
             if (!photoBlob?.type?.startsWith("image/")) {
               return interview;
             }
 
             const profilePhoto = URL.createObjectURL(photoBlob);
+
             profilePhotoUrls.current.push(profilePhoto);
 
-            return { ...interview, profilePhoto };
+            return {
+              ...interview,
+              profilePhoto,
+            };
           } catch {
             return interview;
           }
@@ -176,15 +209,22 @@ export default function Interviews() {
 
       setInterviews(interviewsWithPhotos);
 
-      // Keep the selected modal data synchronized after refreshing.
+      // Keep selected modal data synchronized after refreshing.
       setSelectedInterview((current) => {
         if (!current) return null;
 
-        return interviewsWithPhotos.find((item) => item.id === current.id) ?? null;
+        return (
+          interviewsWithPhotos.find((item) => item.id === current.id) ?? null
+        );
       });
     } catch (err) {
       console.error("Failed to fetch company interviews:", err);
-      setError(err.message || "Failed to load interviews.");
+
+      setError(
+        err.response?.data?.message ||
+          err.message ||
+          "Failed to load interviews.",
+      );
     } finally {
       setLoading(false);
     }
@@ -201,10 +241,21 @@ export default function Interviews() {
 
     return () => {
       window.removeEventListener("focus", handleFocus);
-      profilePhotoUrls.current.forEach(URL.revokeObjectURL);
-      profilePhotoUrls.current = [];
+      clearProfilePhotoUrls();
     };
   }, [refreshInterviews]);
+
+  // Navigate to applicant details.
+  const goToApplicant = (interview) => {
+    if (!interview.applicantId) {
+      setError("Applicant application ID is unavailable.");
+      return;
+    }
+
+    setSelectedInterview(null);
+
+    navigate(`/company/applicants/${interview.applicantId}`);
+  };
 
   // Interview statistics.
   const stats = useMemo(
@@ -259,7 +310,7 @@ export default function Interviews() {
 
         const second = b.scheduledAt ? new Date(b.scheduledAt).getTime() : 0;
 
-        return first - second;
+        return second - first;
       });
   }, [interviews, search, statusFilter]);
 
@@ -288,7 +339,12 @@ export default function Interviews() {
       setSelectedInterview(null);
     } catch (err) {
       console.error("Failed to cancel interview:", err);
-      setError(err.message || "Failed to cancel interview.");
+
+      setError(
+        err.response?.data?.message ||
+          err.message ||
+          "Failed to cancel interview.",
+      );
     } finally {
       setLoadingInterviewId(null);
     }
@@ -517,10 +573,6 @@ export default function Interviews() {
                           {interview.location}
                         </span>
                       </div>
-
-                      <p className="mt-2 text-xs text-[#A1A1AA]">
-                        Interviewer: {interview.interviewer}
-                      </p>
                     </div>
                   </div>
 
@@ -536,30 +588,13 @@ export default function Interviews() {
 
                     <button
                       type="button"
-                      onClick={() =>
-                        navigate(`/company/applicants/${interview.applicantId}`)
-                      }
-                      className="inline-flex h-9 items-center gap-2 rounded-xl border border-[#EAEAF2] px-3.5 text-xs font-semibold text-[#52525B] hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600"
+                      onClick={() => goToApplicant(interview)}
+                      disabled={!interview.applicantId}
+                      className="inline-flex h-9 items-center gap-2 rounded-xl border border-[#EAEAF2] px-3.5 text-xs font-semibold text-[#52525B] hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <UserRound size={14} />
                       Applicant
                     </button>
-
-                    {interview.status === "Scheduled" && (
-                      <button
-                        type="button"
-                        onClick={() => cancelInterview(interview)}
-                        disabled={loadingInterviewId === interview.id}
-                        className="inline-flex h-9 items-center gap-2 rounded-xl border border-red-200 px-3.5 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        {loadingInterviewId === interview.id ? (
-                          <LoaderCircle size={14} className="animate-spin" />
-                        ) : (
-                          <XCircle size={14} />
-                        )}
-                        Cancel
-                      </button>
-                    )}
                   </div>
                 </div>
               </article>
@@ -662,10 +697,6 @@ export default function Interviews() {
                   {selectedInterview.time} · {selectedInterview.duration}
                 </DetailRow>
 
-                <DetailRow icon={Users} label="Interviewer">
-                  {selectedInterview.interviewer}
-                </DetailRow>
-
                 <DetailRow icon={Building2} label="Interview type">
                   {selectedInterview.interviewType}
                 </DetailRow>
@@ -720,20 +751,18 @@ export default function Interviews() {
                   disabled={loadingInterviewId === selectedInterview.id}
                   className="inline-flex h-9 items-center gap-2 rounded-xl border border-red-200 px-4 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
                 >
-                  <XCircle size={14} />
+                  {loadingInterviewId === selectedInterview.id ? (
+                    <LoaderCircle size={14} className="animate-spin" />
+                  ) : (
+                    <XCircle size={14} />
+                  )}
                   Cancel interview
                 </button>
               )}
 
               <button
                 type="button"
-                onClick={() => {
-                  const applicantId = selectedInterview.applicantId;
-
-                  setSelectedInterview(null);
-
-                  navigate(`/company/applicants/${applicantId}`);
-                }}
+                onClick={() => goToApplicant(selectedInterview)}
                 className="inline-flex h-9 items-center gap-2 rounded-xl bg-indigo-600 px-4 text-xs font-semibold text-white hover:bg-indigo-700"
               >
                 View applicant

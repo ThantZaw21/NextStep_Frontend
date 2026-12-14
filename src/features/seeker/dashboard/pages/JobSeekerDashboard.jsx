@@ -18,11 +18,12 @@ export default function JobSeekerDashboard() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [savedJobs, setSavedJobs] = useState([]);
   const [loadingSavedJobs, setLoadingSavedJobs] = useState(true);
+  const [editingJob, setEditingJob] = useState(null);
 
   const navigate = useNavigate();
   const user = getAuthUser();
 
-  // Retrieve the current user's saved jobs from the backend.
+  // Retrieve the current user's saved jobs.
   const fetchSavedJobs = async () => {
     try {
       const response = await api.get("/v1/saved-jobs");
@@ -39,7 +40,7 @@ export default function JobSeekerDashboard() {
     fetchSavedJobs();
   }, []);
 
-  // Save or remove a job based on its current saved status.
+  // Save or remove a job.
   const handleSaveJob = async (jobId) => {
     const isSaved = savedJobs.some(
       (saved) =>
@@ -53,11 +54,28 @@ export default function JobSeekerDashboard() {
         await api.post(`/v1/saved-jobs/${jobId}`);
       }
 
-      // Refresh the list so the UI stays synchronized with the database.
       await fetchSavedJobs();
     } catch (error) {
       console.error("Failed to update saved job:", error);
     }
+  };
+
+  // Open the job creation form.
+  const handleCreateJob = () => {
+    setEditingJob(null);
+    setActive("create-job");
+  };
+
+  // Open the job editing form.
+  const handleEditJob = (job) => {
+    setEditingJob(job);
+    setActive("create-job");
+  };
+
+  // Return to job management after saving or cancelling.
+  const handlePostJobBack = () => {
+    setEditingJob(null);
+    setActive("manage-jobs");
   };
 
   const renderPage = () => {
@@ -86,10 +104,21 @@ export default function JobSeekerDashboard() {
         return <Profile />;
 
       case "manage-jobs":
-        return <ManageJobPosts onCreateJob={() => setActive("create-job")} />;
+        return (
+          <ManageJobPosts
+            onCreateJob={handleCreateJob}
+            onEditJob={handleEditJob}
+          />
+        );
 
       case "create-job":
-        return <PostJob onBack={() => setActive("manage-jobs")} />;
+        return (
+          <PostJob
+            job={editingJob}
+            onBack={handlePostJobBack}
+            onSuccess={handlePostJobBack}
+          />
+        );
 
       case "manage-applicants":
         return <ManageApplicants />;

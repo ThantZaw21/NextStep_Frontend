@@ -447,7 +447,7 @@ export default function FindJobs() {
         ...job,
         companyId: job.company?.id,
         company: job.company?.name || "Unknown Company",
-        logo: null,
+        logo: job.company?.logo_url || null,
         type:
           job.employment_type ||
           (normalizeFilterValue(job.job_type) !== "job"

@@ -237,17 +237,6 @@ function PostingList({
                       <Users size={16} />
                     </button>
 
-                    <button
-                      type="button"
-                      title="Edit Posting"
-                      onClick={() =>
-                        navigate(`/company/jobs/${posting.id}/edit`)
-                      }
-                      className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#EAEAF2] bg-white text-[#71717A] transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600"
-                    >
-                      <Pencil size={15} />
-                    </button>
-
                     {/* More actions */}
                     <div className="relative">
                       <button
@@ -356,8 +345,12 @@ export default function JobManagement() {
 
         const response = await axiosClient.get("/v1/company/jobs");
 
-        // Laravel returns a paginated response.
+        // Extract jobs from Laravel's paginated response.
+        console.log("Company Jobs API Response:", response.data);
+
         const companyJobs = response.data.data;
+
+        console.log("Extracted Company Jobs:", companyJobs);
 
         const formattedJobs = companyJobs.map((job) => {
           const postingType =
@@ -526,7 +519,7 @@ export default function JobManagement() {
   const isJobTab = activeTab === "job";
 
   return (
-      <div className="space-y-7">
+    <div className="space-y-7">
       {/* Page header */}
       <section className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
         <div>

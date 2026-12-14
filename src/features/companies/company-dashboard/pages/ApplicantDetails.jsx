@@ -27,7 +27,8 @@ const statusStyles = {
   "Under Review": "bg-amber-50 text-amber-700 ring-amber-100",
   Shortlisted: "bg-emerald-50 text-emerald-700 ring-emerald-100",
   Interview: "bg-blue-50 text-blue-700 ring-blue-100",
-  "Awaiting Candidate Acceptance": "bg-violet-50 text-violet-700 ring-violet-100",
+  "Awaiting Candidate Acceptance":
+    "bg-violet-50 text-violet-700 ring-violet-100",
   Rejected: "bg-red-50 text-red-600 ring-red-100",
   Hired: "bg-violet-50 text-violet-700 ring-violet-100",
   Withdrawn: "bg-gray-100 text-gray-600 ring-gray-200",
@@ -42,7 +43,6 @@ const stages = [
   "Hired",
 ];
 
-// Normalize values such as "Under Review", "under_review", and "under-review".
 const normalizeStatus = (value) =>
   String(value || "")
     .toLowerCase()
@@ -56,7 +56,6 @@ const getResponseData = (response) =>
 const getInterviewDate = (value) => {
   if (!value) return null;
 
-  // Treat timestamps without timezone information as UTC.
   const dateString = String(value);
   const hasTimezone = /Z$|[+-]\d{2}:\d{2}$/.test(dateString);
 
@@ -123,6 +122,32 @@ export default function ApplicantDetails() {
   const [rejecting, setRejecting] = useState(false);
   const [cancellingInterview, setCancellingInterview] = useState(false);
 
+  // Job offer modal and submission state.
+  const [showOfferModal, setShowOfferModal] = useState(false);
+  const [sendingOffer, setSendingOffer] = useState(false);
+
+  // Job offer form data.
+  const [offerForm, setOfferForm] = useState({
+    salary_min: "",
+    salary_max: "",
+    currency: "MMK",
+    salary_period_id: "",
+    location: "",
+    response_deadline: "",
+    expected_start_date: "",
+    employer_message: "",
+  });
+
+  // Update the offer form fields.
+  const handleOfferChange = (e) => {
+    const { name, value } = e.target;
+
+    setOfferForm((previous) => ({
+      ...previous,
+      [name]: value,
+    }));
+  };
+
   // Load applicant details and interview records.
   const refreshData = async (showLoading = true) => {
     if (showLoading) setLoading(true);
@@ -141,7 +166,6 @@ export default function ApplicantDetails() {
       const user = application?.user || {};
       const profile = user.profile || {};
 
-      // Map backend application status to readable labels.
       const statusValue =
         application?.status?.value ||
         application?.status?.label ||
@@ -161,7 +185,7 @@ export default function ApplicantDetails() {
 
       const statusKey = normalizeStatus(statusValue);
 
-      // Load profile photo separately because it is a blob response.
+      // Load the applicant's profile photo.
       const photoResponse = await api
         .get(`/v1/company/applicants/${id}/photo`, {
           responseType: "blob",
@@ -200,14 +224,13 @@ export default function ApplicantDetails() {
         profilePhoto,
       });
 
-      // Support both a direct array and a nested data array.
+      // Support both direct and nested interview arrays.
       const interviews = Array.isArray(interviewData)
         ? interviewData
         : Array.isArray(interviewData?.data)
           ? interviewData.data
           : [];
 
-      // Backend returns interviews ordered by scheduled date, newest first.
       const latestInterview = interviews[0] || null;
 
       if (!latestInterview) {
@@ -268,28 +291,21 @@ export default function ApplicantDetails() {
   };
 
   useEffect(() => {
-    let active = true;
+    refreshData();
 
-    const load = async () => {
-      await refreshData();
-    };
-
-    load();
-
+    // Clean up the previous profile photo when the component unmounts.
     return () => {
-      active = false;
+      setApplicant((previous) => {
+        if (previous?.profilePhoto) {
+          URL.revokeObjectURL(previous.profilePhoto);
+        }
+
+        return previous;
+      });
     };
   }, [id]);
 
-  // Release the previous profile image URL when it is replaced or unmounted.
-  useEffect(() => {
-    return () => {
-      if (applicant?.profilePhoto) {
-        URL.revokeObjectURL(applicant.profilePhoto);
-      }
-    };
-  }, [applicant?.profilePhoto]);
-
+  // Download the submitted resume.
   const downloadResume = async () => {
     if (!applicant?.resume) return;
 
@@ -318,32 +334,11 @@ export default function ApplicantDetails() {
     }
   };
 
-  // Update application status through Laravel.
-  const changeStatus = async (status) => {
-    setError("");
-
-    try {
-      await api.patch(`/v1/company/applicants/${id}/status`, {
-        status,
-      });
-
-      await refreshData(false);
-      return true;
-    } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          err.message ||
-          "Unable to update application status.",
-      );
-
-      return false;
-    }
-  };
-
   const scheduleInterview = () => {
     navigate(`/company/applicants/${applicant.id}/schedule-interview`);
   };
 
+  // Shortlist applicant.
   const shortlistApplicant = async () => {
     if (shortlisting) return;
 
@@ -363,6 +358,7 @@ export default function ApplicantDetails() {
     }
   };
 
+  // Reject applicant.
   const rejectApplicant = async () => {
     if (rejecting) return;
 
@@ -388,7 +384,7 @@ export default function ApplicantDetails() {
     }
   };
 
-  // Cancel a scheduled interview through the backend.
+  // Cancel a scheduled interview.
   const cancelInterview = async () => {
     if (!interview || interview.status !== "Scheduled") return;
     if (cancellingInterview) return;
@@ -405,7 +401,6 @@ export default function ApplicantDetails() {
         `/v1/company/applicants/${id}/interviews/${interview.id}/cancel`,
       );
 
-      // Reload the latest interview so its status changes to Cancelled.
       await refreshData(false);
     } catch (err) {
       setError(
@@ -417,14 +412,60 @@ export default function ApplicantDetails() {
     }
   };
 
-  const markAsHired = async () => {
-    const confirmed = window.confirm(
-      "Send this candidate an offer and wait for their response?",
-    );
+  // Open the formal job offer modal.
+  const openOfferModal = () => {
+    setError("");
+    setShowOfferModal(true);
+  };
 
-    if (!confirmed) return;
+  // Submit the formal job offer.
+  const submitOffer = async (e) => {
+    e.preventDefault();
 
-    await changeStatus("offered");
+    if (sendingOffer) return;
+
+    setSendingOffer(true);
+    setError("");
+
+    try {
+      const payload = {
+        ...offerForm,
+        salary_min: offerForm.salary_min || null,
+        salary_max: offerForm.salary_max || null,
+        salary_period_id: offerForm.salary_period_id || null,
+        location: offerForm.location || null,
+        expected_start_date: offerForm.expected_start_date || null,
+        employer_message: offerForm.employer_message || null,
+      };
+
+      await api.post(`/v1/company/applicants/${id}/offer`, payload);
+
+      setShowOfferModal(false);
+
+      setOfferForm({
+        salary_min: "",
+        salary_max: "",
+        currency: "MMK",
+        salary_period_id: "",
+        location: "",
+        response_deadline: "",
+        expected_start_date: "",
+        employer_message: "",
+      });
+
+      await refreshData(false);
+    } catch (err) {
+      const validationErrors = err.response?.data?.errors;
+
+      setError(
+        validationErrors
+          ? Object.values(validationErrors).flat().join(" ")
+          : err.response?.data?.message ||
+              "Unable to send the job offer. Please try again.",
+      );
+    } finally {
+      setSendingOffer(false);
+    }
   };
 
   if (loading) {
@@ -520,12 +561,212 @@ export default function ApplicantDetails() {
 
   const currentStage = stages.indexOf(applicant.status);
 
-  const isFinal = ["Awaiting Candidate Acceptance", "Hired", "Rejected", "Withdrawn"].includes(applicant.status);
+  const isFinal = [
+    "Awaiting Candidate Acceptance",
+    "Hired",
+    "Rejected",
+    "Withdrawn",
+  ].includes(applicant.status);
 
   const isScheduled = interview?.status === "Scheduled";
 
+  const today = new Date();
+  const minimumDate = [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, "0"),
+    String(today.getDate()).padStart(2, "0"),
+  ].join("-");
+
   return (
     <div className="mx-auto w-full max-w-[1400px] space-y-6">
+      {/* Job Offer Modal */}
+      {showOfferModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
+            <div className="mb-6 flex items-center justify-between">
+              <div>
+                <h2 className="text-lg font-bold text-[#202033]">
+                  Send Job Offer
+                </h2>
+
+                <p className="mt-1 text-xs text-[#71717A]">
+                  Prepare a formal offer for {applicant.name}.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowOfferModal(false)}
+                disabled={sendingOffer}
+                className="rounded-lg px-3 py-2 text-sm text-[#71717A] hover:bg-gray-100 disabled:opacity-50"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={submitOffer} className="space-y-5">
+              {/* Salary Information */}
+              <div>
+                <h3 className="mb-3 text-sm font-semibold text-[#27272A]">
+                  Salary Information
+                </h3>
+
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <div>
+                    <label className="mb-1.5 block text-xs font-medium text-gray-600">
+                      Minimum Salary
+                    </label>
+
+                    <input
+                      type="number"
+                      name="salary_min"
+                      min="0"
+                      step="0.01"
+                      value={offerForm.salary_min}
+                      onChange={handleOfferChange}
+                      placeholder="e.g. 500000"
+                      className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block text-xs font-medium text-gray-600">
+                      Maximum Salary
+                    </label>
+
+                    <input
+                      type="number"
+                      name="salary_max"
+                      min="0"
+                      step="0.01"
+                      value={offerForm.salary_max}
+                      onChange={handleOfferChange}
+                      placeholder="e.g. 800000"
+                      className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block text-xs font-medium text-gray-600">
+                      Currency
+                    </label>
+
+                    <select
+                      name="currency"
+                      value={offerForm.currency}
+                      onChange={handleOfferChange}
+                      required
+                      className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-500"
+                    >
+                      <option value="MMK">MMK</option>
+                      <option value="USD">USD</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              {/* Offer Details */}
+              <div className="grid gap-4 sm:grid-cols-2">
+
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium text-gray-600">
+                    Work Location
+                  </label>
+
+                  <input
+                    type="text"
+                    name="location"
+                    value={offerForm.location}
+                    onChange={handleOfferChange}
+                    placeholder="e.g. Yangon / Remote"
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium text-gray-600">
+                    Response Deadline
+                  </label>
+
+                  <input
+                    type="date"
+                    name="response_deadline"
+                    value={offerForm.response_deadline}
+                    onChange={handleOfferChange}
+                    min={minimumDate}
+                    required
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium text-gray-600">
+                    Expected Start Date
+                  </label>
+
+                  <input
+                    type="date"
+                    name="expected_start_date"
+                    value={offerForm.expected_start_date}
+                    onChange={handleOfferChange}
+                    min={minimumDate}
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-500"
+                  />
+                </div>
+              </div>
+
+              {/* Employer Message */}
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-gray-600">
+                  Message to Candidate
+                </label>
+
+                <textarea
+                  name="employer_message"
+                  value={offerForm.employer_message}
+                  onChange={handleOfferChange}
+                  rows={4}
+                  maxLength={5000}
+                  placeholder="Write a message about this job offer..."
+                  className="w-full resize-y rounded-xl border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-500"
+                />
+              </div>
+
+              {/* Modal Actions */}
+              <div className="flex justify-end gap-3 border-t border-gray-100 pt-4">
+                <button
+                  type="button"
+                  onClick={() => setShowOfferModal(false)}
+                  disabled={sendingOffer}
+                  className="rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-50 disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="submit"
+                  disabled={sendingOffer}
+                  className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {sendingOffer ? (
+                    <>
+                      <LoaderCircle size={16} className="animate-spin" />
+                      Sending...
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle2 size={16} />
+                      Send Offer
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Back Button */}
       <button
         type="button"
         onClick={() => navigate("/company/applicants")}
@@ -535,6 +776,7 @@ export default function ApplicantDetails() {
         Back to Applicants
       </button>
 
+      {/* Error Message */}
       {error && (
         <div
           role="alert"
@@ -544,6 +786,7 @@ export default function ApplicantDetails() {
         </div>
       )}
 
+      {/* Applicant Header */}
       <section className="rounded-2xl border border-[#EAEAF2] bg-white p-5 sm:p-7">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-start gap-4">
@@ -585,6 +828,7 @@ export default function ApplicantDetails() {
         </div>
       </section>
 
+      {/* Application Progress */}
       <Section title="Application Progress">
         {["Rejected", "Withdrawn"].includes(applicant.status) ? (
           <div className="flex items-center gap-3 rounded-xl bg-red-50 p-4 text-red-700">
@@ -646,6 +890,7 @@ export default function ApplicantDetails() {
 
       <div className="grid gap-6 xl:grid-cols-[1fr_350px]">
         <div className="space-y-6">
+          {/* Candidate Information */}
           <Section title="Candidate Information">
             <div className="grid gap-6 sm:grid-cols-2">
               <InfoItem
@@ -682,12 +927,14 @@ export default function ApplicantDetails() {
             </div>
           </Section>
 
+          {/* Professional Summary */}
           <Section title="Professional Summary">
             <p className="text-sm leading-7 text-[#52525B]">
               {applicant.about || "No professional summary provided."}
             </p>
           </Section>
 
+          {/* Skills */}
           <Section title="Skills & Expertise">
             <div className="flex flex-wrap gap-2">
               {applicant.skills.length ? (
@@ -705,6 +952,7 @@ export default function ApplicantDetails() {
             </div>
           </Section>
 
+          {/* Education */}
           <Section title="Education">
             {applicant.education.length ? (
               <div className="space-y-4">
@@ -736,6 +984,7 @@ export default function ApplicantDetails() {
             )}
           </Section>
 
+          {/* Work Experience */}
           <Section title="Work Experience">
             {applicant.experiences.length ? (
               <div className="space-y-5">
@@ -777,6 +1026,7 @@ export default function ApplicantDetails() {
             )}
           </Section>
 
+          {/* Certifications */}
           <Section title="Certifications">
             {applicant.certifications.length ? (
               <ul className="space-y-2">
@@ -797,6 +1047,7 @@ export default function ApplicantDetails() {
             )}
           </Section>
 
+          {/* Application Documents */}
           <Section
             title="Application Documents"
             action={
@@ -836,6 +1087,7 @@ export default function ApplicantDetails() {
             )}
           </Section>
 
+          {/* Interview Information */}
           {interview && (
             <Section
               title="Interview Information"
@@ -888,6 +1140,7 @@ export default function ApplicantDetails() {
           )}
         </div>
 
+        {/* Recruitment Actions */}
         <aside className="h-fit rounded-2xl border border-[#EAEAF2] bg-white p-5 sm:p-6 xl:sticky xl:top-24">
           <h2 className="text-sm font-bold text-[#202033]">
             Recruitment Actions
@@ -1008,11 +1261,11 @@ export default function ApplicantDetails() {
 
                 <button
                   type="button"
-                  onClick={markAsHired}
+                  onClick={openOfferModal}
                   className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-emerald-200 text-sm font-semibold text-emerald-700 hover:bg-emerald-50"
                 >
                   <CheckCircle2 size={16} />
-                  Mark as Hired
+                  Send Job Offer
                 </button>
 
                 <button
@@ -1050,10 +1303,10 @@ export default function ApplicantDetails() {
                   {applicant.status === "Awaiting Candidate Acceptance"
                     ? "Offer awaiting candidate acceptance"
                     : applicant.status === "Hired"
-                    ? "Candidate hired"
-                    : applicant.status === "Withdrawn"
-                      ? "Application withdrawn"
-                      : "Application rejected"}
+                      ? "Candidate hired"
+                      : applicant.status === "Withdrawn"
+                        ? "Application withdrawn"
+                        : "Application rejected"}
                 </div>
 
                 <p className="mt-1 text-xs leading-5 text-[#A1A1AA]">
