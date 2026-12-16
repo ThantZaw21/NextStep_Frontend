@@ -11,10 +11,12 @@ import {
   XCircle,
   Users,
   ChevronDown,
+  BriefcaseBusiness,
   X,
   ExternalLink,
   LoaderCircle,
   RefreshCw,
+  ChevronRight,
   FileText,
   Mail,
   UserRound,
@@ -25,9 +27,9 @@ import api from "../../../../services/axios";
 import applicationService from "../../../../services/api/applicationService";
 
 const statusStyles = {
-  Scheduled: "bg-blue-50 text-blue-700 ring-blue-100",
-  Hired: "bg-emerald-50 text-emerald-700 ring-emerald-100",
-  Cancelled: "bg-red-50 text-red-600 ring-red-100",
+  Scheduled: "bg-blue-50 text-blue-700 ring-blue-200",
+  Hired: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+  Cancelled: "bg-red-50 text-red-600 ring-red-200",
 };
 
 function StatusBadge({ status }) {
@@ -45,15 +47,14 @@ function StatusBadge({ status }) {
 
 function DetailRow({ icon: Icon, label, children }) {
   return (
-    <div className="flex items-start gap-3">
-      <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F4F4F5] text-[#71717A]">
-        <Icon size={15} />
+    <div className="flex min-w-0 items-start gap-3">
+      <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F4F4F5] text-[#52525B]">
+        <Icon size={16} strokeWidth={1.8} />
       </div>
 
       <div className="min-w-0">
         <p className="text-[11px] font-medium text-[#A1A1AA]">{label}</p>
-
-        <div className="mt-1 break-words text-sm font-medium text-[#27272A]">
+        <div className="mt-1 break-words text-[13px] font-semibold leading-5 text-[#27272A]">
           {children || "Not specified"}
         </div>
       </div>
@@ -264,25 +265,25 @@ export default function Interviews() {
         label: "Total Interviews",
         value: interviews.length,
         icon: Users,
-        color: "bg-indigo-50 text-indigo-600",
+        color: "text-[#27272A]",
       },
       {
         label: "Scheduled",
         value: interviews.filter((item) => item.status === "Scheduled").length,
         icon: CalendarDays,
-        color: "bg-blue-50 text-blue-600",
+        color: "text-blue-600",
       },
       {
         label: "Hired",
         value: interviews.filter((item) => item.status === "Hired").length,
         icon: CheckCircle2,
-        color: "bg-emerald-50 text-emerald-600",
+        color: "text-emerald-600",
       },
       {
         label: "Cancelled",
         value: interviews.filter((item) => item.status === "Cancelled").length,
         icon: XCircle,
-        color: "bg-red-50 text-red-600",
+        color: "text-red-600",
       },
     ],
     [interviews],
@@ -357,36 +358,25 @@ export default function Interviews() {
   return (
     <div className="mx-auto w-full max-w-[1600px] space-y-7">
       {/* Page heading */}
-      <section>
-        <div className="mb-2 flex items-center gap-2 text-xs font-medium text-[#A1A1AA]">
-          <span>Company</span>
-          <span>/</span>
-          <span className="text-indigo-600">Interviews</span>
-        </div>
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div className="min-w-0">
+          <div className="mb-1.5 flex items-center gap-2 text-xs font-medium text-zinc-400">
+            <span>Workspace</span>
+            <ChevronRight size={13} className="text-zinc-300" />
+            <span className="text-zinc-600">Interviews</span>
+          </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-[#202033] sm:text-[28px]">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h1 className="text-2xl font-bold tracking-tight text-[#18181B] sm:text-[27px]">
               Interviews
             </h1>
 
-            <p className="mt-1.5 text-sm text-[#71717A]">
-              Manage candidate interviews and track their progress.
+            <p className="text-sm text-zinc-500">
+              Schedule and manage candidate interviews{" "}
             </p>
           </div>
-
-          <button
-            type="button"
-            onClick={() => refreshInterviews(true)}
-            disabled={loading}
-            className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#EAEAF2] bg-white px-3.5 text-xs font-semibold text-[#52525B] hover:bg-[#FAFAFC] disabled:opacity-50"
-          >
-            <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
-            Refresh
-          </button>
         </div>
-      </section>
-
+      </div>
       {/* Error message */}
       {error && (
         <div className="flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -402,117 +392,164 @@ export default function Interviews() {
         </div>
       )}
 
-      {/* Statistics */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {stats.map((stat) => {
-          const Icon = stat.icon;
-
-          return (
-            <div
-              key={stat.label}
-              className="rounded-2xl border border-[#EAEAF2] bg-white p-5"
-            >
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-[13px] font-medium text-[#71717A]">
-                    {stat.label}
-                  </p>
-
-                  <p className="mt-2 text-[28px] font-bold text-[#202033]">
-                    {stat.value}
-                  </p>
-                </div>
-
-                <div
-                  className={`flex h-11 w-11 items-center justify-center rounded-xl ${stat.color}`}
-                >
-                  <Icon size={21} />
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </section>
-
-      {/* Interview schedule */}
-      <section className="overflow-hidden rounded-2xl border border-[#EAEAF2] bg-white">
-        <div className="flex flex-col gap-4 border-b border-[#F0F0F5] px-5 py-5 sm:px-6">
+      {/* Interview overview */}
+      <section className="rounded-2xl border border-[#E4E4E7] bg-white px-5 py-5 sm:px-6">
+        <div className="mb-4 flex items-center justify-between">
           <div>
-            <h2 className="text-[15px] font-bold text-[#202033]">
-              Interview Schedule
+            <h2 className="text-sm font-bold text-[#18181B]">
+              Interview overview
             </h2>
-
             <p className="mt-1 text-xs text-[#A1A1AA]">
-              Review and manage all candidate interviews.
+              Current interview activity
             </p>
           </div>
 
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="relative sm:w-[300px]">
-              <Search
-                size={16}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-[#A1A1AA]"
-              />
+          <CalendarDays size={19} className="text-[#A1A1AA]" />
+        </div>
 
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search candidate or position..."
-                className="h-10 w-full rounded-xl border border-[#EAEAF2] bg-[#FAFAFC] pl-9 pr-3 text-[13px] outline-none focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-50"
-              />
+        <div className="grid grid-cols-2 gap-y-5 sm:grid-cols-4 sm:gap-y-0">
+          {stats.map((stat, index) => {
+            const Icon = stat.icon;
+
+            return (
+              <div
+                key={stat.label}
+                className={`flex items-center gap-3 ${
+                  index > 0 ? "sm:border-l sm:border-[#E4E4E7] sm:pl-6" : ""
+                }`}
+              >
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F4F4F5]">
+                  <Icon size={18} className={stat.color} strokeWidth={1.8} />
+                </div>
+
+                <div>
+                  <p className="text-[11px] font-medium text-[#71717A]">
+                    {stat.label}
+                  </p>
+                  <p className="mt-0.5 text-xl font-bold tracking-tight text-[#18181B]">
+                    {stat.value}
+                  </p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Interview schedule */}
+      <section className="overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white">
+        <div className="border-b border-[#E4E4E7] px-5 py-5 sm:px-6">
+          <div className="flex flex-col gap-4">
+            <div>
+              <h2 className="text-[15px] font-bold text-[#18181B]">
+                Interview schedule
+              </h2>
+
+              <p className="mt-1 text-xs text-[#A1A1AA]">
+                Review and manage all candidate interviews.
+              </p>
             </div>
 
-            <div className="relative">
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="h-10 w-full appearance-none rounded-xl border border-[#EAEAF2] bg-white pl-3 pr-9 text-[13px] outline-none focus:border-indigo-400 sm:w-auto"
-              >
-                <option value="All">All Status</option>
-                <option value="Scheduled">Scheduled</option>
-                <option value="Hired">Hired</option>
-                <option value="Cancelled">Cancelled</option>
-              </select>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="relative sm:w-[340px]">
+                <Search
+                  size={16}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-[#A1A1AA]"
+                />
 
-              <ChevronDown
-                size={14}
-                className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#A1A1AA]"
-              />
+                <input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search candidate or position..."
+                  className="h-10 w-full rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] pl-9 pr-3 text-[13px] text-[#27272A] outline-none transition placeholder:text-[#A1A1AA] focus:border-[#A1A1AA] focus:bg-white focus:ring-2 focus:ring-[#18181B]/5"
+                />
+              </div>
+
+              {/* <div className="relative sm:w-[170px]">
+                <select
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  className="h-10 w-full appearance-none rounded-xl border border-[#E4E4E7] bg-white pl-3 pr-9 text-[13px] font-medium text-[#3F3F46] outline-none transition focus:border-[#A1A1AA]"
+                >
+                  <option value="All">All Status</option>
+                  <option value="Scheduled">Scheduled</option>
+                  <option value="Hired">Hired</option>
+                  <option value="Cancelled">Cancelled</option>
+                </select>
+
+                <ChevronDown
+                  size={14}
+                  className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#71717A]"
+                />
+              </div> */}
             </div>
           </div>
         </div>
 
-        <div className="flex items-center justify-between border-b border-[#F3F3F7] bg-[#FCFCFE] px-5 py-3 sm:px-6">
+        <div className="flex items-center justify-between border-b border-[#F0F0F1] px-5 py-3 sm:px-6">
           <p className="text-xs text-[#71717A]">
             Showing{" "}
-            <strong className="text-[#27272A]">
+            <strong className="font-semibold text-[#27272A]">
               {filteredInterviews.length}
             </strong>{" "}
             interviews
           </p>
         </div>
 
-        <div className="divide-y divide-[#F1F1F5]">
+        <div className="divide-y divide-[#F0F0F1]">
           {loading ? (
-            <div className="flex flex-col items-center justify-center px-5 py-16 text-center">
-              <LoaderCircle
-                size={25}
-                className="animate-spin text-indigo-600"
-              />
+            <div className="space-y-3">
+              {[1, 2, 3, 4].map((item) => (
+                <div
+                  key={item}
+                  className="animate-pulse rounded-xl border border-zinc-200 bg-white p-5"
+                >
+                  {/* Header */}
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <div className="h-4 w-40 max-w-full rounded bg-zinc-200" />
+                      <div className="h-3 w-28 rounded bg-zinc-100" />
+                    </div>
+                    <div className="h-6 w-20 shrink-0 rounded-full bg-zinc-100" />
+                  </div>
 
-              <p className="mt-3 text-sm text-[#71717A]">
-                Loading interviews...
-              </p>
+                  {/* Interview Details */}
+                  <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
+                    <div className="space-y-2">
+                      <div className="h-3 w-14 rounded bg-zinc-100" />
+                      <div className="h-4 w-24 rounded bg-zinc-200" />
+                    </div>
+                    <div className="space-y-2">
+                      <div className="h-3 w-14 rounded bg-zinc-100" />
+                      <div className="h-4 w-28 rounded bg-zinc-200" />
+                    </div>
+                    <div className="space-y-2">
+                      <div className="h-3 w-16 rounded bg-zinc-100" />
+                      <div className="h-4 w-20 rounded bg-zinc-200" />
+                    </div>
+                    <div className="space-y-2">
+                      <div className="h-3 w-14 rounded bg-zinc-100" />
+                      <div className="h-4 w-24 rounded bg-zinc-200" />
+                    </div>
+                  </div>
+
+                  {/* Footer */}
+                  <div className="mt-5 flex justify-end gap-2 border-t border-zinc-100 pt-4">
+                    <div className="h-9 w-24 rounded-lg bg-zinc-100" />
+                    <div className="h-9 w-24 rounded-lg bg-zinc-100" />
+                  </div>
+                </div>
+              ))}
             </div>
           ) : filteredInterviews.length > 0 ? (
             filteredInterviews.map((interview) => (
               <article
                 key={interview.id}
-                className="px-5 py-5 transition-colors hover:bg-[#FCFCFE] sm:px-6"
+                className="px-5 py-5 transition-colors hover:bg-[#FAFAFA] sm:px-6"
               >
                 <div className="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
                   <div className="flex min-w-0 items-start gap-3.5">
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-indigo-50 text-sm font-bold text-indigo-700">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#F0F0F1] text-sm font-bold text-[#52525B]">
                       {interview.profilePhoto ? (
                         <img
                           src={interview.profilePhoto}
@@ -530,7 +567,7 @@ export default function Interviews() {
 
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2.5">
-                        <h3 className="text-sm font-bold text-[#27272A]">
+                        <h3 className="text-sm font-bold text-[#18181B]">
                           {interview.candidateName}
                         </h3>
 
@@ -541,7 +578,7 @@ export default function Interviews() {
                         {interview.candidateEmail}
                       </p>
 
-                      <p className="mt-2 text-xs font-medium text-[#52525B]">
+                      <p className="mt-2 text-xs font-semibold text-[#3F3F46]">
                         {interview.position}
                       </p>
 
@@ -576,11 +613,11 @@ export default function Interviews() {
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2 border-t border-[#F1F1F5] pt-4 xl:justify-end xl:border-0 xl:pt-0">
+                  <div className="flex flex-wrap items-center gap-2 border-t border-[#F0F0F1] pt-4 xl:justify-end xl:border-0 xl:pt-0">
                     <button
                       type="button"
                       onClick={() => openInterviewDetails(interview)}
-                      className="inline-flex h-9 items-center gap-2 rounded-xl border border-[#EAEAF2] px-3.5 text-xs font-semibold text-[#52525B] hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600"
+                      className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#E4E4E7] px-3.5 text-xs font-semibold text-[#3F3F46] transition hover:border-[#A1A1AA] hover:bg-[#F4F4F5]"
                     >
                       <Eye size={14} />
                       Details
@@ -590,7 +627,7 @@ export default function Interviews() {
                       type="button"
                       onClick={() => goToApplicant(interview)}
                       disabled={!interview.applicantId}
-                      className="inline-flex h-9 items-center gap-2 rounded-xl border border-[#EAEAF2] px-3.5 text-xs font-semibold text-[#52525B] hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#18181B] px-3.5 text-xs font-semibold text-white transition hover:bg-[#3F3F46] disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <UserRound size={14} />
                       Applicant
@@ -601,8 +638,8 @@ export default function Interviews() {
             ))
           ) : (
             <div className="px-5 py-16 text-center">
-              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-500">
-                <CalendarDays size={23} />
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F4F4F5] text-[#71717A]">
+                <CalendarDays size={23} strokeWidth={1.7} />
               </div>
 
               <h3 className="text-sm font-bold text-[#27272A]">
@@ -620,17 +657,18 @@ export default function Interviews() {
       {/* Interview details modal */}
       {selectedInterview && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[3px]"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) {
               setSelectedInterview(null);
             }
           }}
         >
-          <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
-            <div className="flex items-start justify-between border-b border-[#F0F0F5] px-6 py-5">
-              <div className="flex items-center gap-3">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-indigo-50 text-sm font-bold text-indigo-700">
+          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#E4E4E7] bg-white shadow-2xl">
+            {/* Modal header */}
+            <div className="sticky top-0 z-10 flex items-start justify-between border-b border-[#E4E4E7] bg-white px-5 py-5 sm:px-7">
+              <div className="flex min-w-0 items-center gap-3.5">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#F0F0F1] text-sm font-bold text-[#52525B]">
                   {selectedInterview.profilePhoto ? (
                     <img
                       src={selectedInterview.profilePhoto}
@@ -646,16 +684,16 @@ export default function Interviews() {
                   )}
                 </div>
 
-                <div>
-                  <p className="text-xs font-medium text-indigo-600">
+                <div className="min-w-0">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#A1A1AA]">
                     Interview details
                   </p>
 
-                  <h2 className="mt-1 text-lg font-bold text-[#202033]">
+                  <h2 className="mt-1 truncate text-lg font-bold text-[#18181B]">
                     {selectedInterview.candidateName}
                   </h2>
 
-                  <p className="mt-1 text-xs text-[#A1A1AA]">
+                  <p className="mt-0.5 truncate text-xs text-[#71717A]">
                     {selectedInterview.position}
                   </p>
                 </div>
@@ -664,92 +702,141 @@ export default function Interviews() {
               <button
                 type="button"
                 onClick={() => setSelectedInterview(null)}
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-[#71717A] hover:bg-[#F4F4F5]"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#71717A] transition hover:bg-[#F4F4F5] hover:text-[#18181B]"
                 aria-label="Close details"
               >
                 <X size={18} />
               </button>
             </div>
 
-            <div className="space-y-5 px-6 py-6">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#71717A]">
-                  Interview status
-                </span>
+            {/* Modal content */}
+            <div className="space-y-7 px-5 py-6 sm:px-7">
+              {/* Status */}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs font-semibold text-[#27272A]">
+                    Interview status
+                  </p>
+                  <p className="mt-1 text-[11px] text-[#A1A1AA]">
+                    Current application interview outcome
+                  </p>
+                </div>
 
                 <StatusBadge status={selectedInterview.status} />
               </div>
 
-              <div className="grid gap-5 sm:grid-cols-2">
-                <DetailRow icon={UserRound} label="Candidate">
-                  {selectedInterview.candidateName}
-                </DetailRow>
-
-                <DetailRow icon={Mail} label="Email">
-                  {selectedInterview.candidateEmail}
-                </DetailRow>
-
-                <DetailRow icon={CalendarDays} label="Date">
-                  {selectedInterview.date}
-                </DetailRow>
-
-                <DetailRow icon={Clock3} label="Time and duration">
-                  {selectedInterview.time} · {selectedInterview.duration}
-                </DetailRow>
-
-                <DetailRow icon={Building2} label="Interview type">
-                  {selectedInterview.interviewType}
-                </DetailRow>
-
-                <DetailRow icon={MapPin} label="Location">
-                  {selectedInterview.location}
-                </DetailRow>
-
-                <DetailRow icon={UserRound} label="Scheduled by">
-                  {selectedInterview.scheduler}
-                </DetailRow>
-              </div>
-
-              {selectedInterview.meetingLink && (
-                <div className="rounded-xl border border-blue-100 bg-blue-50 p-4">
-                  <p className="text-xs font-semibold text-blue-800">
-                    Online meeting link
-                  </p>
-
-                  <a
-                    href={selectedInterview.meetingLink}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="mt-2 inline-flex items-center gap-2 break-all text-sm font-medium text-blue-700 hover:underline"
-                  >
-                    Join meeting
-                    <ExternalLink size={14} />
-                  </a>
+              {/* Interview information */}
+              <section>
+                <div className="mb-5 flex items-center gap-2">
+                  <CalendarDays size={16} className="text-[#52525B]" />
+                  <h3 className="text-sm font-bold text-[#18181B]">
+                    Interview information
+                  </h3>
                 </div>
+
+                <div className="grid gap-x-6 gap-y-6 border-t border-[#F0F0F1] pt-5 sm:grid-cols-2">
+                  <DetailRow icon={CalendarDays} label="Interview date">
+                    {selectedInterview.date}
+                  </DetailRow>
+
+                  <DetailRow icon={Clock3} label="Time and duration">
+                    {selectedInterview.time} · {selectedInterview.duration}
+                  </DetailRow>
+
+                  <DetailRow icon={Building2} label="Interview type">
+                    {selectedInterview.interviewType}
+                  </DetailRow>
+
+                  <DetailRow icon={MapPin} label="Location">
+                    {selectedInterview.location}
+                  </DetailRow>
+
+                  <DetailRow icon={UserRound} label="Interviewer">
+                    {selectedInterview.interviewer}
+                  </DetailRow>
+
+                  <DetailRow icon={UserRound} label="Scheduled by">
+                    {selectedInterview.scheduler}
+                  </DetailRow>
+                </div>
+              </section>
+
+              {/* Candidate information */}
+              <section>
+                <div className="mb-5 flex items-center gap-2">
+                  <Users size={16} className="text-[#52525B]" />
+                  <h3 className="text-sm font-bold text-[#18181B]">
+                    Candidate information
+                  </h3>
+                </div>
+
+                <div className="grid gap-x-6 gap-y-6 border-t border-[#F0F0F1] pt-5 sm:grid-cols-2">
+                  <DetailRow icon={UserRound} label="Full name">
+                    {selectedInterview.candidateName}
+                  </DetailRow>
+
+                  <DetailRow icon={Mail} label="Email address">
+                    {selectedInterview.candidateEmail}
+                  </DetailRow>
+                </div>
+              </section>
+
+              {/* Online meeting */}
+              {selectedInterview.meetingLink && (
+                <section className="rounded-xl border border-blue-200 bg-blue-50/70 p-4">
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-blue-700">
+                      <Video size={17} />
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-bold text-blue-900">
+                        Online meeting
+                      </p>
+
+                      <p className="mt-1 text-[11px] text-blue-700/80">
+                        Use the link below to join the scheduled interview.
+                      </p>
+
+                      <a
+                        href={selectedInterview.meetingLink}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mt-3 inline-flex items-center gap-2 text-xs font-semibold text-blue-700 hover:underline"
+                      >
+                        Join meeting
+                        <ExternalLink size={13} />
+                      </a>
+                    </div>
+                  </div>
+                </section>
               )}
 
-              <div className="rounded-xl border border-[#EAEAF2] p-4">
-                <div className="flex items-center gap-2">
-                  <FileText size={15} className="text-[#71717A]" />
-
-                  <p className="text-xs font-semibold text-[#52525B]">
+              {/* Interview notes */}
+              <section>
+                <div className="mb-3 flex items-center gap-2">
+                  <FileText size={16} className="text-[#52525B]" />
+                  <h3 className="text-sm font-bold text-[#18181B]">
                     Interview notes
-                  </p>
+                  </h3>
                 </div>
 
-                <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[#71717A]">
-                  {selectedInterview.notes || "No interview notes provided."}
-                </p>
-              </div>
+                <div className="rounded-xl bg-[#F8F8F8] px-4 py-4">
+                  <p className="whitespace-pre-wrap text-[13px] leading-6 text-[#52525B]">
+                    {selectedInterview.notes || "No interview notes provided."}
+                  </p>
+                </div>
+              </section>
             </div>
 
-            <div className="flex flex-wrap justify-end gap-2 border-t border-[#F0F0F5] px-6 py-4">
+            {/* Modal footer */}
+            <div className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-[#E4E4E7] bg-white px-5 py-4 sm:px-7">
               {selectedInterview.status === "Scheduled" && (
                 <button
                   type="button"
                   onClick={() => cancelInterview(selectedInterview)}
                   disabled={loadingInterviewId === selectedInterview.id}
-                  className="inline-flex h-9 items-center gap-2 rounded-xl border border-red-200 px-4 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
+                  className="inline-flex h-10 items-center gap-2 rounded-lg border border-red-200 px-4 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-50"
                 >
                   {loadingInterviewId === selectedInterview.id ? (
                     <LoaderCircle size={14} className="animate-spin" />
@@ -763,7 +850,7 @@ export default function Interviews() {
               <button
                 type="button"
                 onClick={() => goToApplicant(selectedInterview)}
-                className="inline-flex h-9 items-center gap-2 rounded-xl bg-indigo-600 px-4 text-xs font-semibold text-white hover:bg-indigo-700"
+                className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#18181B] px-5 text-xs font-semibold text-white transition hover:bg-[#3F3F46]"
               >
                 View applicant
               </button>

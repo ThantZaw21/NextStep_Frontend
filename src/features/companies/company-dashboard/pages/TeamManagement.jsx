@@ -7,6 +7,7 @@ import {
   Plus,
   Users,
   UserCheck,
+  ChevronRight,
   Clock,
   Mail,
   ShieldCheck,
@@ -95,6 +96,7 @@ export default function TeamManagement({
     try {
       profilePhotoUrls.current.forEach(URL.revokeObjectURL);
       profilePhotoUrls.current = [];
+
       setIsLoading(true);
       setLoadError("");
 
@@ -136,8 +138,11 @@ export default function TeamManagement({
               companyId,
               member.id,
             );
+
             const photoBlob =
-              photoResponse instanceof Blob ? photoResponse : photoResponse?.data;
+              photoResponse instanceof Blob
+                ? photoResponse
+                : photoResponse?.data;
 
             if (!photoBlob?.type?.startsWith("image/")) {
               return member;
@@ -318,406 +323,451 @@ export default function TeamManagement({
   };
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] p-5 md:p-8">
-      <div className="max-w-7xl mx-auto">
-        {/* Page Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-          <div>
-            <div className="flex items-center gap-2 text-xs text-zinc-400 mb-2">
-              <Building2 size={14} />
-              <span>Company Dashboard</span>
-              <span>/</span>
-              <span className="text-zinc-600">Team Management</span>
-            </div>
+    <div className="mx-auto w-full max-w-[1600px] space-y-5">
+      {/* Page Header */}
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div className="min-w-0">
+          <div className="mb-1.5 flex items-center gap-2 text-xs font-medium text-zinc-400">
+            <span>Workspace</span>
+            <ChevronRight size={13} className="text-zinc-300" />
+            <span className="text-zinc-600">Team Management</span>
+          </div>
 
-            <h1 className="text-2xl md:text-[28px] font-bold text-[#18181B] tracking-tight">
-              Team Management
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h1 className="text-2xl font-bold tracking-tight text-[#18181B] sm:text-[27px]">
+              Manage Your Team
             </h1>
 
-            <p className="text-sm text-zinc-500 mt-2">
-              Manage your company members and their workspace access.
+            <p className="text-sm text-zinc-500">
+              Manage your team and member access.{" "}
             </p>
           </div>
-
-          <button
-            onClick={openInviteModal}
-            disabled={!companyId || companyLoading}
-            className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-[#18181B] text-white rounded-xl text-sm font-semibold hover:bg-[#27272A] transition disabled:opacity-50"
-          >
-            <Plus size={17} />
-            Invite Team Member
-          </button>
         </div>
+        <button
+          type="button"
+          onClick={openInviteModal}
+          disabled={companyLoading || !!companyError || !companyId}
+          className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#18181B] px-4 text-sm font-semibold text-white transition hover:bg-[#27272A] disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <Plus size={16} />
+          Invite Team Member
+        </button>
+      </div>
 
-        {/* Statistics */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-          <StatCard
-            title="Total Members"
-            value={members.length}
-            icon={Users}
-            description="People in your workspace"
-          />
+      {/* Statistics */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <StatCard
+          title="Total Members"
+          value={members.length}
+          icon={Users}
+          description="People in your workspace"
+        />
 
-          <StatCard
-            title="Active Members"
-            value={activeCount}
-            icon={UserCheck}
-            description="Currently active recruiters"
-          />
+        <StatCard
+          title="Active Members"
+          value={activeCount}
+          icon={UserCheck}
+          description="Currently active recruiters"
+        />
 
-          <StatCard
-            title="Pending Invitations"
-            value={pendingCount}
-            icon={Clock}
-            description="Waiting to accept invitation"
-          />
-        </div>
+        <StatCard
+          title="Pending Invitations"
+          value={pendingCount}
+          icon={Clock}
+          description="Waiting to accept invitation"
+        />
+      </div>
 
-        {/* Team Table */}
-        <div className="bg-white border border-zinc-200 rounded-2xl overflow-hidden">
-          {/* Table Header */}
-          <div className="p-5 md:p-6 border-b border-zinc-100">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-              <div>
-                <h2 className="text-base font-bold text-[#18181B]">
-                  Team Members
-                </h2>
-                <p className="text-xs text-zinc-400 mt-1">
-                  View your recruiters and pending invitations.
-                </p>
+      {/* Team Table */}
+      <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white">
+        {/* Table Header */}
+        <div className="border-b border-zinc-100 px-5 py-5 sm:px-6">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <h2 className="text-sm font-bold text-[#18181B]">Team Members</h2>
+              <p className="mt-1 text-xs text-zinc-400">
+                View your recruiters and pending invitations.
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-2.5 sm:flex-row">
+              <div className="relative min-w-0 sm:w-64">
+                <Search
+                  size={15}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400"
+                />
+
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search members..."
+                  className="h-10 w-full rounded-lg border border-zinc-200 bg-white pl-9 pr-4 text-sm text-zinc-700 outline-none transition placeholder:text-zinc-400 focus:border-[#2563EB] focus:ring-2 focus:ring-blue-50"
+                />
               </div>
 
-              <div className="flex flex-col sm:flex-row gap-3">
-                <div className="relative">
-                  <Search
-                    size={16}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400"
-                  />
+              <div className="relative sm:w-40">
+                <select
+                  value={activeFilter}
+                  onChange={(e) => setActiveFilter(e.target.value)}
+                  className="h-10 w-full appearance-none rounded-lg border border-zinc-200 bg-white px-3 pr-9 text-sm text-zinc-600 outline-none transition focus:border-[#2563EB] focus:ring-2 focus:ring-blue-50"
+                >
+                  <option>All members</option>
+                  <option>Active</option>
+                  <option>Pending</option>
+                </select>
 
-                  <input
-                    type="text"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Search members..."
-                    className="w-full sm:w-64 pl-9 pr-4 py-2.5 text-sm border border-zinc-200 rounded-lg outline-none focus:border-[#2563EB] transition"
-                  />
-                </div>
-
-                <div className="relative">
-                  <select
-                    value={activeFilter}
-                    onChange={(e) => setActiveFilter(e.target.value)}
-                    className="appearance-none w-full sm:w-40 px-3 py-2.5 pr-9 text-sm border border-zinc-200 rounded-lg bg-white outline-none focus:border-[#2563EB]"
-                  >
-                    <option>All members</option>
-                    <option>Active</option>
-                    <option>Pending</option>
-                  </select>
-
-                  <ChevronDown
-                    size={15}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none"
-                  />
-                </div>
+                <ChevronDown
+                  size={15}
+                  className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400"
+                />
               </div>
             </div>
           </div>
+        </div>
 
-          {/* Loading State */}
-          {isLoading && (
-            <div className="py-16 text-center">
-              <Loader2
-                size={28}
-                className="mx-auto text-zinc-400 animate-spin mb-3"
-              />
-              <p className="text-sm text-zinc-500">Loading team members...</p>
-            </div>
-          )}
-
-          {/* Error State */}
-          {!isLoading && loadError && (
-            <div className="py-12 px-5 text-center">
-              <AlertCircle size={28} className="mx-auto text-red-500 mb-3" />
-              <p className="text-sm font-semibold text-zinc-700">
-                Unable to load team information
-              </p>
-              <p className="text-xs text-red-500 mt-2">{loadError}</p>
-              <button
-                onClick={fetchTeamData}
-                className="mt-4 px-4 py-2 bg-[#18181B] text-white rounded-lg text-xs font-semibold"
+        {/* Loading State */}
+        {isLoading && (
+          <div className="divide-y divide-zinc-100">
+            {[1, 2, 3, 4].map((item) => (
+              <div
+                key={item}
+                className="flex animate-pulse items-center gap-4 px-5 py-5 sm:px-6"
               >
-                Try Again
-              </button>
-            </div>
-          )}
+                {/* Avatar */}
+                <div className="h-11 w-11 shrink-0 rounded-full bg-zinc-200" />
 
-          {/* Team Records */}
-          {!isLoading && !loadError && (
-            <>
-              {/* Desktop Table */}
-              <div className="hidden md:block overflow-x-auto">
-                <table className="w-full text-left">
-                  <thead>
-                    <tr className="bg-zinc-50/80 border-b border-zinc-100">
-                      <th className="px-6 py-4 text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">
-                        Member
-                      </th>
-                      <th className="px-6 py-4 text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">
-                        Role
-                      </th>
-                      <th className="px-6 py-4 text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">
-                        Status
-                      </th>
-                      <th className="px-6 py-4 text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">
-                        Invited / Joined
-                      </th>
-                      <th className="px-6 py-4 text-[11px] font-semibold text-zinc-400 uppercase tracking-wider text-right">
-                        Actions
-                      </th>
-                    </tr>
-                  </thead>
+                {/* Member Information */}
+                <div className="min-w-0 flex-1 space-y-2">
+                  <div className="h-4 w-36 max-w-full rounded bg-zinc-200" />
+                  <div className="h-3 w-48 max-w-full rounded bg-zinc-100" />
+                </div>
 
-                  <tbody className="divide-y divide-zinc-100">
-                    {filteredMembers.map((member) => (
-                      <tr
-                        key={`${member.type}-${member.id}`}
-                        className="hover:bg-zinc-50/60 transition"
-                      >
-                        <td className="px-6 py-4">
-                          <div className="flex items-center gap-3">
-                            <div
-                              className={`w-10 h-10 overflow-hidden rounded-full flex items-center justify-center text-xs font-bold ${member.color}`}
-                            >
-                              {member.profilePhoto ? (
-                                <img
-                                  src={member.profilePhoto}
-                                  alt={`${member.name}'s profile`}
-                                  className="h-full w-full object-cover"
-                                />
-                              ) : (
-                                member.initials
-                              )}
-                            </div>
+                {/* Role */}
+                <div className="hidden w-24 sm:block">
+                  <div className="h-6 w-20 rounded-full bg-zinc-100" />
+                </div>
 
-                            <div>
-                              <p className="text-sm font-semibold text-[#18181B]">
-                                {member.name}
-                              </p>
-                              <p className="text-xs text-zinc-400 mt-1">
-                                {member.email}
-                              </p>
-                            </div>
-                          </div>
-                        </td>
+                {/* Joined Date */}
+                <div className="hidden w-28 space-y-2 md:block">
+                  <div className="h-3 w-16 rounded bg-zinc-100" />
+                  <div className="h-3 w-24 rounded bg-zinc-200" />
+                </div>
 
-                        <td className="px-6 py-4">
-                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-600">
-                            {member.type === "member" ? (
-                              <BriefcaseBusiness size={14} />
-                            ) : (
-                              <Mail size={14} />
-                            )}
-                            {member.role}
-                          </span>
-                        </td>
-
-                        <td className="px-6 py-4">
-                          <span
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold ${statusStyles[member.status]}`}
-                          >
-                            <span className="w-1.5 h-1.5 rounded-full bg-current" />
-                            {member.status}
-                          </span>
-                        </td>
-
-                        <td className="px-6 py-4 text-xs text-zinc-500">
-                          {member.joinedAt}
-                        </td>
-
-                        <td className="px-6 py-4 text-right">
-                          {member.type === "member" && (
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveRecruiter(member.id)}
-                              disabled={removingRecruiterId === member.id}
-                              className="inline-flex items-center gap-2 px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
-                            >
-                              {removingRecruiterId === member.id ? (
-                                <Loader2 size={15} className="animate-spin" />
-                              ) : (
-                                <Trash2 size={15} />
-                              )}
-                              {removingRecruiterId === member.id
-                                ? "Removing..."
-                                : "Remove"}
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-
-                    {filteredMembers.length === 0 && (
-                      <tr>
-                        <td colSpan="5" className="py-16 text-center">
-                          <Users
-                            size={28}
-                            className="mx-auto text-zinc-300 mb-3"
-                          />
-                          <p className="text-sm font-semibold text-zinc-600">
-                            No team members found
-                          </p>
-                          <p className="text-xs text-zinc-400 mt-1">
-                            Try another search or filter.
-                          </p>
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
+                {/* Actions */}
+                <div className="h-8 w-8 shrink-0 rounded-lg bg-zinc-100" />
               </div>
+            ))}
+          </div>
+        )}
+        {/* Error State */}
+        {!isLoading && loadError && (
+          <div className="px-5 py-12 text-center">
+            <AlertCircle size={26} className="mx-auto mb-3 text-red-500" />
 
-              {/* Mobile List */}
-              <div className="md:hidden divide-y divide-zinc-100">
-                {filteredMembers.map((member) => (
-                  <div key={`${member.type}-${member.id}`} className="p-4">
-                    <div className="flex items-start gap-3">
-                      <div
-                        className={`w-10 h-10 shrink-0 overflow-hidden rounded-full flex items-center justify-center text-xs font-bold ${member.color}`}
-                      >
-                        {member.profilePhoto ? (
-                          <img
-                            src={member.profilePhoto}
-                            alt={`${member.name}'s profile`}
-                            className="h-full w-full object-cover"
-                          />
-                        ) : (
-                          member.initials
-                        )}
-                      </div>
+            <p className="text-sm font-semibold text-zinc-700">
+              Unable to load team information
+            </p>
 
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold text-[#18181B] truncate">
-                          {member.name}
-                        </p>
+            <p className="mt-2 text-xs text-red-500">{loadError}</p>
 
-                        <p className="text-xs text-zinc-400 truncate mt-1">
-                          {member.email}
-                        </p>
+            <button
+              type="button"
+              onClick={fetchTeamData}
+              className="mt-4 rounded-lg bg-[#18181B] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#27272A]"
+            >
+              Try Again
+            </button>
+          </div>
+        )}
 
-                        <div className="flex items-center flex-wrap gap-2 mt-3">
-                          <span className="text-xs text-zinc-500">
-                            {member.role}
-                          </span>
+        {/* Team Records */}
+        {!isLoading && !loadError && (
+          <>
+            {/* Desktop Table */}
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full text-left">
+                <thead>
+                  <tr className="border-b border-zinc-100 bg-zinc-50/70">
+                    <th className="whitespace-nowrap px-5 py-3.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400 sm:px-6">
+                      Member
+                    </th>
 
-                          <span
-                            className={`px-2 py-1 rounded-full text-[10px] font-semibold ${statusStyles[member.status]}`}
+                    <th className="whitespace-nowrap px-5 py-3.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400 sm:px-6">
+                      Role
+                    </th>
+
+                    <th className="whitespace-nowrap px-5 py-3.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400 sm:px-6">
+                      Status
+                    </th>
+
+                    <th className="whitespace-nowrap px-5 py-3.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400 sm:px-6">
+                      Invited / Joined
+                    </th>
+
+                    <th className="whitespace-nowrap px-5 py-3.5 text-right text-[11px] font-semibold uppercase tracking-wider text-zinc-400 sm:px-6">
+                      Actions
+                    </th>
+                  </tr>
+                </thead>
+
+                <tbody className="divide-y divide-zinc-100">
+                  {filteredMembers.map((member) => (
+                    <tr
+                      key={`${member.type}-${member.id}`}
+                      className="transition hover:bg-zinc-50/60"
+                    >
+                      <td className="px-5 py-4 sm:px-6">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div
+                            className={`flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-bold ${member.color}`}
                           >
-                            {member.status}
-                          </span>
+                            {member.profilePhoto ? (
+                              <img
+                                src={member.profilePhoto}
+                                alt={`${member.name}'s profile`}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              member.initials
+                            )}
+                          </div>
+
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-[#18181B]">
+                              {member.name}
+                            </p>
+
+                            <p className="mt-0.5 truncate text-xs text-zinc-400">
+                              {member.email}
+                            </p>
+                          </div>
                         </div>
+                      </td>
 
-                        <p className="text-[11px] text-zinc-400 mt-2">
-                          Invited / Joined: {member.joinedAt}
-                        </p>
+                      <td className="px-5 py-4 sm:px-6">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-600">
+                          {member.type === "member" ? (
+                            <BriefcaseBusiness size={14} />
+                          ) : (
+                            <Mail size={14} />
+                          )}
+                          {member.role}
+                        </span>
+                      </td>
 
+                      <td className="px-5 py-4 sm:px-6">
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${statusStyles[member.status]}`}
+                        >
+                          <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                          {member.status}
+                        </span>
+                      </td>
+
+                      <td className="whitespace-nowrap px-5 py-4 text-xs text-zinc-500 sm:px-6">
+                        {member.joinedAt}
+                      </td>
+
+                      <td className="px-5 py-4 text-right sm:px-6">
                         {member.type === "member" && (
                           <button
                             type="button"
                             onClick={() => handleRemoveRecruiter(member.id)}
                             disabled={removingRecruiterId === member.id}
-                            className="inline-flex items-center gap-2 mt-3 px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
                           >
                             {removingRecruiterId === member.id ? (
-                              <Loader2 size={15} className="animate-spin" />
+                              <Loader2 size={14} className="animate-spin" />
                             ) : (
-                              <Trash2 size={15} />
+                              <Trash2 size={14} />
                             )}
+
                             {removingRecruiterId === member.id
                               ? "Removing..."
-                              : "Remove recruiter"}
+                              : "Remove"}
                           </button>
                         )}
+                      </td>
+                    </tr>
+                  ))}
+
+                  {filteredMembers.length === 0 && (
+                    <tr>
+                      <td colSpan="5" className="px-5 py-16 text-center">
+                        <Users
+                          size={26}
+                          className="mx-auto mb-3 text-zinc-300"
+                        />
+
+                        <p className="text-sm font-semibold text-zinc-600">
+                          No team members found
+                        </p>
+
+                        <p className="mt-1 text-xs text-zinc-400">
+                          Try another search or filter.
+                        </p>
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile List */}
+            <div className="divide-y divide-zinc-100 md:hidden">
+              {filteredMembers.map((member) => (
+                <div key={`${member.type}-${member.id}`} className="px-5 py-4">
+                  <div className="flex items-start gap-3">
+                    <div
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-bold ${member.color}`}
+                    >
+                      {member.profilePhoto ? (
+                        <img
+                          src={member.profilePhoto}
+                          alt={`${member.name}'s profile`}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        member.initials
+                      )}
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-[#18181B]">
+                        {member.name}
+                      </p>
+
+                      <p className="mt-0.5 truncate text-xs text-zinc-400">
+                        {member.email}
+                      </p>
+
+                      <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                        <span className="text-xs text-zinc-500">
+                          {member.role}
+                        </span>
+
+                        <span
+                          className={`rounded-full px-2 py-1 text-[10px] font-semibold ${statusStyles[member.status]}`}
+                        >
+                          {member.status}
+                        </span>
                       </div>
+
+                      <p className="mt-2 text-[11px] text-zinc-400">
+                        Invited / Joined: {member.joinedAt}
+                      </p>
+
+                      {member.type === "member" && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveRecruiter(member.id)}
+                          disabled={removingRecruiterId === member.id}
+                          className="mt-3 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          {removingRecruiterId === member.id ? (
+                            <Loader2 size={14} className="animate-spin" />
+                          ) : (
+                            <Trash2 size={14} />
+                          )}
+
+                          {removingRecruiterId === member.id
+                            ? "Removing..."
+                            : "Remove recruiter"}
+                        </button>
+                      )}
                     </div>
                   </div>
-                ))}
+                </div>
+              ))}
 
-                {filteredMembers.length === 0 && (
-                  <div className="py-12 text-center">
-                    <Users size={28} className="mx-auto text-zinc-300 mb-3" />
-                    <p className="text-sm font-semibold text-zinc-600">
-                      No team members found
-                    </p>
-                  </div>
-                )}
-              </div>
+              {filteredMembers.length === 0 && (
+                <div className="px-5 py-12 text-center">
+                  <Users size={26} className="mx-auto mb-3 text-zinc-300" />
 
-              {/* Footer */}
-              <div className="px-5 md:px-6 py-4 border-t border-zinc-100 flex items-center justify-between">
-                <p className="text-xs text-zinc-400">
-                  Showing {filteredMembers.length} of {allTeamRecords.length}{" "}
-                  records
-                </p>
-                <span className="text-xs text-zinc-400">Company workspace</span>
-              </div>
-            </>
-          )}
-        </div>
+                  <p className="text-sm font-semibold text-zinc-600">
+                    No team members found
+                  </p>
 
-        {/* Permissions Information */}
-        <div className="mt-6 bg-zinc-50 border border-zinc-200 rounded-xl p-5">
-          <div className="flex items-start gap-3">
-            <div className="w-9 h-9 shrink-0 rounded-lg bg-white border border-zinc-200 flex items-center justify-center">
-              <ShieldCheck size={18} className="text-[#2563EB]" />
+                  <p className="mt-1 text-xs text-zinc-400">
+                    Try another search or filter.
+                  </p>
+                </div>
+              )}
             </div>
 
-            <div>
-              <h3 className="text-sm font-semibold text-[#18181B]">
-                Team access and permissions
-              </h3>
-              <p className="text-xs text-zinc-500 mt-1 leading-5">
-                Company owners can manage workspace settings and team members.
-                Recruiters can manage recruitment activities according to their
-                assigned permissions.
+            {/* Footer */}
+            <div className="flex flex-col gap-1.5 border-t border-zinc-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+              <p className="text-xs text-zinc-400">
+                Showing {filteredMembers.length} of {allTeamRecords.length}{" "}
+                records
               </p>
+
+              <span className="text-xs text-zinc-400">Company workspace</span>
             </div>
+          </>
+        )}
+      </div>
+
+      {/* Permissions Information */}
+      <div className="rounded-xl border border-zinc-200 bg-zinc-50 px-5 py-4 sm:px-6">
+        <div className="flex items-start gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white">
+            <ShieldCheck size={17} className="text-[#2563EB]" />
+          </div>
+
+          <div className="min-w-0">
+            <h3 className="text-sm font-semibold text-[#18181B]">
+              Team access and permissions
+            </h3>
+
+            <p className="mt-1 text-xs leading-5 text-zinc-500">
+              Company owners can manage workspace settings and team members.
+              Recruiters can manage recruitment activities according to their
+              assigned permissions.
+            </p>
           </div>
         </div>
       </div>
 
       {/* Invite Modal */}
       {showInviteModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="bg-white w-full max-w-md rounded-2xl shadow-xl overflow-hidden">
-            <div className="px-6 py-5 border-b border-zinc-100 flex items-center justify-between">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]">
+          <div className="w-full max-w-md overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-2xl">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between border-b border-zinc-100 px-5 py-4 sm:px-6">
               <div>
-                <h2 className="text-lg font-bold text-[#18181B]">
+                <h2 className="text-base font-bold text-[#18181B]">
                   Invite team member
                 </h2>
-                <p className="text-xs text-zinc-400 mt-1">
+
+                <p className="mt-1 text-xs text-zinc-400">
                   Add someone to your company workspace.
                 </p>
               </div>
 
               <button
+                type="button"
                 onClick={closeInviteModal}
                 disabled={isInviting}
-                className="p-2 rounded-lg hover:bg-zinc-100 text-zinc-500 disabled:opacity-50"
+                aria-label="Close invitation modal"
+                className="rounded-lg p-2 text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-700 disabled:opacity-50"
               >
                 <X size={18} />
               </button>
             </div>
 
-            <form onSubmit={handleInvite} className="p-6">
+            {/* Modal Form */}
+            <form onSubmit={handleInvite} className="p-5 sm:p-6">
               <div className="mb-5">
-                <label className="block text-xs font-semibold text-zinc-600 mb-2">
+                <label className="mb-2 block text-xs font-semibold text-zinc-600">
                   Email Address
                 </label>
 
                 <div className="relative">
                   <Mail
-                    size={16}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400"
+                    size={15}
+                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400"
                   />
 
                   <input
@@ -727,13 +777,13 @@ export default function TeamManagement({
                     value={inviteEmail}
                     onChange={(e) => setInviteEmail(e.target.value)}
                     placeholder="name@company.com"
-                    className="w-full pl-10 pr-4 py-3 border border-zinc-200 rounded-lg text-sm outline-none focus:border-[#2563EB]"
+                    className="h-11 w-full rounded-lg border border-zinc-200 pl-10 pr-4 text-sm outline-none transition placeholder:text-zinc-400 focus:border-[#2563EB] focus:ring-2 focus:ring-blue-50 disabled:bg-zinc-50"
                   />
                 </div>
               </div>
 
-              <div className="mb-6">
-                <label className="block text-xs font-semibold text-zinc-600 mb-2">
+              <div className="mb-5">
+                <label className="mb-2 block text-xs font-semibold text-zinc-600">
                   Assign Role
                 </label>
 
@@ -741,12 +791,12 @@ export default function TeamManagement({
                   value={inviteRole}
                   onChange={(e) => setInviteRole(e.target.value)}
                   disabled={isInviting || !!inviteSuccess}
-                  className="w-full px-4 py-3 border border-zinc-200 rounded-lg text-sm bg-white outline-none focus:border-[#2563EB]"
+                  className="h-11 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-700 outline-none transition focus:border-[#2563EB] focus:ring-2 focus:ring-blue-50 disabled:bg-zinc-50"
                 >
                   <option value="Recruiter">Recruiter</option>
                 </select>
 
-                <p className="text-[11px] text-zinc-400 mt-2">
+                <p className="mt-2 text-[11px] leading-5 text-zinc-400">
                   Recruiters can manage recruitment activities within the
                   company workspace. Only the company owner can manage team
                   members.
@@ -757,10 +807,10 @@ export default function TeamManagement({
               {inviteSuccess && (
                 <div
                   role="status"
-                  className="mb-5 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3"
+                  className="mb-5 flex items-start gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-3"
                 >
                   <CheckCircle2
-                    size={18}
+                    size={17}
                     className="mt-0.5 shrink-0 text-emerald-600"
                   />
 
@@ -768,6 +818,7 @@ export default function TeamManagement({
                     <p className="text-sm font-semibold text-emerald-800">
                       Invitation sent successfully
                     </p>
+
                     <p className="mt-1 text-xs leading-5 text-emerald-700">
                       {inviteSuccess}
                     </p>
@@ -779,10 +830,10 @@ export default function TeamManagement({
               {inviteError && (
                 <div
                   role="alert"
-                  className="mb-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3"
+                  className="mb-5 flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 px-3.5 py-3"
                 >
                   <AlertCircle
-                    size={18}
+                    size={17}
                     className="mt-0.5 shrink-0 text-red-600"
                   />
 
@@ -793,12 +844,12 @@ export default function TeamManagement({
               )}
 
               {/* Modal Actions */}
-              <div className="flex gap-3">
+              <div className="flex gap-2.5">
                 <button
                   type="button"
                   onClick={closeInviteModal}
                   disabled={isInviting}
-                  className="flex-1 py-3 border border-zinc-200 rounded-lg text-sm font-semibold text-zinc-600 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex-1 rounded-lg border border-zinc-200 py-2.5 text-sm font-semibold text-zinc-600 transition hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Cancel
                 </button>
@@ -806,16 +857,16 @@ export default function TeamManagement({
                 <button
                   type="submit"
                   disabled={isInviting || !!inviteSuccess}
-                  className="flex-1 inline-flex items-center justify-center gap-2 py-3 bg-[#18181B] text-white rounded-lg text-sm font-semibold hover:bg-[#27272A] transition disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#18181B] py-2.5 text-sm font-semibold text-white transition hover:bg-[#27272A] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {isInviting ? (
                     <>
-                      <Loader2 size={16} className="animate-spin" />
+                      <Loader2 size={15} className="animate-spin" />
                       Sending...
                     </>
                   ) : inviteSuccess ? (
                     <>
-                      <CheckCircle2 size={16} />
+                      <CheckCircle2 size={15} />
                       Invitation Sent
                     </>
                   ) : (
@@ -833,18 +884,20 @@ export default function TeamManagement({
 
 function StatCard({ title, value, icon: Icon, description }) {
   return (
-    <div className="bg-white border border-zinc-200 rounded-xl p-5">
+    <div className="rounded-xl border border-zinc-200 bg-white px-5 py-4 sm:px-6">
       <div className="flex items-center justify-between">
         <p className="text-xs font-medium text-zinc-500">{title}</p>
 
-        <div className="w-9 h-9 rounded-lg bg-zinc-50 flex items-center justify-center">
-          <Icon size={18} className="text-zinc-500" />
+        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-zinc-50">
+          <Icon size={17} className="text-zinc-500" />
         </div>
       </div>
 
-      <h3 className="text-2xl font-bold text-[#18181B] mt-3">{value}</h3>
+      <h3 className="mt-2.5 text-2xl font-bold tracking-tight text-[#18181B]">
+        {value}
+      </h3>
 
-      <p className="text-[11px] text-zinc-400 mt-1">{description}</p>
+      <p className="mt-1 text-[11px] text-zinc-400">{description}</p>
     </div>
   );
 }

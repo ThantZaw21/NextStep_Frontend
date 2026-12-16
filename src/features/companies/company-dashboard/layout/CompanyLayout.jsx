@@ -1,6 +1,12 @@
 import { useEffect, useState, cloneElement, isValidElement } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
-import { Menu, ChevronDown, Building2, LogOut } from "lucide-react";
+import {
+  PanelLeftClose,
+  PanelLeftOpen,
+  ChevronDown,
+  Building2,
+  LogOut,
+} from "lucide-react";
 
 import axiosClient from "../../../../services/axios";
 import { logout } from "../../../../services/api/authApi";
@@ -13,6 +19,7 @@ export default function CompanyLayout({ children }) {
   const [companyLoading, setCompanyLoading] = useState(true);
   const [companyError, setCompanyError] = useState("");
   const [profileOpen, setProfileOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
 
   // Load the authenticated user's company information.
   useEffect(() => {
@@ -75,66 +82,98 @@ export default function CompanyLayout({ children }) {
   );
 
   return (
-    <div className="flex min-h-screen bg-[#F8F8FC] text-[#202033]">
-      {/* Sidebar */}
-      <CompanySidebar />
+    <div className="flex min-h-screen bg-[#F7F7F8] text-[#18181B]">
+      {/* SIDEBAR */}
+      <CompanySidebar collapsed={collapsed} />
 
-      {/* Main Workspace */}
+      {/* MAIN WORKSPACE */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Topbar */}
-        <header className="sticky top-0 z-40 flex h-[76px] shrink-0 items-center justify-between border-b border-[#EAEAF2] bg-white/90 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
-          {/* Mobile Brand */}
-          <div className="flex items-center gap-3 lg:hidden">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white">
-              <Building2 size={19} />
+        {/* TOP HEADER */}
+        <header className="sticky top-0 z-40 flex h-[76px] shrink-0 items-center justify-between border-b border-[#E4E4E7] bg-white px-4 sm:px-6 lg:px-8">
+          {/* LEFT SECTION */}
+          <div className="flex min-w-0 items-center gap-4">
+            {/* SIDEBAR TOGGLE */}
+            <button
+              type="button"
+              onClick={() => setCollapsed((prev) => !prev)}
+              title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              className="
+                hidden lg:flex h-9 w-9 shrink-0 items-center justify-center
+                rounded-lg border border-[#E4E4E7] bg-white
+                text-[#52525B] transition-colors duration-200
+                hover:bg-[#F4F4F5] hover:text-[#18181B]
+              "
+            >
+              {collapsed ? (
+                <PanelLeftOpen size={18} strokeWidth={1.8} />
+              ) : (
+                <PanelLeftClose size={18} strokeWidth={1.8} />
+              )}
+            </button>
+
+            {/* MOBILE BRAND */}
+            <div className="flex items-center gap-2.5 lg:hidden">
+              <img
+                src="/images/logo1.png"
+                alt="NextStep Logo"
+                className="h-9 w-9 object-contain"
+              />
+
+              <span className="text-base font-bold tracking-tight text-[#18181B]">
+                NextStep
+              </span>
             </div>
 
-            <span className="text-base font-bold text-[#202033]">NextStep</span>
+            {/* WORKSPACE TITLE */}
+            <div className="hidden lg:block">
+              <h1 className="text-[15px] font-semibold tracking-tight text-[#18181B]">
+                Company Workspace
+              </h1>
+
+              <p className="mt-0.5 text-xs text-[#71717A]">
+                Manage your company and recruitment activities
+              </p>
+            </div>
           </div>
 
-          {/* Workspace Title */}
-          <div className="hidden lg:block">
-            <h1 className="text-[15px] font-bold tracking-tight text-[#202033]">
-              Company Workspace
-            </h1>
-
-            <p className="mt-0.5 text-xs text-[#A1A1AA]">
-              Manage your company and recruitment activities
-            </p>
-          </div>
-
-          {/* Company Profile */}
+          {/* COMPANY PROFILE */}
           <div className="relative ml-auto">
             <button
               type="button"
               onClick={() => setProfileOpen((prev) => !prev)}
               aria-expanded={profileOpen}
               aria-label="Open company profile menu"
-              className="flex items-center gap-2.5 rounded-xl p-1.5 transition hover:bg-[#F8F8FC] sm:pr-2"
+              className="
+                flex items-center gap-2.5 rounded-xl p-1.5
+                transition-colors hover:bg-[#F4F4F5] sm:pr-2
+              "
             >
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-indigo-100 bg-indigo-50 text-indigo-600">
-                <Building2 size={18} />
-              </div>
+              <CompanyProfileAvatar
+                company={company}
+                className="h-9 w-9 rounded-xl border border-[#E4E4E7] bg-[#F7F7F8] text-[#18181B]"
+                iconSize={18}
+              />
 
               <div className="hidden text-left sm:block">
-                <p className="max-w-[180px] truncate text-[13px] font-semibold text-[#27272A]">
+                <p className="max-w-[180px] truncate text-[13px] font-semibold text-[#18181B]">
                   {company?.name || "Company Admin"}
                 </p>
 
-                <p className="mt-0.5 text-[11px] text-[#A1A1AA]">
+                <p className="mt-0.5 text-[11px] text-[#71717A]">
                   Company Account
                 </p>
               </div>
 
               <ChevronDown
                 size={15}
-                className={`hidden text-[#A1A1AA] transition-transform duration-200 sm:block ${
+                className={`hidden text-[#71717A] transition-transform duration-200 sm:block ${
                   profileOpen ? "rotate-180" : ""
                 }`}
               />
             </button>
 
-            {/* Dropdown Overlay */}
+            {/* DROPDOWN OVERLAY */}
             {profileOpen && (
               <button
                 type="button"
@@ -144,33 +183,39 @@ export default function CompanyLayout({ children }) {
               />
             )}
 
-            {/* Profile Dropdown */}
+            {/* PROFILE DROPDOWN */}
             {profileOpen && (
-              <div className="absolute right-0 top-[calc(100%+12px)] z-50 w-64 overflow-hidden rounded-2xl border border-[#EAEAF2] bg-white p-2 shadow-[0_12px_40px_rgba(15,23,42,0.12)]">
-                {/* Company Information */}
-                <div className="flex items-center gap-3 rounded-xl bg-[#F8F8FC] p-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600">
-                    <Building2 size={19} />
-                  </div>
+              <div className="absolute right-0 top-[calc(100%+12px)] z-50 w-64 overflow-hidden rounded-xl border border-[#E4E4E7] bg-white p-2 shadow-[0_12px_35px_rgba(0,0,0,0.08)]">
+                {/* COMPANY INFORMATION */}
+                <div className="flex items-center gap-3 rounded-lg bg-[#F7F7F8] p-3">
+                  <CompanyProfileAvatar
+                    company={company}
+                    className="h-10 w-10 shrink-0 rounded-lg border border-[#E4E4E7] bg-white text-[#18181B]"
+                    iconSize={19}
+                  />
 
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-[#202033]">
+                    <p className="truncate text-sm font-semibold text-[#18181B]">
                       {company?.name || "Company Admin"}
                     </p>
 
-                    <p className="mt-0.5 text-xs text-[#A1A1AA]">
+                    <p className="mt-0.5 text-xs text-[#71717A]">
                       Company Account
                     </p>
                   </div>
                 </div>
 
-                <div className="my-2 border-t border-[#EAEAF2]" />
+                <div className="my-2 border-t border-[#E4E4E7]" />
 
-                {/* Logout */}
+                {/* LOGOUT */}
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-red-500 transition hover:bg-red-50"
+                  className="
+                    flex w-full items-center gap-3 rounded-lg px-3 py-2.5
+                    text-sm font-medium text-[#52525B]
+                    transition-colors hover:bg-red-50 hover:text-red-600
+                  "
                 >
                   <LogOut size={17} />
                   Logout
@@ -180,11 +225,29 @@ export default function CompanyLayout({ children }) {
           </div>
         </header>
 
-        {/* Page Content */}
+        {/* PAGE CONTENT */}
         <main className="min-h-[calc(100vh-76px)] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
           {pageContent}
         </main>
       </div>
+    </div>
+  );
+}
+
+function CompanyProfileAvatar({ company, className, iconSize }) {
+  return (
+    <div
+      className={`relative flex items-center justify-center overflow-hidden ${className}`}
+    >
+      <Building2 size={iconSize} strokeWidth={1.8} />
+      {company?.logo_url && (
+        <img
+          src={company.logo_url}
+          alt={`${company.name || "Company"} profile`}
+          className="absolute inset-0 h-full w-full bg-white object-contain"
+          onError={(event) => event.currentTarget.remove()}
+        />
+      )}
     </div>
   );
 }

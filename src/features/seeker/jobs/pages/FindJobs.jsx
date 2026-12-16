@@ -789,7 +789,7 @@ export default function FindJobs() {
             {/* SEARCH AND FILTER PANEL */}
 
             <div
-              className={`sticky top-4 z-30 rounded-2xl border border-[#E4E1FA] bg-white p-4 shadow-[0_3px_16px_rgba(15,11,46,0.08)] transition-all duration-300 ease-in-out sm:p-5 ${
+              className={`sticky top-4 z-10 rounded-2xl border border-[#E4E1FA] bg-white p-4 shadow-[0_3px_16px_rgba(15,11,46,0.08)] transition-all duration-300 ease-in-out sm:p-5 ${
                 showSearchPanel
                   ? "translate-y-0 opacity-100"
                   : "-translate-y-[120%] pointer-events-none opacity-0"

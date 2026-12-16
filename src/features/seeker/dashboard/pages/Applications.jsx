@@ -19,6 +19,8 @@ import {
 } from "lucide-react";
 import axiosClient from "../../../../services/axios";
 
+const BRAND = "#1936B8";
+
 export default function Applications() {
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -88,15 +90,15 @@ export default function Applications() {
   const totalCount = applications.length;
 
   const interviewCount = applications.filter(
-    (application) => application.status?.value?.toLowerCase() === "interview",
+    (application) => normalizeStatus(application.status?.value) === "interview",
   ).length;
 
   const rejectedCount = applications.filter(
-    (application) => application.status?.value?.toLowerCase() === "rejected",
+    (application) => normalizeStatus(application.status?.value) === "rejected",
   ).length;
 
   const inProgressCount = applications.filter((application) => {
-    const status = application.status?.value?.toLowerCase();
+    const status = normalizeStatus(application.status?.value);
 
     return !["accepted", "rejected", "withdrawn"].includes(status);
   }).length;
@@ -106,17 +108,24 @@ export default function Applications() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#18181B]">
-            My Applications
-          </h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-bold tracking-tight text-[#18181B]">
+              My Applications
+            </h1>
+
+            <span className="rounded-full border border-[#E4E4E7] bg-[#FAFAFA] px-2.5 py-1 text-xs font-semibold text-[#52525B]">
+              {totalCount}
+            </span>
+          </div>
+
           <p className="mt-1 text-sm text-[#71717A]">
             Track and manage your job applications.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 rounded-xl border border-[#BFDBFE] bg-blue-50 px-4 py-3">
-          <FileText size={18} className="text-[#2563EB]" />
-          <span className="text-sm font-medium text-[#18181B]">
+        <div className="flex w-fit items-center gap-2 rounded-xl border border-[#E4E4E7] bg-white px-4 py-3 shadow-sm">
+          <FileText size={18} className="text-[#1936B8]" />
+          <span className="text-sm font-semibold text-[#18181B]">
             {totalCount} applications
           </span>
         </div>
@@ -127,69 +136,72 @@ export default function Applications() {
         <SummaryCard
           title="Total applications"
           count={totalCount}
-          icon={<FileText size={20} />}
+          icon={<FileText size={19} />}
           color="blue"
         />
 
         <SummaryCard
           title="In progress"
           count={inProgressCount}
-          icon={<Clock size={20} />}
-          color="orange"
+          icon={<Clock size={19} />}
+          color="amber"
         />
 
         <SummaryCard
           title="Interviews"
           count={interviewCount}
-          icon={<BriefcaseBusiness size={20} />}
-          color="green"
+          icon={<BriefcaseBusiness size={19} />}
+          color="violet"
         />
 
         <SummaryCard
           title="Rejected"
           count={rejectedCount}
-          icon={<X size={20} />}
-          color="gray"
+          icon={<X size={19} />}
+          color="red"
         />
       </div>
 
       {/* Application List */}
-      <div className="rounded-2xl border border-[#E4E4E7] bg-white p-5 sm:p-6">
+      <div className="rounded-2xl border border-[#E4E4E7] bg-white p-5 shadow-sm sm:p-6">
         <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h2 className="text-lg font-semibold text-[#18181B]">
               Application history
             </h2>
+
             <p className="mt-1 text-sm text-[#71717A]">
               Review your application progress.
             </p>
           </div>
 
+          {/* Search */}
           <div className="relative w-full lg:max-w-[280px]">
             <Search
               size={18}
               className="absolute left-3 top-1/2 -translate-y-1/2 text-[#A1A1AA]"
             />
+
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search jobs or companies..."
-              className="w-full rounded-xl border border-[#E4E4E7] bg-white py-2.5 pl-10 pr-4 text-sm outline-none transition focus:border-[#2563EB]"
+              className="w-full rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] py-2.5 pl-10 pr-4 text-sm text-[#18181B] outline-none transition placeholder:text-[#A1A1AA] focus:border-[#1936B8] focus:bg-white focus:ring-4 focus:ring-[#1936B8]/10"
             />
           </div>
         </div>
 
         {/* Filters */}
-        <div className="mb-5 flex gap-2 overflow-x-auto pb-1">
+        <div className="mb-5 flex gap-2 overflow-x-auto border-b border-[#F4F4F5] pb-4">
           {filters.map((item) => (
             <button
               key={item}
               onClick={() => setFilter(item)}
-              className={`shrink-0 rounded-lg px-4 py-2 text-sm font-medium transition ${
+              className={`shrink-0 rounded-lg border px-3.5 py-2 text-xs font-semibold transition sm:text-sm ${
                 filter === item
-                  ? "bg-[#18181B] text-white"
-                  : "bg-[#F4F4F5] text-[#71717A] hover:bg-[#E4E4E7]"
+                  ? "border-[#1936B8] bg-[#1936B8] text-white shadow-sm"
+                  : "border-[#E4E4E7] bg-white text-[#52525B] hover:border-[#1936B8]/40 hover:bg-[#1936B8]/[0.04] hover:text-[#1936B8]"
               }`}
             >
               {item}
@@ -202,8 +214,9 @@ export default function Applications() {
           <div className="py-16 text-center">
             <LoaderCircle
               size={30}
-              className="mx-auto animate-spin text-[#2563EB]"
+              className="mx-auto animate-spin text-[#1936B8]"
             />
+
             <p className="mt-4 text-sm text-[#71717A]">
               Loading your applications...
             </p>
@@ -213,7 +226,11 @@ export default function Applications() {
         {/* Error */}
         {!loading && error && (
           <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-center">
-            <p className="text-sm text-red-600">{error}</p>
+            <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-red-100 text-red-600">
+              <X size={19} />
+            </div>
+
+            <p className="mt-3 text-sm font-medium text-red-700">{error}</p>
           </div>
         )}
 
@@ -230,7 +247,7 @@ export default function Applications() {
 
             {filteredApplications.length === 0 && (
               <div className="py-16 text-center">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F4F4F5] text-[#71717A]">
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F4F4F5] text-[#A1A1AA]">
                   <Search size={24} />
                 </div>
 
@@ -265,38 +282,69 @@ export default function Applications() {
 /* Summary Card */
 function SummaryCard({ title, count, icon, color }) {
   const styles = {
-    blue: "bg-blue-50 text-blue-600",
-    orange: "bg-orange-50 text-orange-600",
-    green: "bg-green-50 text-green-600",
-    gray: "bg-[#F4F4F5] text-[#71717A]",
+    blue: {
+      icon: "bg-[#1936B8]/[0.07] text-[#1936B8]",
+      accent: "bg-[#1936B8]",
+    },
+    amber: {
+      icon: "bg-amber-50 text-amber-700",
+      accent: "bg-amber-500",
+    },
+    violet: {
+      icon: "bg-violet-50 text-violet-700",
+      accent: "bg-violet-500",
+    },
+    red: {
+      icon: "bg-red-50 text-red-600",
+      accent: "bg-red-500",
+    },
   };
 
+  const style = styles[color];
+
   return (
-    <div className="rounded-2xl border border-[#E4E4E7] bg-white p-5">
-      <div className="flex items-center justify-between">
-        <p className="text-sm font-medium text-[#71717A]">{title}</p>
-        <div className={`rounded-xl p-2.5 ${styles[color]}`}>{icon}</div>
+    <div className="relative overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-sm font-medium text-[#71717A]">{title}</p>
+
+          <p className="mt-3 text-3xl font-bold tracking-tight text-[#18181B]">
+            {count}
+          </p>
+        </div>
+
+        <div className={`rounded-xl p-3 ${style.icon}`}>{icon}</div>
       </div>
 
-      <p className="mt-4 text-3xl font-bold text-[#18181B]">{count}</p>
+      <div className={`absolute bottom-0 left-0 h-1 w-full ${style.accent}`} />
     </div>
   );
 }
 
+/* Normalize status values from the API. */
+function normalizeStatus(status) {
+  return String(status || "")
+    .trim()
+    .toLowerCase()
+    .replaceAll("_", " ");
+}
+
 /* Status Styles */
 function getStatusStyle(status) {
-  const value = status?.toLowerCase();
-
   const styles = {
-    submitted: "bg-blue-50 text-blue-700",
-    "under review": "bg-indigo-50 text-indigo-700",
-    interview: "bg-orange-50 text-orange-700",
-    accepted: "bg-green-50 text-green-700",
-    rejected: "bg-red-50 text-red-600",
-    withdrawn: "bg-[#F4F4F5] text-[#71717A]",
+    submitted: "border-blue-200 bg-blue-50 text-blue-800",
+    "under review": "border-amber-200 bg-amber-50 text-amber-800",
+    interview: "border-violet-200 bg-violet-50 text-violet-800",
+    accepted: "border-emerald-200 bg-emerald-50 text-emerald-800",
+    rejected: "border-red-200 bg-red-50 text-red-700",
+    withdrawn: "border-zinc-200 bg-zinc-100 text-zinc-600",
+    hired: "border-emerald-200 bg-emerald-50 text-emerald-800",
   };
 
-  return styles[value] || "bg-[#F4F4F5] text-[#52525B]";
+  return (
+    styles[normalizeStatus(status)] ||
+    "border-[#E4E4E7] bg-[#F4F4F5] text-[#52525B]"
+  );
 }
 
 /* Application Card */
@@ -312,12 +360,10 @@ function ApplicationCard({ application, onView }) {
     getFieldName(job?.employment_type) || getFieldName(job?.job_type);
 
   return (
-    <div className="rounded-xl border border-[#E4E4E7] p-4 transition hover:border-[#A1A1AA] sm:p-5">
+    <div className="rounded-2xl border border-[#E4E4E7] bg-white p-4 transition duration-200 hover:border-[#1936B8]/30 hover:shadow-md sm:p-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 gap-4">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#18181B] text-white">
-            <Building2 size={22} />
-          </div>
+          <CompanyAvatar company={company} name={companyName} />
 
           <div className="min-w-0">
             <h3 className="font-semibold text-[#18181B]">
@@ -345,7 +391,7 @@ function ApplicationCard({ application, onView }) {
         </div>
 
         <span
-          className={`w-fit shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${getStatusStyle(
+          className={`w-fit shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold ${getStatusStyle(
             application.status?.value,
           )}`}
         >
@@ -361,7 +407,7 @@ function ApplicationCard({ application, onView }) {
 
         <button
           onClick={onView}
-          className="flex items-center justify-center gap-2 rounded-xl border border-[#E4E4E7] px-4 py-2.5 text-sm font-medium text-[#18181B] transition hover:border-[#2563EB] hover:bg-blue-50"
+          className="flex items-center justify-center gap-2 rounded-xl border border-[#E4E4E7] px-4 py-2.5 text-sm font-semibold text-[#18181B] transition hover:border-[#1936B8]/40 hover:bg-[#1936B8]/[0.04] hover:text-[#1936B8]"
         >
           <Eye size={16} />
           View details
@@ -398,6 +444,7 @@ function ApplicationDetails({ application, onClose }) {
         setJobDetails(fullJob);
       } catch (error) {
         console.error("Failed to fetch full job details:", error);
+
         setJobError(
           "Unable to load the complete job details. Showing the available information instead.",
         );
@@ -415,18 +462,10 @@ function ApplicationDetails({ application, onClose }) {
 
   const companyName = company.name || company.company_name || "Company";
 
-  const status = application.status?.value?.toLowerCase();
-
-  const statusStyles = {
-    submitted: "bg-blue-50 text-blue-700 border-blue-100",
-    "under review": "bg-indigo-50 text-indigo-700 border-indigo-100",
-    interview: "bg-orange-50 text-orange-700 border-orange-100",
-    accepted: "bg-green-50 text-green-700 border-green-100",
-    rejected: "bg-red-50 text-red-700 border-red-100",
-    withdrawn: "bg-zinc-100 text-zinc-700 border-zinc-200",
-  };
+  const status = normalizeStatus(application.status?.value);
 
   const salary = getSalary(job);
+
   const employmentType =
     getFieldName(job.employment_type) || getFieldName(job.job_type);
 
@@ -439,7 +478,7 @@ function ApplicationDetails({ application, onClose }) {
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-3 backdrop-blur-sm sm:p-5"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/55 p-3 backdrop-blur-sm sm:p-5"
       onClick={onClose}
     >
       <div
@@ -449,11 +488,11 @@ function ApplicationDetails({ application, onClose }) {
         {/* Modal Header */}
         <div className="flex shrink-0 items-start justify-between border-b border-[#E4E4E7] px-5 py-5 sm:px-7">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#71717A]">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#1936B8]">
               Job and application details
             </p>
 
-            <h2 className="mt-2 text-xl font-bold text-[#18181B] sm:text-2xl">
+            <h2 className="mt-2 text-xl font-bold tracking-tight text-[#18181B] sm:text-2xl">
               {job.title || application.job?.title || "Job details"}
             </h2>
 
@@ -462,7 +501,7 @@ function ApplicationDetails({ application, onClose }) {
 
           <button
             onClick={onClose}
-            className="rounded-xl p-2 text-[#71717A] transition hover:bg-[#F4F4F5] hover:text-[#18181B]"
+            className="rounded-xl border border-transparent p-2 text-[#71717A] transition hover:border-[#E4E4E7] hover:bg-[#F4F4F5] hover:text-[#18181B]"
             aria-label="Close details"
           >
             <X size={20} />
@@ -473,9 +512,10 @@ function ApplicationDetails({ application, onClose }) {
         <div className="overflow-y-auto p-5 sm:p-7">
           {/* Job Loading */}
           {loadingJob && (
-            <div className="mb-5 flex items-center gap-3 rounded-xl border border-blue-100 bg-blue-50 p-4">
-              <LoaderCircle size={20} className="animate-spin text-[#2563EB]" />
-              <p className="text-sm text-blue-700">
+            <div className="mb-5 flex items-center gap-3 rounded-xl border border-[#1936B8]/15 bg-[#1936B8]/[0.04] p-4">
+              <LoaderCircle size={20} className="animate-spin text-[#1936B8]" />
+
+              <p className="text-sm text-[#1936B8]">
                 Loading complete job information...
               </p>
             </div>
@@ -496,22 +536,22 @@ function ApplicationDetails({ application, onClose }) {
                   <h3 className="font-semibold text-[#18181B]">
                     Application status
                   </h3>
+
                   <p className="mt-1 text-xs text-[#71717A]">
                     Current progress of your application
                   </p>
                 </div>
 
                 <span
-                  className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${
-                    statusStyles[status] ||
-                    "border-zinc-200 bg-zinc-50 text-zinc-700"
-                  }`}
+                  className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${getStatusStyle(
+                    status,
+                  )}`}
                 >
                   {application.status?.label || "Unknown"}
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 gap-4 rounded-xl border border-[#E4E4E7] p-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 rounded-xl border border-[#E4E4E7] bg-white p-4 sm:grid-cols-2">
                 <InfoItem
                   icon={<FileText size={17} />}
                   label="Application reference"
@@ -533,7 +573,7 @@ function ApplicationDetails({ application, onClose }) {
                 description="Important information about this position."
               />
 
-              <div className="grid grid-cols-1 gap-4 rounded-xl border border-[#E4E4E7] p-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 rounded-xl border border-[#E4E4E7] bg-white p-4 sm:grid-cols-2 lg:grid-cols-3">
                 <InfoItem
                   icon={<Building2 size={17} />}
                   label="Company"
@@ -593,15 +633,9 @@ function ApplicationDetails({ application, onClose }) {
               content={job.responsibilities}
             />
 
-            {/* Requirements */}
-            <ContentSection
-              title="Job requirements"
-              content={job.job_requirements || job.requirements}
-            />
-
             {/* Qualifications */}
             <ContentSection
-              title="Qualifications"
+              title="Requirements and Qualifications"
               content={job.qualifications}
             />
 
@@ -621,11 +655,9 @@ function ApplicationDetails({ application, onClose }) {
                   description="Company information provided with the job post."
                 />
 
-                <div className="rounded-xl border border-[#E4E4E7] p-5">
+                <div className="rounded-xl border border-[#E4E4E7] bg-white p-5">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#18181B] text-white">
-                      <Building2 size={22} />
-                    </div>
+                    <CompanyAvatar company={company} name={companyName} />
 
                     <div>
                       <h4 className="font-semibold text-[#18181B]">
@@ -666,7 +698,7 @@ function ApplicationDetails({ application, onClose }) {
                         href={company.website}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center gap-2 text-[#2563EB] hover:underline"
+                        className="flex items-center gap-2 font-medium text-[#1936B8] transition hover:underline"
                       >
                         <ExternalLink size={15} />
                         Company website
@@ -685,7 +717,7 @@ function ApplicationDetails({ application, onClose }) {
               />
 
               {/* Cover Letter */}
-              <div className="rounded-xl border border-[#E4E4E7] p-4">
+              <div className="rounded-xl border border-[#E4E4E7] bg-white p-4">
                 <h4 className="text-sm font-semibold text-[#18181B]">
                   Cover letter
                 </h4>
@@ -696,14 +728,14 @@ function ApplicationDetails({ application, onClose }) {
               </div>
 
               {/* Resume */}
-              <div className="mt-3 rounded-xl border border-[#E4E4E7] p-4">
+              <div className="mt-3 rounded-xl border border-[#E4E4E7] bg-white p-4">
                 <h4 className="mb-3 text-sm font-semibold text-[#18181B]">
                   Submitted resume
                 </h4>
 
                 {application.resume ? (
                   <div className="flex items-center gap-3">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB]">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#1936B8]/[0.07] text-[#1936B8]">
                       <FileText size={22} />
                     </div>
 
@@ -729,7 +761,7 @@ function ApplicationDetails({ application, onClose }) {
         <div className="shrink-0 border-t border-[#E4E4E7] bg-[#FAFAFA] p-4 sm:px-7">
           <button
             onClick={onClose}
-            className="w-full rounded-xl bg-[#18181B] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#27272A]"
+            className="w-full rounded-xl bg-[#1936B8] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#142B91] focus:outline-none focus:ring-4 focus:ring-[#1936B8]/15"
           >
             Close details
           </button>
@@ -739,11 +771,47 @@ function ApplicationDetails({ application, onClose }) {
   );
 }
 
+/* Company Logo */
+function getCompanyLogo(company) {
+  const image =
+    company?.logo_url ||
+    company?.logo ||
+    company?.profile_photo_url ||
+    company?.profile_image_url ||
+    company?.image_url ||
+    company?.image?.url;
+
+  if (typeof image === "string") return image;
+
+  return image?.url || null;
+}
+
+/* Company Avatar */
+function CompanyAvatar({ company, name }) {
+  const logo = getCompanyLogo(company);
+
+  return (
+    <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#18181B] text-white">
+      <Building2 size={22} />
+
+      {logo && (
+        <img
+          src={logo}
+          alt={`${name} logo`}
+          className="absolute inset-0 h-full w-full rounded-xl bg-white object-contain"
+          onError={(event) => event.currentTarget.remove()}
+        />
+      )}
+    </div>
+  );
+}
+
 /* Section Heading */
 function SectionHeading({ title, description }) {
   return (
     <div className="mb-3">
       <h3 className="font-semibold text-[#18181B]">{title}</h3>
+
       {description && (
         <p className="mt-1 text-xs text-[#71717A]">{description}</p>
       )}
@@ -755,10 +823,11 @@ function SectionHeading({ title, description }) {
 function InfoItem({ icon, label, value }) {
   return (
     <div className="flex min-w-0 items-start gap-3">
-      <div className="mt-0.5 shrink-0 text-[#71717A]">{icon}</div>
+      <div className="mt-0.5 shrink-0 text-[#1936B8]">{icon}</div>
 
       <div className="min-w-0">
         <p className="text-xs text-[#71717A]">{label}</p>
+
         <p className="mt-1 break-words text-sm font-semibold text-[#18181B]">
           {value === null || value === undefined || value === ""
             ? "Not specified"
@@ -799,7 +868,7 @@ function ContentSection({ title, content, list = false }) {
                   key={item.id || index}
                   className="flex items-start gap-3 text-sm leading-6 text-[#52525B]"
                 >
-                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#2563EB]" />
+                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#1936B8]" />
                   {text}
                 </li>
               ) : null;

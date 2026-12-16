@@ -95,12 +95,11 @@ const industries = [
 
 export default function CompanyRegister() {
   const navigate = useNavigate();
+
   // Registration states
   const [currentStep, setCurrentStep] = useState(1);
-
   const [account, setAccount] = useState(initialAccount);
   const [company, setCompany] = useState(initialCompany);
-
   const [otp, setOtp] = useState("");
 
   const [showPassword, setShowPassword] = useState(false);
@@ -119,6 +118,7 @@ export default function CompanyRegister() {
   const [districts, setDistricts] = useState([]);
   const [townships, setTownships] = useState([]);
   const [wards, setWards] = useState([]);
+
   const usesMyanmarLocations =
     company.country_name.trim().toLowerCase() === "myanmar";
 
@@ -179,11 +179,16 @@ export default function CompanyRegister() {
       company.country_id
     )
       return;
+
     const myanmar = countries.find(
       (country) => country.name.toLowerCase() === "myanmar",
     );
+
     if (myanmar) {
-      setCompany((prev) => ({ ...prev, country_id: String(myanmar.id) }));
+      setCompany((prev) => ({
+        ...prev,
+        country_id: String(myanmar.id),
+      }));
     }
   }, [countries, company.country_name, company.country_id]);
 
@@ -390,9 +395,11 @@ export default function CompanyRegister() {
 
       if (name === "country_name") {
         const isMyanmar = value.trim().toLowerCase() === "myanmar";
+
         const myanmar = countries.find(
           (country) => country.name.toLowerCase() === "myanmar",
         );
+
         updated.country_id = isMyanmar ? String(myanmar?.id || "") : "";
         updated.state_name = "";
         updated.district_name = "";
@@ -467,7 +474,6 @@ export default function CompanyRegister() {
 
       setMessage(result.message || "Verification code sent.");
       setMessageType("success");
-
       setCurrentStep(2);
     } catch (error) {
       setErrors(error.fields || {});
@@ -515,7 +521,6 @@ export default function CompanyRegister() {
 
       setMessage(result.message || "Email verified successfully.");
       setMessageType("success");
-
       setCurrentStep(3);
     } catch (error) {
       setErrors(error.fields || {});
@@ -587,7 +592,7 @@ export default function CompanyRegister() {
     `w-full rounded-xl border ${
       errors[field]
         ? "border-red-400 focus:border-red-400 focus:ring-red-100"
-        : "border-zinc-200 focus:border-[#F97316] focus:ring-orange-100"
+        : "border-zinc-200 focus:border-[#1936B8] focus:ring-[#1936B8]/10"
     } bg-white px-4 py-3 text-[13px] text-[#18181B] outline-none transition-all placeholder:text-zinc-400 focus:ring-4`;
 
   // Error renderer
@@ -611,21 +616,17 @@ export default function CompanyRegister() {
         {/* LEFT PANEL */}
         <aside className="relative hidden overflow-hidden bg-[#18181B] px-10 py-10 text-white lg:flex lg:flex-col lg:justify-between xl:px-16 xl:py-12">
           {/* Background decorations */}
-          <div className="pointer-events-none absolute -right-40 top-10 h-[500px] w-[500px] rounded-full bg-orange-500/[0.08] blur-[120px]" />
+          <div className="pointer-events-none absolute -right-40 top-10 h-[500px] w-[500px] rounded-full bg-[#1936B8]/[0.12] blur-[120px]" />
 
-          <div className="pointer-events-none absolute -bottom-40 -left-40 h-[500px] w-[500px] rounded-full bg-orange-500/[0.06] blur-[120px]" />
+          <div className="pointer-events-none absolute -bottom-40 -left-40 h-[500px] w-[500px] rounded-full bg-[#1936B8]/[0.08] blur-[120px]" />
 
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_1px_1px,rgba(255,255,255,0.045)_1px,transparent_0)] bg-[size:28px_28px]" />
 
           {/* Brand */}
           <div className="relative z-10">
             <Link to="/" className="inline-flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F97316] text-white">
-                <ArrowUpRight size={22} />
-              </div>
-
               <span className="text-xl font-bold tracking-tight">
-                NextStep<span className="text-[#F97316]">.</span>
+                NextStep<span className="text-[#6685F0]">.</span>
               </span>
             </Link>
           </div>
@@ -633,7 +634,7 @@ export default function CompanyRegister() {
           {/* Main content */}
           <div className="relative z-10 max-w-lg">
             <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-2">
-              <Building2 size={14} className="text-[#F97316]" />
+              <Building2 size={14} className="text-[#8EA5FF]" />
 
               <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-300">
                 Employer onboarding
@@ -642,7 +643,7 @@ export default function CompanyRegister() {
 
             <h1 className="text-5xl font-semibold leading-[1.12] tracking-[-0.055em] xl:text-6xl">
               Find the people
-              <span className="mt-2 block text-[#F97316]">
+              <span className="mt-2 block text-[#8EA5FF]">
                 who move you forward.
               </span>
             </h1>
@@ -677,7 +678,7 @@ export default function CompanyRegister() {
 
                 return (
                   <div key={item.title} className="flex items-start gap-4">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-[#F97316]">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-[#8EA5FF]">
                       <Icon size={19} />
                     </div>
 
@@ -728,18 +729,14 @@ export default function CompanyRegister() {
             {/* Mobile brand */}
             <div className="mb-8 flex items-center justify-between lg:hidden">
               <Link to="/" className="inline-flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#F97316] text-white">
-                  <ArrowUpRight size={20} />
-                </div>
-
                 <span className="text-lg font-bold tracking-tight text-[#18181B]">
-                  NextStep<span className="text-[#F97316]">.</span>
+                  NextStep<span className="text-[#1936B8]">.</span>
                 </span>
               </Link>
 
               <Link
                 to="/"
-                className="text-xs font-medium text-zinc-500 transition-colors hover:text-[#F97316]"
+                className="text-xs font-medium text-zinc-500 transition-colors hover:text-[#1936B8]"
               >
                 Back to home
               </Link>
@@ -747,8 +744,8 @@ export default function CompanyRegister() {
 
             {/* Header */}
             <div className="mb-8">
-              <div className="mb-3 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#F97316]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#F97316]" />
+              <div className="mb-3 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#1936B8]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#1936B8]" />
                 Employer registration
               </div>
 
@@ -769,7 +766,7 @@ export default function CompanyRegister() {
                   STEP {currentStep} OF 3
                 </span>
 
-                <span className="text-[11px] font-medium text-[#F97316]">
+                <span className="text-[11px] font-medium text-[#1936B8]">
                   {currentStep === 1
                     ? "Account setup"
                     : currentStep === 2
@@ -784,7 +781,7 @@ export default function CompanyRegister() {
                     key={step.number}
                     className={`h-1 flex-1 rounded-full transition-all duration-300 ${
                       currentStep >= step.number
-                        ? "bg-[#F97316]"
+                        ? "bg-[#1936B8]"
                         : "bg-zinc-200"
                     }`}
                   />
@@ -807,9 +804,9 @@ export default function CompanyRegister() {
                         <div
                           className={`flex h-7 w-7 items-center justify-center rounded-full text-[10px] font-bold transition-all ${
                             completed
-                              ? "bg-[#F97316] text-white"
+                              ? "bg-[#1936B8] text-white"
                               : active
-                                ? "bg-orange-50 text-[#F97316] ring-1 ring-[#F97316]"
+                                ? "bg-[#EEF2FF] text-[#1936B8] ring-1 ring-[#1936B8]"
                                 : "bg-zinc-100 text-zinc-400"
                           }`}
                         >
@@ -859,7 +856,7 @@ export default function CompanyRegister() {
                 <div>
                   <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
                     Contact Person Name
-                    <span className="ml-1 text-[#F97316]">*</span>
+                    <span className="ml-1 text-[#1936B8]">*</span>
                   </label>
 
                   <div className="relative">
@@ -937,7 +934,7 @@ export default function CompanyRegister() {
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
                       aria-label="Toggle password visibility"
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-400 transition-colors hover:text-[#F97316]"
+                      className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-400 transition-colors hover:text-[#1936B8]"
                     >
                       {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                     </Button>
@@ -975,7 +972,7 @@ export default function CompanyRegister() {
                         setShowConfirmPassword(!showConfirmPassword)
                       }
                       aria-label="Toggle confirm password visibility"
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-400 transition-colors hover:text-[#F97316]"
+                      className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-400 transition-colors hover:text-[#1936B8]"
                     >
                       {showConfirmPassword ? (
                         <EyeOff size={17} />
@@ -990,7 +987,7 @@ export default function CompanyRegister() {
 
                 {/* Security notice */}
                 <div className="flex gap-3 rounded-xl border border-zinc-200 bg-zinc-50/80 p-4">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-[#F97316] ring-1 ring-zinc-200">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-[#1936B8] ring-1 ring-zinc-200">
                     <ShieldCheck size={18} />
                   </div>
 
@@ -1010,7 +1007,7 @@ export default function CompanyRegister() {
                 <Button
                   type="submit"
                   disabled={loading}
-                  className="group flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#F97316] px-5 text-[13px] font-semibold text-white transition-all hover:bg-[#EA580C] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="group flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#1936B8] px-5 text-[13px] font-semibold text-white transition-all hover:bg-[#142B91] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {loading ? "Creating account..." : "Continue"}
 
@@ -1030,7 +1027,7 @@ export default function CompanyRegister() {
             {currentStep === 2 && (
               <form onSubmit={handleVerifyOtp} className="space-y-6">
                 {/* Icon */}
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-orange-50 text-[#F97316]">
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#1936B8]">
                   <Mail size={22} />
                 </div>
 
@@ -1081,7 +1078,7 @@ export default function CompanyRegister() {
                 <Button
                   type="submit"
                   disabled={loading || otp.length !== 6}
-                  className="group flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#F97316] px-5 text-[13px] font-semibold text-white transition-all hover:bg-[#EA580C] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="group flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#1936B8] px-5 text-[13px] font-semibold text-white transition-all hover:bg-[#142B91] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {loading ? "Verifying..." : "Verify email"}
 
@@ -1103,7 +1100,7 @@ export default function CompanyRegister() {
                     type="button"
                     onClick={handleResendOtp}
                     disabled={resending}
-                    className="mt-2 text-[12px] font-semibold text-[#F97316] transition-colors hover:text-[#EA580C] disabled:opacity-50"
+                    className="mt-2 text-[12px] font-semibold text-[#1936B8] transition-colors hover:text-[#142B91] disabled:opacity-50"
                   >
                     {resending ? "Sending..." : "Resend verification code"}
                   </Button>
@@ -1137,7 +1134,7 @@ export default function CompanyRegister() {
               >
                 {/* Introduction */}
                 <div>
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-50 text-[#F97316]">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#1936B8]">
                     <Building2 size={20} />
                   </div>
 
@@ -1159,7 +1156,7 @@ export default function CompanyRegister() {
                   {/* Company name */}
                   <div>
                     <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
-                      Company name <span className="text-[#F97316]">*</span>
+                      Company name <span className="text-[#1936B8]">*</span>
                     </label>
 
                     <Input
@@ -1179,7 +1176,7 @@ export default function CompanyRegister() {
                   <div>
                     <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
                       Registration number{" "}
-                      <span className="text-[#F97316]">*</span>
+                      <span className="text-[#1936B8]">*</span>
                     </label>
 
                     <Input
@@ -1199,7 +1196,7 @@ export default function CompanyRegister() {
                   <div className="grid gap-5 sm:grid-cols-2">
                     <div>
                       <label className="mb-2 block text-[12px] font-semibold text-zinc-700">
-                        Industry <span className="text-[#F97316]">*</span>
+                        Industry <span className="text-[#1936B8]">*</span>
                       </label>
 
                       <Select
@@ -1376,7 +1373,7 @@ export default function CompanyRegister() {
                 ========================================== */}
                 <div className="border-t border-zinc-200 pt-5">
                   <div className="mb-5 flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-50 text-[#F97316]">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#EEF2FF] text-[#1936B8]">
                       <MapPin size={18} />
                     </div>
 
@@ -1650,10 +1647,10 @@ export default function CompanyRegister() {
                 </div>
 
                 {/* Notice */}
-                <div className="flex gap-3 rounded-xl border border-orange-100 bg-orange-50/60 p-4">
+                <div className="flex gap-3 rounded-xl border border-[#DCE4FF] bg-[#F5F7FF] p-4">
                   <ShieldCheck
                     size={18}
-                    className="mt-0.5 shrink-0 text-[#F97316]"
+                    className="mt-0.5 shrink-0 text-[#1936B8]"
                   />
 
                   <div>
@@ -1672,7 +1669,7 @@ export default function CompanyRegister() {
                 <Button
                   type="submit"
                   disabled={loading}
-                  className="group flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#F97316] px-5 text-[13px] font-semibold text-white transition-all hover:bg-[#EA580C] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="group flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#1936B8] px-5 text-[13px] font-semibold text-white transition-all hover:bg-[#142B91] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {loading ? (
                     <>
@@ -1713,7 +1710,7 @@ export default function CompanyRegister() {
                 Already have an account?{" "}
                 <Link
                   to="/login"
-                  className="font-semibold text-[#18181B] transition-colors hover:text-[#F97316]"
+                  className="font-semibold text-[#18181B] transition-colors hover:text-[#1936B8]"
                 >
                   Sign in
                 </Link>
@@ -1723,14 +1720,14 @@ export default function CompanyRegister() {
                 Registering as an individual?{" "}
                 <Link
                   to="/register"
-                  className="font-medium text-zinc-600 underline underline-offset-2 transition-colors hover:text-[#F97316]"
+                  className="font-medium text-zinc-600 underline underline-offset-2 transition-colors hover:text-[#1936B8]"
                 >
                   Create a normal account
                 </Link>
               </p>
 
               <div className="mt-4 flex items-center justify-center gap-1.5 text-[10px] text-zinc-400">
-                <ShieldCheck size={13} className="text-[#F97316]" />
+                <ShieldCheck size={13} className="text-[#1936B8]" />
                 Secure company registration
               </div>
             </div>

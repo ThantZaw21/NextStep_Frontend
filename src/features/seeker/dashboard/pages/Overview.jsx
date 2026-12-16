@@ -14,7 +14,6 @@ import {
 } from "lucide-react";
 
 // Convert API values into readable text.
-// Prevents JavaScript objects from appearing as [object Object].
 function getDisplayValue(value, fallback = "Not specified") {
   if (typeof value === "string" || typeof value === "number") {
     return String(value);
@@ -53,6 +52,21 @@ function getCompanyName(item) {
   );
 }
 
+function getCompanyLogo(item) {
+  const company = item?.job?.company || item?.company;
+  const image =
+    company?.logo_url ||
+    company?.logo ||
+    company?.profile_photo_url ||
+    company?.profile_image_url ||
+    company?.image_url ||
+    company?.image?.url;
+
+  if (typeof image === "string") return image;
+
+  return image?.url || null;
+}
+
 // Extract job title from a job or application.
 function getJobTitle(item) {
   return getDisplayValue(
@@ -63,12 +77,12 @@ function getJobTitle(item) {
 
 function StatCard({ title, value, description, icon: Icon }) {
   return (
-    <div className="rounded-[22px] bg-white p-5">
+    <div className="rounded-[22px] border border-[#E5E5E5] bg-white p-5 transition-all duration-200 hover:border-[#1936B8]/20 hover:shadow-[0_8px_24px_-18px_rgba(24,24,27,0.2)]">
       <div className="mb-5 flex items-center justify-between">
-        <p className="text-sm text-[#71717A]">{title}</p>
+        <p className="text-sm font-medium text-[#71717A]">{title}</p>
 
-        <div className="rounded-xl bg-[#FFF7ED] p-2.5">
-          <Icon size={19} className="text-[#F97316]" />
+        <div className="rounded-xl bg-[#1936B8]/[0.07] p-2.5">
+          <Icon size={19} className="text-[#1936B8]" />
         </div>
       </div>
 
@@ -87,10 +101,10 @@ function StatusBadge({ status }) {
     .replaceAll("_", " ");
 
   const styles = {
-    "under review": "bg-blue-50 text-blue-700",
-    shortlisted: "bg-orange-50 text-orange-700",
-    submitted: "bg-blue-50 text-blue-700",
-    accepted: "bg-green-50 text-green-700",
+    "under review": "bg-[#1936B8]/[0.07] text-[#1936B8]",
+    shortlisted: "bg-emerald-50 text-emerald-700",
+    submitted: "bg-zinc-100 text-zinc-700",
+    accepted: "bg-emerald-50 text-emerald-700",
     rejected: "bg-red-50 text-red-600",
   };
 
@@ -110,12 +124,14 @@ function StatusBadge({ status }) {
 function SectionHeading({ title, action, onClick }) {
   return (
     <div className="mb-4 flex items-center justify-between">
-      <h2 className="text-lg font-semibold text-[#18181B]">{title}</h2>
+      <h2 className="text-lg font-semibold tracking-tight text-[#18181B]">
+        {title}
+      </h2>
 
       {action && (
         <button
           onClick={onClick}
-          className="flex items-center gap-1 text-sm font-medium text-[#F97316] hover:text-[#EA580C]"
+          className="flex items-center gap-1 text-sm font-semibold text-[#1936B8] transition hover:text-[#142B91]"
         >
           {action}
           <ArrowRight size={15} />
@@ -127,9 +143,9 @@ function SectionHeading({ title, action, onClick }) {
 
 function EmptyState({ message }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-[22px] bg-white px-5 py-12 text-center">
-      <div className="mb-3 rounded-full bg-[#FFF7ED] p-4">
-        <BriefcaseBusiness size={24} className="text-[#F97316]" />
+    <div className="flex flex-col items-center justify-center rounded-[22px] border border-[#E5E5E5] bg-white px-5 py-12 text-center">
+      <div className="mb-3 rounded-full bg-[#1936B8]/[0.07] p-4">
+        <BriefcaseBusiness size={24} className="text-[#1936B8]" />
       </div>
 
       <p className="font-medium text-[#18181B]">{message}</p>
@@ -159,7 +175,6 @@ export default function Overview({
       try {
         const response = await api.get("/v1/applications/my-applications");
 
-        // Axios interceptor returns the Laravel response body directly.
         const applicationData = Array.isArray(response?.data)
           ? response.data
           : Array.isArray(response?.applications)
@@ -250,7 +265,7 @@ export default function Overview({
 
         <button
           onClick={() => onNavigate("browse")}
-          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#18181B] px-6 py-3 text-sm font-medium text-white transition hover:bg-[#333333]"
+          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#1936B8] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#142B91]"
         >
           Find jobs
           <ArrowRight size={16} />
@@ -297,13 +312,14 @@ export default function Overview({
         />
 
         {loadingApplications ? (
-          <div className="rounded-[22px] bg-white px-5 py-12 text-center text-sm text-[#71717A]">
+          <div className="rounded-[22px] border border-[#E5E5E5] bg-white px-5 py-12 text-center text-sm text-[#71717A]">
             Loading applications...
           </div>
         ) : recentApplications.length > 0 ? (
-          <div className="overflow-hidden rounded-[22px] bg-white">
+          <div className="overflow-hidden rounded-[22px] border border-[#E5E5E5] bg-white">
             {recentApplications.map((application, index) => {
               const company = getCompanyName(application);
+              const companyLogo = getCompanyLogo(application);
               const position = getJobTitle(application);
 
               const appliedDate =
@@ -321,8 +337,16 @@ export default function Overview({
                   }`}
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FFF7ED] font-semibold text-[#F97316]">
+                    <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#1936B8]/[0.07] font-semibold text-[#1936B8]">
                       {company.charAt(0).toUpperCase()}
+                      {companyLogo && (
+                        <img
+                          src={companyLogo}
+                          alt={`${company} logo`}
+                          className="absolute h-11 w-11 rounded-xl bg-white object-contain"
+                          onError={(event) => event.currentTarget.remove()}
+                        />
+                      )}
                     </div>
 
                     <div className="min-w-0">
@@ -386,11 +410,11 @@ export default function Overview({
               return (
                 <div
                   key={job.id}
-                  className="rounded-[22px] bg-white p-5 transition hover:shadow-sm"
+                  className="rounded-[22px] border border-[#E5E5E5] bg-white p-5 transition-all duration-200 hover:border-[#1936B8]/20 hover:shadow-[0_8px_24px_-18px_rgba(24,24,27,0.2)]"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-3">
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#FFF7ED] text-lg font-semibold text-[#F97316]">
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#1936B8]/[0.07] text-lg font-semibold text-[#1936B8]">
                         {company.charAt(0).toUpperCase()}
                       </div>
 
@@ -410,8 +434,8 @@ export default function Overview({
                       title={isSaved ? "Remove saved job" : "Save job"}
                       className={`rounded-full p-2 transition ${
                         isSaved
-                          ? "bg-[#FFF7ED] text-[#F97316]"
-                          : "bg-[#F4F4F5] text-[#71717A] hover:text-[#F97316]"
+                          ? "bg-[#1936B8]/[0.08] text-[#1936B8]"
+                          : "bg-[#F4F4F5] text-[#71717A] hover:bg-[#1936B8]/[0.07] hover:text-[#1936B8]"
                       }`}
                     >
                       <Bookmark
@@ -440,7 +464,7 @@ export default function Overview({
                       </p>
 
                       {Number.isFinite(match) && (
-                        <p className="mt-1 flex items-center gap-1 text-xs font-medium text-[#F97316]">
+                        <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-[#1936B8]">
                           <Target size={13} />
                           {match}% match
                         </p>
@@ -449,7 +473,7 @@ export default function Overview({
 
                     <button
                       onClick={() => onApplyJob(job)}
-                      className="rounded-full bg-[#18181B] px-5 py-2.5 text-xs font-medium text-white transition hover:bg-[#333333]"
+                      className="rounded-full bg-[#1936B8] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#142B91]"
                     >
                       View job
                     </button>

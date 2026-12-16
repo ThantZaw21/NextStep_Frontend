@@ -15,6 +15,46 @@ import {
   AlertCircle,
 } from "lucide-react";
 
+function getCompanyLogo(company) {
+  const image =
+    company?.logo_url ||
+    company?.logo ||
+    company?.profile_photo_url ||
+    company?.profile_image_url ||
+    company?.image_url ||
+    company?.image?.url;
+
+  if (typeof image === "string") return image;
+
+  return image?.url || null;
+}
+
+// Consistent status styling across cards and modal.
+function getStatusStyle(status) {
+  const styles = {
+    "Awaiting Candidate Acceptance": {
+      badge: "border-amber-200 bg-amber-50 text-amber-800",
+      dot: "bg-amber-500",
+      icon: "text-amber-600",
+      label: "Awaiting response",
+    },
+    Hired: {
+      badge: "border-emerald-200 bg-emerald-50 text-emerald-800",
+      dot: "bg-emerald-500",
+      icon: "text-emerald-600",
+      label: "Accepted",
+    },
+    Rejected: {
+      badge: "border-zinc-200 bg-zinc-100 text-zinc-600",
+      dot: "bg-zinc-400",
+      icon: "text-zinc-500",
+      label: "Declined",
+    },
+  };
+
+  return styles[status] || styles.Rejected;
+}
+
 export default function Offers() {
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -81,7 +121,6 @@ export default function Offers() {
   };
 
   // Convert application data into offer information for the UI.
-
   const offers = useMemo(() => {
     return applications
       .filter((application) => application.offer)
@@ -130,6 +169,7 @@ export default function Offers() {
           id: application.id,
           jobTitle: application.job?.title || "Position not specified",
           company: application.job?.company?.name || "Company not specified",
+          companyLogo: getCompanyLogo(application.job?.company),
           companyLocation: application.job?.location || "Not specified",
           location:
             offer.location || application.job?.location || "Not specified",
@@ -220,23 +260,31 @@ export default function Offers() {
   ).length;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#18181B]">
-            Job Offers
-          </h1>
-          <p className="mt-1 text-sm text-[#71717A]">
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-bold tracking-tight text-[#18181B]">
+              Job Offers
+            </h1>
+          </div>
+
+          <p className="mt-1.5 text-sm text-[#71717A]">
             Review and respond to job offers you've received.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 rounded-xl border border-[#FED7AA] bg-[#FFF7ED] px-4 py-3">
-          <BriefcaseBusiness size={18} className="text-[#F97316]" />
-          <span className="text-sm font-medium text-[#18181B]">
-            {offers.length} total offers
-          </span>
+        <div className="inline-flex w-fit items-center gap-2.5 rounded-xl border border-[#E4E4E7] bg-white px-4 py-3 shadow-sm">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#1936B8]/[0.07] text-[#1936B8]">
+            <BriefcaseBusiness size={17} />
+          </div>
+          <div>
+            <p className="text-lg font-bold leading-tight text-[#18181B]">
+              {offers.length}
+            </p>
+            <p className="text-xs text-[#71717A]">Total offers</p>
+          </div>
         </div>
       </div>
 
@@ -245,28 +293,28 @@ export default function Offers() {
         <SummaryCard
           title="Awaiting your response"
           count={pendingCount}
-          icon={<Clock size={20} />}
-          color="orange"
+          icon={<Clock size={19} />}
+          color="amber"
         />
 
         <SummaryCard
           title="Accepted"
           count={acceptedCount}
-          icon={<Check size={20} />}
+          icon={<Check size={19} />}
           color="green"
         />
 
         <SummaryCard
           title="Declined"
           count={declinedCount}
-          icon={<X size={20} />}
+          icon={<X size={19} />}
           color="gray"
         />
       </div>
 
       {/* Offer List */}
-      <div className="rounded-2xl border border-[#E4E4E7] bg-white p-5 sm:p-6">
-        <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white shadow-sm">
+        <div className="flex flex-col gap-4 border-b border-[#E4E4E7] p-5 sm:p-6">
           <div>
             <h2 className="text-lg font-semibold text-[#18181B]">
               Received offers
@@ -276,36 +324,46 @@ export default function Offers() {
             </p>
           </div>
 
+          {/* Filters */}
           <div className="flex flex-wrap gap-2">
-            {["All", "Awaiting Candidate Acceptance", "Hired", "Rejected"].map(
-              (item) => (
-                <button
-                  key={item}
-                  onClick={() => setFilter(item)}
-                  className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
-                    filter === item
-                      ? "bg-[#18181B] text-white"
-                      : "bg-[#F4F4F5] text-[#71717A] hover:bg-[#E4E4E7]"
-                  }`}
-                >
-                  {item}
-                </button>
-              ),
-            )}
+            {[
+              { label: "All", value: "All" },
+              {
+                label: "Awaiting response",
+                value: "Awaiting Candidate Acceptance",
+              },
+              { label: "Accepted", value: "Hired" },
+              { label: "Declined", value: "Rejected" },
+            ].map((item) => (
+              <button
+                key={item.value}
+                onClick={() => setFilter(item.value)}
+                className={`rounded-lg border px-3.5 py-2 text-xs font-semibold transition sm:text-sm ${
+                  filter === item.value
+                    ? "border-[#1936B8] bg-[#1936B8] text-white shadow-sm shadow-[#1936B8]/15"
+                    : "border-[#E4E4E7] bg-white text-[#52525B] hover:border-[#1936B8]/40 hover:bg-[#1936B8]/[0.04] hover:text-[#1936B8]"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
           </div>
         </div>
 
-        <div className="space-y-4">
+        <div className="space-y-4 p-5 sm:p-6">
           {actionError && <ErrorMessage message={actionError} />}
 
           {loading ? (
-            <div className="flex items-center justify-center gap-3 py-16 text-sm text-[#71717A]">
-              <LoaderCircle size={20} className="animate-spin text-[#F97316]" />
-              Loading offers...
+            <div className="flex flex-col items-center justify-center gap-3 py-16">
+              <LoaderCircle size={27} className="animate-spin text-[#1936B8]" />
+              <p className="text-sm text-[#71717A]">Loading offers...</p>
             </div>
           ) : error ? (
             <div className="py-12 text-center">
-              <p className="font-semibold text-red-600">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-red-50 text-red-600">
+                <AlertCircle size={22} />
+              </div>
+              <p className="mt-4 font-semibold text-[#18181B]">
                 Unable to load offers
               </p>
               <p className="mt-2 text-sm text-[#71717A]">{error}</p>
@@ -326,12 +384,12 @@ export default function Offers() {
             ))
           ) : (
             <div className="py-16 text-center">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F4F4F5] text-[#71717A]">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#1936B8]/[0.06] text-[#1936B8]">
                 <BriefcaseBusiness size={24} />
               </div>
 
               <h3 className="mt-4 font-semibold text-[#18181B]">
-                No {filter.toLowerCase()} offers
+                No {filter === "All" ? "" : filter.toLowerCase() + " "}offers
               </h3>
 
               <p className="mt-2 text-sm text-[#71717A]">
@@ -360,76 +418,105 @@ export default function Offers() {
 /* Summary Card */
 function SummaryCard({ title, count, icon, color }) {
   const styles = {
-    orange: "bg-[#FFF7ED] text-[#F97316]",
-    green: "bg-green-50 text-green-600",
-    gray: "bg-[#F4F4F5] text-[#71717A]",
+    amber: {
+      icon: "bg-amber-50 text-amber-700",
+      accent: "bg-amber-500",
+    },
+    green: {
+      icon: "bg-emerald-50 text-emerald-700",
+      accent: "bg-emerald-500",
+    },
+    gray: {
+      icon: "bg-zinc-100 text-zinc-600",
+      accent: "bg-zinc-400",
+    },
   };
 
+  const style = styles[color];
+
   return (
-    <div className="rounded-2xl border border-[#E4E4E7] bg-white p-5">
-      <div className="flex items-center justify-between">
-        <p className="text-sm font-medium text-[#71717A]">{title}</p>
-        <div className={`rounded-xl p-2.5 ${styles[color]}`}>{icon}</div>
+    <div className="relative overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-sm font-medium text-[#71717A]">{title}</p>
+          <p className="mt-3 text-3xl font-bold tracking-tight text-[#18181B]">
+            {count}
+          </p>
+        </div>
+
+        <div className={`rounded-xl p-3 ${style.icon}`}>{icon}</div>
       </div>
 
-      <p className="mt-4 text-3xl font-bold text-[#18181B]">{count}</p>
+      <div className={`absolute bottom-0 left-0 h-1 w-full ${style.accent}`} />
     </div>
   );
 }
 
 /* Offer Card */
 function OfferCard({ offer, onView, onAccept, onDecline, responding }) {
-  const statusStyles = {
-    "Awaiting Candidate Acceptance": "bg-[#FFF7ED] text-[#C2410C]",
-    Hired: "bg-green-50 text-green-700",
-    Rejected: "bg-[#F4F4F5] text-[#71717A]",
-  };
+  const statusStyle = getStatusStyle(offer.status);
 
   return (
-    <div className="rounded-xl border border-[#E4E4E7] p-4 transition hover:border-[#FED7AA] sm:p-5">
+    <div className="rounded-2xl border border-[#E4E4E7] bg-white p-4 transition duration-200 hover:border-[#1936B8]/30 hover:shadow-md sm:p-5">
+      {/* Top section */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex min-w-0 gap-4">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#18181B] text-white">
+        <div className="flex min-w-0 gap-3.5 sm:gap-4">
+          <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E4E4E7] bg-[#F7F7F8] text-[#52525B]">
             <Building2 size={22} />
+
+            {offer.companyLogo && (
+              <img
+                src={offer.companyLogo}
+                alt={`${offer.company} logo`}
+                className="absolute inset-0 h-full w-full rounded-xl bg-white object-contain p-1"
+                onError={(event) => event.currentTarget.remove()}
+              />
+            )}
           </div>
 
           <div className="min-w-0">
-            <h3 className="font-semibold text-[#18181B]">{offer.jobTitle}</h3>
+            <h3 className="font-semibold leading-snug text-[#18181B]">
+              {offer.jobTitle}
+            </h3>
 
             <p className="mt-1 text-sm text-[#71717A]">{offer.company}</p>
 
             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-[#71717A]">
               <span className="flex items-center gap-1.5">
-                <MapPin size={14} />
+                <MapPin size={14} className="shrink-0" />
                 {offer.location}
               </span>
 
               <span className="flex items-center gap-1.5">
-                <BriefcaseBusiness size={14} />
+                <BriefcaseBusiness size={14} className="shrink-0" />
                 {offer.employmentType}
               </span>
             </div>
           </div>
         </div>
 
+        {/* Status */}
         <span
-          className={`w-fit shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${statusStyles[offer.status]}`}
+          className={`inline-flex w-fit shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold ${statusStyle.badge}`}
         >
-          {offer.status}
+          <span className={`h-1.5 w-1.5 rounded-full ${statusStyle.dot}`} />
+          {statusStyle.label}
         </span>
       </div>
 
-      <div className="mt-5 flex flex-col gap-3 border-t border-[#F4F4F5] pt-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="space-y-2">
-          <p className="flex items-center gap-2 text-sm font-medium text-[#18181B]">
-            <DollarSign size={16} className="text-[#71717A]" />
-            {offer.salary}
-          </p>
-
-          <p className="flex items-center gap-2 text-xs text-[#71717A]">
-            <CalendarDays size={15} />
-            Offer sent {offer.offerDate}
-          </p>
+      {/* Bottom section */}
+      <div className="mt-5 flex flex-col gap-4 border-t border-[#F0F0F1] pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+          <div>
+            <p className="flex items-center gap-2 text-sm font-semibold text-[#18181B]">
+              <DollarSign size={16} className="text-[#1936B8]" />
+              {offer.salary}
+            </p>
+            <p className="mt-1 flex items-center gap-2 text-xs text-[#71717A]">
+              <CalendarDays size={14} />
+              Offer sent {offer.offerDate}
+            </p>
+          </div>
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -438,15 +525,20 @@ function OfferCard({ offer, onView, onAccept, onDecline, responding }) {
               <button
                 disabled={responding}
                 onClick={onAccept}
-                className="rounded-xl bg-[#F97316] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#EA580C] disabled:opacity-60"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#1936B8] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#142B91] disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {responding ? "Saving..." : "Accept"}
+                {responding ? (
+                  <LoaderCircle size={16} className="animate-spin" />
+                ) : (
+                  <Check size={16} />
+                )}
+                {responding ? "Saving..." : "Accept offer"}
               </button>
 
               <button
                 disabled={responding}
                 onClick={onDecline}
-                className="rounded-xl border border-[#E4E4E7] px-4 py-2.5 text-sm font-semibold text-[#18181B] transition hover:bg-[#F4F4F5] disabled:opacity-60"
+                className="rounded-xl border border-[#E4E4E7] bg-white px-4 py-2.5 text-sm font-semibold text-[#52525B] transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 Reject
               </button>
@@ -455,7 +547,7 @@ function OfferCard({ offer, onView, onAccept, onDecline, responding }) {
 
           <button
             onClick={onView}
-            className="flex items-center justify-center gap-2 rounded-xl border border-[#E4E4E7] px-4 py-2.5 text-sm font-medium text-[#18181B] transition hover:border-[#F97316] hover:bg-[#FFF7ED]"
+            className="flex items-center justify-center gap-2 rounded-xl border border-[#E4E4E7] bg-white px-4 py-2.5 text-sm font-medium text-[#52525B] transition hover:border-[#1936B8]/40 hover:bg-[#1936B8]/[0.04] hover:text-[#1936B8]"
           >
             <Eye size={16} />
             View details
@@ -476,31 +568,35 @@ function OfferDetails({
   responding,
   actionError,
 }) {
+  const statusStyle = getStatusStyle(offer.status);
+
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-[#18181B]/55 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="offer-details-title"
-        className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
+        className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#E4E4E7] bg-white p-5 shadow-2xl sm:p-6"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
-        <div className="flex items-start justify-between">
-          <div>
-            <p className="text-sm text-[#71717A]">{offer.company}</p>
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-[#71717A]">
+              {offer.company}
+            </p>
 
             <h2
               id="offer-details-title"
-              className="mt-1 text-xl font-bold text-[#18181B]"
+              className="mt-1 text-xl font-bold leading-snug text-[#18181B]"
             >
               {offer.jobTitle}
             </h2>
 
-            <p className="mt-1 text-xs text-[#A1A1AA]">
+            <p className="mt-1.5 text-xs text-[#A1A1AA]">
               Formal employment offer
             </p>
           </div>
@@ -508,64 +604,59 @@ function OfferDetails({
           <button
             onClick={onClose}
             aria-label="Close offer details"
-            className="rounded-lg p-2 text-[#71717A] transition hover:bg-[#F4F4F5]"
+            className="shrink-0 rounded-xl border border-[#E4E4E7] p-2 text-[#71717A] transition hover:border-[#D4D4D8] hover:bg-[#F4F4F5] hover:text-[#18181B]"
           >
-            <X size={20} />
+            <X size={19} />
           </button>
         </div>
 
         {/* Status */}
-        <div className="mt-5 flex flex-wrap gap-2">
-          <span className="rounded-lg bg-[#F4F4F5] px-3 py-2 text-sm text-[#18181B]">
+        <div className="mt-5 flex flex-wrap items-center gap-2">
+          <span className="rounded-lg bg-[#F4F4F5] px-3 py-2 text-xs font-medium text-[#52525B]">
             {offer.employmentType}
           </span>
 
           <span
-            className={`rounded-lg px-3 py-2 text-sm font-medium ${
-              offer.status === "Hired"
-                ? "bg-green-50 text-green-700"
-                : offer.status === "Rejected"
-                  ? "bg-[#F4F4F5] text-[#71717A]"
-                  : "bg-[#FFF7ED] text-[#C2410C]"
-            }`}
+            className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold ${statusStyle.badge}`}
           >
-            {offer.status}
+            <span className={`h-1.5 w-1.5 rounded-full ${statusStyle.dot}`} />
+            {statusStyle.label}
           </span>
         </div>
 
         {/* Offer Information */}
-        <div className="mt-6">
+        <div className="mt-7">
           <h3 className="mb-3 text-sm font-semibold text-[#18181B]">
             Offer information
           </h3>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <DetailItem
-              icon={<DollarSign size={18} />}
+              icon={<DollarSign size={17} />}
               label="Offered salary"
               value={offer.salary}
             />
 
             <DetailItem
-              icon={<MapPin size={18} />}
+              icon={<MapPin size={17} />}
               label="Work location"
               value={offer.location}
             />
 
             <DetailItem
-              icon={<CalendarDays size={18} />}
+              icon={<CalendarDays size={17} />}
               label="Offer sent"
               value={offer.offerDate}
             />
 
             <DetailItem
-              icon={<Clock size={18} />}
+              icon={<Clock size={17} />}
               label="Response deadline"
               value={offer.deadline}
             />
 
             <DetailItem
-              icon={<CalendarDays size={18} />}
+              icon={<CalendarDays size={17} />}
               label="Expected start date"
               value={offer.startDate}
             />
@@ -573,10 +664,12 @@ function OfferDetails({
         </div>
 
         {/* Employer Message */}
-        <div className="mt-6">
-          <h3 className="font-semibold text-[#18181B]">Employer's message</h3>
+        <div className="mt-7">
+          <h3 className="text-sm font-semibold text-[#18181B]">
+            Employer's message
+          </h3>
 
-          <div className="mt-3 whitespace-pre-wrap rounded-xl bg-[#FAFAFA] p-4 text-sm leading-7 text-[#52525B]">
+          <div className="mt-3 whitespace-pre-wrap rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-4 text-sm leading-7 text-[#52525B]">
             {offer.message}
           </div>
         </div>
@@ -590,20 +683,24 @@ function OfferDetails({
 
         {/* Response Actions */}
         {offer.status === "Awaiting Candidate Acceptance" && (
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+          <div className="mt-7 flex flex-col gap-3 border-t border-[#E4E4E7] pt-5 sm:flex-row">
             <button
               disabled={responding}
               onClick={onAccept}
-              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#F97316] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#EA580C] disabled:opacity-60"
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#1936B8] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#142B91] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              <Check size={18} />
+              {responding ? (
+                <LoaderCircle size={17} className="animate-spin" />
+              ) : (
+                <Check size={18} />
+              )}
               {responding ? "Saving..." : "Accept offer"}
             </button>
 
             <button
               disabled={responding}
               onClick={onDecline}
-              className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-[#E4E4E7] px-4 py-3 text-sm font-semibold text-[#18181B] transition hover:bg-[#F4F4F5] disabled:opacity-60"
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-[#E4E4E7] bg-white px-4 py-3 text-sm font-semibold text-[#52525B] transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-60"
             >
               <X size={18} />
               Reject offer
@@ -614,7 +711,7 @@ function OfferDetails({
         {offer.status !== "Awaiting Candidate Acceptance" && (
           <button
             onClick={onClose}
-            className="mt-6 w-full rounded-xl bg-[#18181B] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#27272A]"
+            className="mt-7 w-full rounded-xl bg-[#18181B] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#27272A]"
           >
             Close
           </button>
@@ -627,10 +724,10 @@ function OfferDetails({
 /* Detail Item */
 function DetailItem({ icon, label, value }) {
   return (
-    <div className="rounded-xl border border-[#E4E4E7] p-4">
-      <div className="flex items-center gap-2 text-[#71717A]">
+    <div className="rounded-xl border border-[#E4E4E7] bg-white p-4 transition hover:border-[#1936B8]/20">
+      <div className="flex items-center gap-2 text-[#1936B8]">
         {icon}
-        <span className="text-xs font-medium">{label}</span>
+        <span className="text-xs font-medium text-[#71717A]">{label}</span>
       </div>
 
       <p className="mt-2 break-words text-sm font-semibold text-[#18181B]">
@@ -643,7 +740,7 @@ function DetailItem({ icon, label, value }) {
 /* Error Message */
 function ErrorMessage({ message }) {
   return (
-    <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+    <div className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
       <AlertCircle size={18} className="mt-0.5 shrink-0" />
       <p>{message}</p>
     </div>

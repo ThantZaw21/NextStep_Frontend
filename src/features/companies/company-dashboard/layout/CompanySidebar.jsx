@@ -12,11 +12,8 @@ import {
   Building2,
   UserRoundCog,
   LogOut,
-  Briefcase,
   ContactRound,
   ChevronRight,
-  PanelLeftClose,
-  PanelLeftOpen,
 } from "lucide-react";
 
 const navigationGroups = [
@@ -73,8 +70,7 @@ const navigationGroups = [
   },
 ];
 
-export default function CompanySidebar() {
-  const [collapsed, setCollapsed] = useState(false);
+export default function CompanySidebar({ collapsed = false }) {
   const [unreadApplicantsCount, setUnreadApplicantsCount] = useState(0);
 
   const navigate = useNavigate();
@@ -177,14 +173,15 @@ export default function CompanySidebar() {
     }
   };
 
+  // Navigation link styles.
   const linkClass = ({ isActive }) => `
-    group relative flex h-[44px] items-center rounded-[13px]
+    group relative flex h-[46px] items-center rounded-xl
     text-[13px] font-medium transition-all duration-200
     ${collapsed ? "justify-center px-0" : "justify-between px-3.5"}
     ${
       isActive
-        ? "bg-[#4F46E5] text-white shadow-[0_5px_14px_rgba(79,70,229,0.18)]"
-        : "text-[#626274] hover:bg-[#F4F5FC] hover:text-[#3435B8]"
+        ? "bg-[#18181B] text-white shadow-sm"
+        : "text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#18181B]"
     }
   `;
 
@@ -192,69 +189,51 @@ export default function CompanySidebar() {
     <aside
       className={`
         sticky top-0 z-30 flex h-screen shrink-0 flex-col
-        border-r border-[#EAEAF2] bg-white
-        shadow-[4px_0_20px_rgba(30,30,60,0.025)]
+        border-r border-[#E4E4E7] bg-white
         transition-[width] duration-300 ease-in-out
-        ${collapsed ? "w-[76px]" : "w-[270px]"}
+        ${collapsed ? "w-[76px]" : "w-[260px]"}
       `}
     >
       {/* BRAND HEADER */}
       <div
         className={`
-          flex h-[88px] shrink-0 items-center border-b border-[#EAEAF2]
-          transition-all duration-300
-          ${
-            collapsed
-              ? "flex-col justify-center gap-1 px-1"
-              : "justify-between px-5"
-          }
-        `}
+    relative flex h-[76px] shrink-0 items-center
+    border-b border-[#E4E4E7] bg-white
+    transition-all duration-300
+    ${collapsed ? "justify-center px-2" : "px-5"}
+  `}
       >
-        {/* LOGO */}
         <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#4F46E5] text-white">
-            <Briefcase size={21} strokeWidth={2} />
+          {/* BRAND LOGO */}
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#ffffff] shadow-sm">
+            <img
+              src="/images/logo1.png"
+              alt="NextStep Logo"
+              className="h-8 w-8 object-contain"
+            />
           </div>
 
+          {/* BRAND NAME */}
           {!collapsed && (
             <div className="min-w-0">
-              <h1 className="text-lg font-bold tracking-tight text-[#202033]">
+              <h1 className="text-[19px] font-bold leading-tight tracking-[-0.7px] text-[#18181B]">
                 NextStep
               </h1>
-              <p className="text-[11px] font-medium text-[#A1A1AA]">
-                Company Portal
+
+              <p className="mt-1 text-[9px] font-semibold uppercase tracking-[2px] text-[#A1A1AA]">
+                Company Workspace
               </p>
             </div>
           )}
         </div>
-
-        {/* DESKTOP TOGGLE */}
-        <button
-          type="button"
-          onClick={() => setCollapsed((prev) => !prev)}
-          title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className={`
-            hidden shrink-0 items-center justify-center rounded-lg
-            text-[#71717A] transition-colors
-            hover:bg-[#EEF2FF] hover:text-[#4F46E5]
-            lg:flex
-            ${collapsed ? "h-7 w-9" : "h-9 w-9"}
-          `}
-        >
-          {collapsed ? (
-            <PanelLeftOpen size={18} />
-          ) : (
-            <PanelLeftClose size={19} />
-          )}
-        </button>
       </div>
 
       {/* NAVIGATION */}
-      <nav className="flex-1 space-y-8 overflow-y-auto overflow-x-hidden px-3 py-6">
+      <nav className="flex-1 space-y-8 overflow-y-auto overflow-x-hidden px-3 py-7">
         {navigationGroups.map((group) => (
           <div key={group.title}>
             {!collapsed && (
-              <p className="mb-3 overflow-hidden whitespace-nowrap px-3 text-[10px] font-semibold tracking-[1.4px] text-[#A3A3B3]">
+              <p className="mb-3 overflow-hidden whitespace-nowrap px-3 text-[10px] font-semibold tracking-[1.5px] text-[#A1A1AA]">
                 {group.title}
               </p>
             )}
@@ -290,7 +269,7 @@ export default function CompanySidebar() {
                               ${
                                 isActive
                                   ? "text-white"
-                                  : "text-[#858598] group-hover:text-[#4F46E5]"
+                                  : "text-[#71717A] group-hover:text-[#18181B]"
                               }
                             `}
                           />
@@ -307,11 +286,11 @@ export default function CompanySidebar() {
                                 className={`
                                   flex h-5 min-w-5 shrink-0 items-center
                                   justify-center rounded-full px-1.5
-                                  text-[10px] font-bold
+                                  text-[10px] font-semibold
                                   ${
                                     isActive
-                                      ? "bg-white text-[#4F46E5]"
-                                      : "bg-red-500 text-white"
+                                      ? "bg-white text-[#18181B]"
+                                      : "bg-red-600 text-white"
                                   }
                                 `}
                               >
@@ -323,7 +302,7 @@ export default function CompanySidebar() {
                               isActive && (
                                 <ChevronRight
                                   size={15}
-                                  className="shrink-0 text-white/80"
+                                  className="shrink-0 text-white/70"
                                 />
                               )
                             )}
@@ -333,7 +312,7 @@ export default function CompanySidebar() {
                         {collapsed &&
                           isApplicants &&
                           unreadApplicantsCount > 0 && (
-                            <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-white" />
+                            <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-red-600 ring-2 ring-white" />
                           )}
                       </>
                     )}
@@ -344,54 +323,6 @@ export default function CompanySidebar() {
           </div>
         ))}
       </nav>
-
-      {/* BOTTOM SECTION */}
-      <div className="shrink-0 border-t border-[#F0F0F5] px-3 pb-5 pt-4">
-        {/* COMPANY PROFILE */}
-        {/* <div
-          className={`
-            mb-3 flex items-center gap-3 rounded-[14px]
-            border border-[#EEEEF4] bg-[#FAFAFD] p-2.5
-            ${collapsed ? "justify-center" : ""}
-          `}
-          title={collapsed ? "Company Workspace" : undefined}
-        >
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E9EBFF] text-sm font-bold text-[#4F46E5]">
-            C
-          </div>
-
-          {!collapsed && (
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[12px] font-semibold text-[#272735]">
-                Company Workspace
-              </p>
-              <p className="mt-1 text-[10px] text-[#9999A9]">Company Account</p>
-            </div>
-          )}
-
-          {!collapsed && (
-            <div className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" />
-          )}
-        </div> */}
-
-        {/* LOGOUT */}
-        <button
-          type="button"
-          onClick={handleLogout}
-          title={collapsed ? "Sign out" : undefined}
-          className={`
-            flex h-[44px] w-full items-center gap-3 rounded-[12px]
-            text-[13px] font-medium text-[#777789]
-            transition-all duration-200
-            hover:bg-red-50 hover:text-red-500
-            ${collapsed ? "justify-center px-0" : "px-3.5"}
-          `}
-        >
-          <LogOut size={18} strokeWidth={1.8} className="shrink-0" />
-
-          {!collapsed && <span>Sign out</span>}
-        </button>
-      </div>
     </aside>
   );
 }

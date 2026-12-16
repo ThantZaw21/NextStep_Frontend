@@ -10,16 +10,17 @@ import {
   Eye,
   MapPin,
   Search,
-  X,
   ArrowUpRight,
 } from "lucide-react";
 import api from "../../../../services/axios";
+
+const BRAND = "#1936B8";
+
 export default function SavedJobs() {
   const navigate = useNavigate();
 
   const [jobs, setJobs] = useState([]);
   const [search, setSearch] = useState("");
-  const [selectedJob, setSelectedJob] = useState(null);
   const [loading, setLoading] = useState(true);
   const [removingId, setRemovingId] = useState(null);
   const [error, setError] = useState("");
@@ -63,7 +64,6 @@ export default function SavedJobs() {
       .map((savedJob) => {
         const job = savedJob.job;
         const company = job.company;
-
         const salary = job.salary;
 
         let salaryText = "Negotiable";
@@ -103,6 +103,7 @@ export default function SavedJobs() {
           title: job.title || "Untitled position",
           company:
             company?.name || company?.company_name || "Company not specified",
+          companyLogo: getCompanyLogo(company),
           location: job.location || "Location not specified",
           type:
             job.employment_type?.label ||
@@ -147,10 +148,6 @@ export default function SavedJobs() {
       setJobs((previousJobs) =>
         previousJobs.filter((savedJob) => savedJob.job_id !== job.id),
       );
-
-      if (selectedJob?.id === job.id) {
-        setSelectedJob(null);
-      }
     } catch (error) {
       console.error("Failed to remove saved job:", error);
 
@@ -178,8 +175,8 @@ export default function SavedJobs() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 rounded-xl border border-[#FED7AA] bg-[#FFF7ED] px-4 py-3">
-          <Bookmark size={18} className="text-[#F97316]" />
+        <div className="flex items-center gap-2 rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] px-4 py-3">
+          <Bookmark size={18} className="text-[#1936B8]" />
 
           <span className="text-sm font-medium text-[#18181B]">
             {formattedJobs.length} saved jobs
@@ -212,7 +209,7 @@ export default function SavedJobs() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search jobs or companies..."
-              className="w-full rounded-xl border border-[#E4E4E7] bg-white py-2.5 pl-10 pr-4 text-sm outline-none transition focus:border-[#F97316]"
+              className="w-full rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] py-2.5 pl-10 pr-4 text-sm text-[#18181B] outline-none transition placeholder:text-[#A1A1AA] focus:border-[#1936B8] focus:ring-2 focus:ring-[#1936B8]/10"
             />
           </div>
         </div>
@@ -231,7 +228,7 @@ export default function SavedJobs() {
 
             <button
               onClick={fetchSavedJobs}
-              className="mt-4 rounded-xl bg-[#18181B] px-5 py-2.5 text-sm font-medium text-white"
+              className="mt-4 rounded-xl bg-[#1936B8] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[#142B91]"
             >
               Try again
             </button>
@@ -246,7 +243,7 @@ export default function SavedJobs() {
                 key={job.savedJobId}
                 job={job}
                 removing={removingId === job.id}
-                onView={() => setSelectedJob(job)}
+                onView={() => navigate(`/jobs/${job.id}`)}
                 onRemove={() => handleRemove(job)}
               />
             ))}
@@ -273,16 +270,6 @@ export default function SavedJobs() {
           </div>
         )}
       </div>
-
-      {/* Job details modal */}
-      {selectedJob && (
-        <JobDetails
-          job={selectedJob}
-          onClose={() => setSelectedJob(null)}
-          onRemove={() => handleRemove(selectedJob)}
-          onApply={() => navigate(`/jobs/${selectedJob.id}`)}
-        />
-      )}
     </div>
   );
 }
@@ -290,12 +277,10 @@ export default function SavedJobs() {
 /* Saved Job Card */
 function SavedJobCard({ job, onView, onRemove, removing }) {
   return (
-    <div className="rounded-xl border border-[#E4E4E7] p-4 transition hover:border-[#FED7AA] sm:p-5">
+    <div className="rounded-xl border border-[#E4E4E7] p-4 transition hover:border-[#1936B8]/40 hover:shadow-sm sm:p-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 gap-4">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#18181B] text-white">
-            <Building2 size={22} />
-          </div>
+          <CompanyAvatar logo={job.companyLogo} name={job.company} />
 
           <div className="min-w-0">
             <h3 className="font-semibold text-[#18181B]">{job.title}</h3>
@@ -344,7 +329,7 @@ function SavedJobCard({ job, onView, onRemove, removing }) {
 
         <button
           onClick={onView}
-          className="flex items-center justify-center gap-2 rounded-xl border border-[#E4E4E7] px-4 py-2.5 text-sm font-medium text-[#18181B] transition hover:border-[#F97316] hover:bg-[#FFF7ED]"
+          className="flex items-center justify-center gap-2 rounded-xl border border-[#E4E4E7] px-4 py-2.5 text-sm font-medium text-[#1936B8] transition hover:border-[#1936B8] hover:bg-[#1936B8]/5"
         >
           <Eye size={16} />
           View details
@@ -355,95 +340,32 @@ function SavedJobCard({ job, onView, onRemove, removing }) {
   );
 }
 
-/* Job Details Modal */
-function JobDetails({ job, onClose, onRemove, onApply }) {
+function getCompanyLogo(company) {
+  const image =
+    company?.logo_url ||
+    company?.logo ||
+    company?.profile_photo_url ||
+    company?.profile_image_url ||
+    company?.image_url ||
+    company?.image?.url;
+
+  if (typeof image === "string") return image;
+
+  return image?.url || null;
+}
+
+function CompanyAvatar({ logo, name }) {
   return (
-    <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4"
-      onClick={onClose}
-    >
-      <div
-        className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-start justify-between">
-          <div>
-            <p className="text-sm text-[#71717A]">{job.company}</p>
-
-            <h2 className="mt-1 text-xl font-bold text-[#18181B]">
-              {job.title}
-            </h2>
-          </div>
-
-          <button
-            onClick={onClose}
-            className="rounded-lg p-2 text-[#71717A] hover:bg-[#F4F4F5]"
-          >
-            <X size={20} />
-          </button>
-        </div>
-
-        <div className="mt-5 flex flex-wrap gap-2">
-          <span className="rounded-lg bg-[#F4F4F5] px-3 py-2 text-sm text-[#18181B]">
-            {job.type}
-          </span>
-
-          <span className="rounded-lg bg-[#F4F4F5] px-3 py-2 text-sm text-[#18181B]">
-            {job.location}
-          </span>
-        </div>
-
-        <div className="mt-5 rounded-xl border border-[#E4E4E7] p-4">
-          <p className="text-xs font-medium text-[#71717A]">Salary</p>
-
-          <p className="mt-2 font-semibold text-[#18181B]">{job.salary}</p>
-        </div>
-
-        <div className="mt-6">
-          <h3 className="font-semibold text-[#18181B]">Required skills</h3>
-
-          <div className="mt-3 flex flex-wrap gap-2">
-            {job.skills.length > 0 ? (
-              job.skills.map((skill) => (
-                <span
-                  key={skill}
-                  className="rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] px-3 py-1.5 text-xs font-medium text-[#18181B]"
-                >
-                  {skill}
-                </span>
-              ))
-            ) : (
-              <p className="text-sm text-[#71717A]">No skills specified.</p>
-            )}
-          </div>
-        </div>
-
-        <div className="mt-6">
-          <h3 className="font-semibold text-[#18181B]">About this position</h3>
-
-          <div className="mt-3 rounded-xl bg-[#FAFAFA] p-4 text-sm leading-7 text-[#52525B]">
-            {job.description}
-          </div>
-        </div>
-
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-          <button
-            onClick={onRemove}
-            className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-red-200 px-4 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-50"
-          >
-            <BookmarkX size={18} />
-            Remove saved job
-          </button>
-
-          <button
-            onClick={onApply}
-            className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#F97316] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#EA580C]"
-          >
-            View job
-            <ArrowUpRight size={18} />
-          </button>
-        </div>
-      </div>
+    <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#18181B] text-white">
+      <Building2 size={22} />
+      {logo && (
+        <img
+          src={logo}
+          alt={`${name} logo`}
+          className="absolute inset-0 h-full w-full rounded-xl bg-white object-contain"
+          onError={(event) => event.currentTarget.remove()}
+        />
+      )}
     </div>
   );
 }

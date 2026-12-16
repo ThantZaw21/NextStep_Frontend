@@ -8,13 +8,13 @@ import {
   UserX,
   MapPin,
   CalendarDays,
+  ChevronRight,
   Eye,
   ChevronDown,
   SlidersHorizontal,
   BriefcaseBusiness,
   ArrowUpRight,
   X,
-  LoaderCircle,
   RefreshCw,
   GraduationCap,
   Award,
@@ -23,13 +23,13 @@ import {
 import api from "../../../../services/axios";
 
 const statusStyles = {
-  Submitted: "bg-amber-50 text-amber-700 ring-amber-100",
-  "Under Review": "bg-amber-50 text-amber-700 ring-amber-100",
-  Shortlisted: "bg-emerald-50 text-emerald-700 ring-emerald-100",
-  Interview: "bg-blue-50 text-blue-700 ring-blue-100",
-  "Awaiting Candidate Acceptance": "bg-violet-50 text-violet-700 ring-violet-100",
-  Rejected: "bg-red-50 text-red-600 ring-red-100",
-  Hired: "bg-violet-50 text-violet-700 ring-violet-100",
+  Submitted: "bg-amber-50 text-amber-700 ring-amber-200",
+  "Under Review": "bg-amber-50 text-amber-700 ring-amber-200",
+  Shortlisted: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+  Interview: "bg-blue-50 text-blue-700 ring-blue-200",
+  "Awaiting Candidate Acceptance": "bg-amber-50 text-amber-700 ring-amber-200",
+  Rejected: "bg-red-50 text-red-700 ring-red-200",
+  Hired: "bg-emerald-50 text-emerald-700 ring-emerald-200",
   Withdrawn: "bg-gray-100 text-gray-600 ring-gray-200",
 };
 
@@ -71,19 +71,20 @@ function StatusBadge({ status }) {
 
 function StatCard({ label, value, icon: Icon, color, description }) {
   return (
-    <div className="rounded-2xl border border-[#EAEAF2] bg-white p-5">
-      <div className="flex items-center justify-between">
-        <div>
+    <div className="rounded-xl border border-[#E4E4E7] bg-white p-5 transition-colors hover:border-[#D4D4D8]">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
           <p className="text-[13px] font-medium text-[#71717A]">{label}</p>
-          <h3 className="mt-2 text-[28px] font-bold tracking-tight text-[#202033]">
+
+          <h3 className="mt-2 text-[28px] font-bold tracking-tight text-[#18181B]">
             {value}
           </h3>
         </div>
 
         <div
-          className={`flex h-11 w-11 items-center justify-center rounded-xl ${color}`}
+          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${color}`}
         >
-          <Icon size={21} />
+          <Icon size={20} strokeWidth={1.8} />
         </div>
       </div>
 
@@ -156,6 +157,7 @@ export default function Applicants() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [jobFilter, setJobFilter] = useState("All");
+
   const profilePhotoUrls = useRef([]);
 
   // Retrieve company applicants from Laravel.
@@ -163,10 +165,12 @@ export default function Applicants() {
     try {
       profilePhotoUrls.current.forEach(URL.revokeObjectURL);
       profilePhotoUrls.current = [];
+
       setLoading(true);
       setError("");
 
       const response = await api.get("/v1/company/applicants");
+
       // Supports both direct pagination and wrapped API responses.
       const paginationData = response?.data;
 
@@ -177,6 +181,7 @@ export default function Applicants() {
           : [];
 
       const formattedApplicants = applicationData.map(formatApplicant);
+
       const withPhotos = await Promise.all(
         formattedApplicants.map(async (applicant) => {
           try {
@@ -184,8 +189,10 @@ export default function Applicants() {
               `/v1/company/applicants/${applicant.id}/photo`,
               { responseType: "blob" },
             );
+
             const photoUrl = URL.createObjectURL(photo);
             profilePhotoUrls.current.push(photoUrl);
+
             return { ...applicant, profilePhoto: photoUrl };
           } catch {
             // Applicants without a profile photo use their initials.
@@ -230,7 +237,7 @@ export default function Applicants() {
         label: "Total Applicants",
         value: applicants.length,
         icon: Users,
-        color: "bg-indigo-50 text-indigo-600",
+        color: "bg-[#F4F4F5] text-[#18181B]",
         description: "All submitted applications",
       },
       {
@@ -300,24 +307,25 @@ export default function Applicants() {
   return (
     <div className="mx-auto w-full max-w-[1600px] space-y-7">
       {/* Page heading */}
-      <section className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="mb-2 flex items-center gap-2 text-xs font-medium text-[#A1A1AA]">
-            <BriefcaseBusiness size={14} />
-            <span>Company</span>
-            <span>/</span>
-            <span className="text-indigo-600">Applicants</span>
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div className="min-w-0">
+          <div className="mb-1.5 flex items-center gap-2 text-xs font-medium text-zinc-400">
+            <span>Workspace</span>
+            <ChevronRight size={13} className="text-zinc-300" />
+            <span className="text-zinc-600">Applicants</span>
           </div>
 
-          <h1 className="text-2xl font-bold tracking-tight text-[#202033] sm:text-[28px]">
-            Applicants
-          </h1>
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h1 className="text-2xl font-bold tracking-tight text-[#18181B] sm:text-[27px]">
+              Manage Applicants
+            </h1>
 
-          <p className="mt-1.5 text-sm text-[#71717A]">
-            Review candidates and manage your recruitment process.
-          </p>
+            <p className="text-sm text-zinc-500">
+              Review applicants and manage candidate applications.{" "}
+            </p>
+          </div>
         </div>
-      </section>
+      </div>
 
       {/* Statistics */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -327,21 +335,22 @@ export default function Applicants() {
       </section>
 
       {/* Applicants list */}
-      <section className="overflow-hidden rounded-2xl border border-[#EAEAF2] bg-white">
+      <section className="overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white">
         {/* Search and filters */}
-        <div className="flex flex-col gap-4 border-b border-[#F0F0F5] px-5 py-5 sm:px-6">
+        <div className="flex flex-col gap-5 border-b border-[#E4E4E7] px-5 py-5 sm:px-6">
           <div>
-            <h2 className="text-[15px] font-bold text-[#202033]">
+            <h2 className="text-[15px] font-bold text-[#18181B]">
               Candidate Applications
             </h2>
 
-            <p className="mt-1 text-xs text-[#A1A1AA]">
+            <p className="mt-1 text-xs text-[#71717A]">
               Search, review, and manage candidates who applied to your jobs.
             </p>
           </div>
 
-          <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
-            <div className="relative lg:w-[300px]">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            {/* Search */}
+            <div className="relative w-full lg:max-w-[340px]">
               <Search
                 size={16}
                 className="absolute left-3 top-1/2 -translate-y-1/2 text-[#A1A1AA]"
@@ -351,7 +360,7 @@ export default function Applicants() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search candidates, skills, or headline..."
-                className="h-10 w-full rounded-xl border border-[#EAEAF2] bg-[#FAFAFC] pl-9 pr-9 text-[13px] outline-none transition placeholder:text-[#A1A1AA] focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-50"
+                className="h-10 w-full rounded-xl border border-[#E4E4E7] bg-white pl-9 pr-9 text-[13px] text-[#18181B] outline-none transition placeholder:text-[#A1A1AA] hover:border-[#D4D4D8] focus:border-[#18181B] focus:ring-2 focus:ring-[#18181B]/5"
               />
 
               {search && (
@@ -359,24 +368,25 @@ export default function Applicants() {
                   type="button"
                   onClick={() => setSearch("")}
                   aria-label="Clear search"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#A1A1AA] hover:text-[#52525B]"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#A1A1AA] transition hover:text-[#18181B]"
                 >
                   <X size={15} />
                 </button>
               )}
             </div>
 
+            {/* Filters */}
             <div className="flex flex-col gap-2 sm:flex-row">
               <div className="relative">
                 <SlidersHorizontal
                   size={14}
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#A1A1AA]"
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#71717A]"
                 />
 
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  className="h-10 w-full appearance-none rounded-xl border border-[#EAEAF2] bg-white pl-9 pr-9 text-[13px] outline-none focus:border-indigo-400 sm:w-auto"
+                  className="h-10 w-full appearance-none rounded-xl border border-[#E4E4E7] bg-white pl-9 pr-9 text-[13px] text-[#3F3F46] outline-none transition hover:border-[#D4D4D8] focus:border-[#18181B] sm:w-auto"
                 >
                   <option value="all">All Status</option>
                   <option value="submitted">Submitted</option>
@@ -399,7 +409,7 @@ export default function Applicants() {
                 <select
                   value={jobFilter}
                   onChange={(e) => setJobFilter(e.target.value)}
-                  className="h-10 w-full appearance-none rounded-xl border border-[#EAEAF2] bg-white pl-3 pr-9 text-[13px] outline-none focus:border-indigo-400 sm:w-auto"
+                  className="h-10 w-full appearance-none rounded-xl border border-[#E4E4E7] bg-white pl-3 pr-9 text-[13px] text-[#3F3F46] outline-none transition hover:border-[#D4D4D8] focus:border-[#18181B] sm:w-auto"
                 >
                   <option value="All">All Jobs</option>
 
@@ -420,13 +430,16 @@ export default function Applicants() {
         </div>
 
         {/* Result count */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F3F3F7] bg-[#FCFCFE] px-5 py-3 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4E4E7] bg-[#FAFAFA] px-5 py-3 sm:px-6">
           <p className="text-xs text-[#71717A]">
             Showing{" "}
-            <strong className="text-[#27272A]">
+            <strong className="font-semibold text-[#18181B]">
               {filteredApplicants.length}
             </strong>{" "}
-            of <strong className="text-[#27272A]">{applicants.length}</strong>{" "}
+            of{" "}
+            <strong className="font-semibold text-[#18181B]">
+              {applicants.length}
+            </strong>{" "}
             applications
           </p>
 
@@ -434,7 +447,7 @@ export default function Applicants() {
             <button
               type="button"
               onClick={clearFilters}
-              className="text-xs font-semibold text-indigo-600 hover:text-indigo-800"
+              className="text-xs font-semibold text-[#52525B] transition hover:text-[#18181B]"
             >
               Clear filters
             </button>
@@ -442,62 +455,53 @@ export default function Applicants() {
         </div>
 
         {/* Loading state */}
-        {/* Loading state */}
         {loading ? (
-          <div className="divide-y divide-[#F1F1F5]">
+          <div className="divide-y divide-[#F4F4F5]">
             {[1, 2, 3].map((item) => (
               <div
                 key={item}
                 className="flex animate-pulse gap-4 px-5 py-6 sm:px-6"
               >
-                {/* Avatar placeholder */}
-                <div className="h-12 w-12 shrink-0 rounded-full bg-[#F0F0F5]" />
+                <div className="h-12 w-12 shrink-0 rounded-full bg-[#F4F4F5]" />
 
                 <div className="min-w-0 flex-1 space-y-3">
-                  {/* Name and status */}
                   <div className="flex items-center gap-3">
-                    <div className="h-4 w-32 rounded-md bg-[#F0F0F5]" />
-                    <div className="h-5 w-20 rounded-full bg-[#F0F0F5]" />
+                    <div className="h-4 w-32 rounded-md bg-[#F4F4F5]" />
+                    <div className="h-5 w-24 rounded-full bg-[#F4F4F5]" />
                   </div>
 
-                  {/* Email */}
-                  <div className="h-3 w-44 rounded-md bg-[#F0F0F5]" />
+                  <div className="h-3 w-44 rounded-md bg-[#F4F4F5]" />
+                  <div className="h-3 w-56 max-w-full rounded-md bg-[#F4F4F5]" />
 
-                  {/* Headline */}
-                  <div className="h-3 w-56 max-w-full rounded-md bg-[#F0F0F5]" />
-
-                  {/* Details */}
                   <div className="flex flex-wrap gap-2">
-                    <div className="h-7 w-28 rounded-lg bg-[#F0F0F5]" />
-                    <div className="h-7 w-32 rounded-lg bg-[#F0F0F5]" />
+                    <div className="h-7 w-28 rounded-lg bg-[#F4F4F5]" />
+                    <div className="h-7 w-32 rounded-lg bg-[#F4F4F5]" />
                   </div>
 
-                  {/* Applied job */}
-                  <div className="h-12 w-full max-w-xl rounded-xl bg-[#F0F0F5]" />
+                  <div className="h-12 w-full max-w-xl rounded-xl bg-[#F4F4F5]" />
                 </div>
 
-                {/* Action placeholder */}
-                <div className="hidden h-9 w-28 shrink-0 rounded-xl bg-[#F0F0F5] xl:block" />
+                <div className="hidden h-9 w-28 shrink-0 rounded-xl bg-[#F4F4F5] xl:block" />
               </div>
             ))}
           </div>
         ) : error ? (
           /* Error state */
           <div className="px-5 py-16 text-center">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-500">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-600">
               <X size={23} />
             </div>
 
-            <h3 className="text-sm font-bold text-[#27272A]">
+            <h3 className="text-sm font-bold text-[#18181B]">
               Unable to load applicants
             </h3>
 
-            <p className="mt-1.5 text-xs text-[#A1A1AA]">{error}</p>
+            <p className="mt-1.5 text-xs text-[#71717A]">{error}</p>
 
             <button
               type="button"
               onClick={fetchApplicants}
-              className="mt-5 inline-flex h-9 items-center gap-2 rounded-xl bg-indigo-600 px-4 text-xs font-semibold text-white transition hover:bg-indigo-700"
+              className="mt-5 inline-flex h-9 items-center gap-2 rounded-xl bg-[#18181B] px-4 text-xs font-semibold text-white transition hover:bg-[#27272A]"
             >
               <RefreshCw size={14} />
               Try again
@@ -505,17 +509,17 @@ export default function Applicants() {
           </div>
         ) : (
           /* Applicant results */
-          <div className="divide-y divide-[#F1F1F5]">
+          <div className="divide-y divide-[#E4E4E7]">
             {filteredApplicants.length > 0 ? (
               filteredApplicants.map((applicant) => (
                 <article
                   key={applicant.id}
-                  className="group px-5 py-5 transition-colors hover:bg-[#FCFCFE] sm:px-6"
+                  className="group px-5 py-6 transition-colors hover:bg-[#FAFAFA] sm:px-6"
                 >
                   <div className="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
-                    <div className="flex min-w-0 items-start gap-3.5">
-                      {/* Applicant initials */}
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-indigo-100 bg-indigo-50 text-sm font-bold text-indigo-700">
+                    <div className="flex min-w-0 items-start gap-4">
+                      {/* Applicant avatar */}
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#E4E4E7] bg-[#F4F4F5] text-sm font-bold text-[#52525B]">
                         {applicant.profilePhoto ? (
                           <img
                             src={applicant.profilePhoto}
@@ -530,31 +534,31 @@ export default function Applicants() {
                       <div className="min-w-0 flex-1">
                         {/* Name and status */}
                         <div className="flex flex-wrap items-center gap-2.5">
-                          <h3 className="text-sm font-bold text-[#27272A] group-hover:text-indigo-700 sm:text-[15px]">
+                          <h3 className="text-sm font-bold text-[#18181B] sm:text-[15px]">
                             {applicant.name}
                           </h3>
 
                           <StatusBadge status={applicant.status} />
                         </div>
 
-                        <p className="mt-1 text-xs text-[#A1A1AA]">
+                        <p className="mt-1 text-xs text-[#71717A]">
                           {applicant.email}
                         </p>
 
                         {/* Professional headline */}
-                        <p className="mt-2 text-xs font-medium text-[#52525B]">
+                        <p className="mt-2 text-xs font-medium text-[#3F3F46]">
                           {applicant.headline}
                         </p>
 
                         {/* Education */}
                         {applicant.education.length > 0 && (
-                          <div className="mt-2 flex items-start gap-2 text-xs text-[#71717A]">
+                          <div className="mt-3 flex items-start gap-2.5 text-xs text-[#71717A]">
                             <GraduationCap
-                              size={14}
+                              size={15}
                               className="mt-0.5 shrink-0 text-[#A1A1AA]"
                             />
 
-                            <div>
+                            <div className="space-y-1">
                               {applicant.education.map((education) => (
                                 <p
                                   key={
@@ -562,7 +566,7 @@ export default function Applicants() {
                                     `${education.institution}-${education.degree}`
                                   }
                                 >
-                                  <span className="font-medium text-[#52525B]">
+                                  <span className="font-medium text-[#3F3F46]">
                                     {education.degree || "Education"}
                                   </span>
                                   {education.major && ` · ${education.major}`}
@@ -578,13 +582,13 @@ export default function Applicants() {
 
                         {/* Work experience */}
                         {applicant.experiences.length > 0 && (
-                          <div className="mt-2 flex items-start gap-2 text-xs text-[#71717A]">
+                          <div className="mt-3 flex items-start gap-2.5 text-xs text-[#71717A]">
                             <BriefcaseBusiness
                               size={14}
                               className="mt-0.5 shrink-0 text-[#A1A1AA]"
                             />
 
-                            <div>
+                            <div className="space-y-1">
                               {applicant.experiences.map((experience) => (
                                 <p
                                   key={
@@ -592,7 +596,7 @@ export default function Applicants() {
                                     `${experience.job_title}-${experience.company_name}`
                                   }
                                 >
-                                  <span className="font-medium text-[#52525B]">
+                                  <span className="font-medium text-[#3F3F46]">
                                     {experience.job_title}
                                   </span>
                                   {experience.company_name &&
@@ -605,15 +609,15 @@ export default function Applicants() {
 
                         {/* Location and application date */}
                         <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-[#71717A]">
-                          <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#F8F8FB] px-2.5 py-1.5">
-                            <MapPin size={13} className="text-[#A1A1AA]" />
+                          <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#F4F4F5] px-2.5 py-1.5">
+                            <MapPin size={13} className="text-[#71717A]" />
                             {applicant.location}
                           </span>
 
-                          <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#F8F8FB] px-2.5 py-1.5">
+                          <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#F4F4F5] px-2.5 py-1.5">
                             <CalendarDays
                               size={13}
-                              className="text-[#A1A1AA]"
+                              className="text-[#71717A]"
                             />
                             {applicant.appliedAt
                               ? new Date(
@@ -623,16 +627,19 @@ export default function Applicants() {
                           </span>
                         </div>
 
-                        <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-indigo-100 bg-indigo-50/60 px-3.5 py-3 sm:max-w-xl">
+                        {/* Applied job */}
+                        <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] px-3.5 py-3 sm:max-w-xl">
                           <BriefcaseBusiness
                             size={15}
-                            className="mt-0.5 shrink-0 text-indigo-600"
+                            className="mt-0.5 shrink-0 text-[#52525B]"
                           />
+
                           <div className="min-w-0">
-                            <p className="text-[10px] font-semibold uppercase tracking-wide text-indigo-500">
+                            <p className="text-[10px] font-semibold uppercase tracking-wide text-[#71717A]">
                               Applied for
                             </p>
-                            <p className="mt-0.5 break-words text-sm font-semibold text-indigo-900">
+
+                            <p className="mt-0.5 break-words text-sm font-semibold text-[#18181B]">
                               {applicant.jobTitle}
                             </p>
                           </div>
@@ -644,7 +651,7 @@ export default function Applicants() {
                             {applicant.skills.map((skill, index) => (
                               <span
                                 key={`${skill}-${index}`}
-                                className="rounded-md border border-[#EEEEF3] bg-[#F8F8FB] px-2.5 py-1 text-[10px] font-medium text-[#71717A]"
+                                className="rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1 text-[10px] font-medium text-[#52525B]"
                               >
                                 {skill}
                               </span>
@@ -653,7 +660,7 @@ export default function Applicants() {
                         )}
 
                         {/* Certifications and resume availability */}
-                        <div className="mt-3 flex flex-wrap gap-3">
+                        <div className="mt-3 flex flex-wrap gap-4">
                           {applicant.certifications.length > 0 && (
                             <span className="inline-flex items-center gap-1.5 text-[11px] text-[#71717A]">
                               <Award size={13} className="text-[#A1A1AA]" />
@@ -674,13 +681,13 @@ export default function Applicants() {
                     </div>
 
                     {/* View details */}
-                    <div className="flex items-center justify-end border-t border-[#F1F1F5] pt-4 xl:border-0 xl:pt-0">
+                    <div className="flex items-center justify-end border-t border-[#E4E4E7] pt-4 xl:border-0 xl:pt-0">
                       <button
                         type="button"
                         onClick={() =>
                           navigate(`/company/applicants/${applicant.id}`)
                         }
-                        className="inline-flex h-9 items-center gap-2 rounded-xl border border-[#EAEAF2] bg-white px-3.5 text-xs font-semibold text-[#52525B] transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600"
+                        className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-3.5 text-xs font-semibold text-[#3F3F46] transition hover:border-[#18181B] hover:bg-[#18181B] hover:text-white"
                       >
                         <Eye size={15} />
                         View Details
@@ -691,18 +698,19 @@ export default function Applicants() {
                 </article>
               ))
             ) : (
+              /* Empty state */
               <div className="px-5 py-16 text-center">
-                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-500">
+                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F4F4F5] text-[#71717A]">
                   <Users size={23} />
                 </div>
 
-                <h3 className="text-sm font-bold text-[#27272A]">
+                <h3 className="text-sm font-bold text-[#18181B]">
                   {applicants.length === 0
                     ? "No applicants yet"
                     : "No applicants found"}
                 </h3>
 
-                <p className="mt-1.5 text-xs text-[#A1A1AA]">
+                <p className="mt-1.5 text-xs text-[#71717A]">
                   {applicants.length === 0
                     ? "Applications submitted to your company jobs will appear here."
                     : "Try another search term or adjust your filters."}
@@ -712,7 +720,7 @@ export default function Applicants() {
                   <button
                     type="button"
                     onClick={clearFilters}
-                    className="mt-4 text-xs font-semibold text-indigo-600 hover:text-indigo-800"
+                    className="mt-4 text-xs font-semibold text-[#52525B] transition hover:text-[#18181B]"
                   >
                     Clear filters
                   </button>
@@ -724,8 +732,8 @@ export default function Applicants() {
 
         {/* Footer */}
         {!loading && !error && (
-          <div className="flex items-center justify-between border-t border-[#F0F0F5] px-5 py-4 sm:px-6">
-            <p className="text-[11px] text-[#A1A1AA]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E4E4E7] px-5 py-4 sm:px-6">
+            <p className="text-[11px] text-[#71717A]">
               {filteredApplicants.length} applications displayed
             </p>
 

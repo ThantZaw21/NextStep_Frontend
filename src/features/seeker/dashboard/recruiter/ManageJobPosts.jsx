@@ -15,24 +15,31 @@ import {
   ChevronRight,
   LoaderCircle,
   X,
+  Eye,
+  Banknote,
+  Clock,
+  Globe,
+  FileText,
+  GraduationCap as EducationIcon,
 } from "lucide-react";
 import axiosClient from "../../../../services/axios";
 import { getAuthUser } from "../../../../services/api/authStorage";
 
+const BRAND = "#1936B8";
+const BRAND_HOVER = "#142B91";
+
 const statusStyles = {
-  published: "bg-emerald-50 text-emerald-700",
-  draft: "bg-gray-100 text-gray-600",
-  paused: "bg-amber-50 text-amber-700",
-  closed: "bg-rose-50 text-rose-700",
+  published: "border border-emerald-200 bg-emerald-50 text-emerald-700",
+  draft: "border border-zinc-200 bg-zinc-100 text-zinc-600",
+  paused: "border border-amber-200 bg-amber-50 text-amber-700",
+  closed: "border border-red-200 bg-red-50 text-red-700",
 };
 
-// Company role IDs from the current roles table.
 const COMPANY_ROLES = {
   OWNER: 5,
   RECRUITER: 6,
 };
 
-// Read the company-scoped role from the membership.
 const getCompanyRole = (company) => {
   const role =
     typeof company.role === "string"
@@ -51,6 +58,90 @@ const getCompanyRole = (company) => {
   return "";
 };
 
+const formatDate = (date) => {
+  if (!date) return "Not specified";
+
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) return date;
+
+  return parsedDate.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+};
+
+const formatSalary = (job) => {
+  if (job.payment_min == null && job.payment_max == null) {
+    return "Salary not specified";
+  }
+
+  const currency = job.currency || "MMK";
+  const minimum = Number(job.payment_min || 0).toLocaleString();
+  const maximum = Number(job.payment_max || 0).toLocaleString();
+
+  if (job.payment_min != null && job.payment_max != null) {
+    return `${minimum} - ${maximum} ${currency}`;
+  }
+
+  return `${job.payment_min != null ? minimum : maximum} ${currency}`;
+};
+
+const getValue = (value) => {
+  if (value == null || value === "") return null;
+
+  if (typeof value === "object") {
+    if (Array.isArray(value)) {
+      return value
+        .map((item) =>
+          typeof item === "object"
+            ? item.name || item.label || item.title || ""
+            : item,
+        )
+        .filter(Boolean)
+        .join(", ");
+    }
+
+    return value.label || value.name || value.value || null;
+  }
+
+  return String(value);
+};
+
+const DetailSection = ({ title, content }) => {
+  if (!content) return null;
+
+  return (
+    <section>
+      <h3 className="mb-2 text-sm font-semibold text-[#18181B]">{title}</h3>
+
+      <div className="whitespace-pre-line text-sm leading-7 text-[#52525B]">
+        {content}
+      </div>
+    </section>
+  );
+};
+
+const DetailItem = ({ icon: Icon, label, value }) => {
+  if (!value) return null;
+
+  return (
+    <div className="flex items-start gap-3">
+      <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F4F4F5]">
+        <Icon size={17} className="text-[#52525B]" />
+      </div>
+
+      <div className="min-w-0">
+        <p className="text-xs text-[#71717A]">{label}</p>
+        <p className="mt-1 break-words text-sm font-medium text-[#18181B]">
+          {value}
+        </p>
+      </div>
+    </div>
+  );
+};
+
 export default function ManageJobPosts({ onCreateJob, onEditJob }) {
   const [jobs, setJobs] = useState([]);
   const [pagination, setPagination] = useState(null);
@@ -63,7 +154,9 @@ export default function ManageJobPosts({ onCreateJob, onEditJob }) {
   const [statusFilter, setStatusFilter] = useState("all");
   const [page, setPage] = useState(1);
 
-  // Get the authenticated user's company memberships.
+  // Selected job for the full-details modal.
+  const [selectedJob, setSelectedJob] = useState(null);
+
   const authData = getAuthUser();
   const user = authData?.user ?? authData?.data?.user ?? authData;
 
@@ -73,7 +166,6 @@ export default function ManageJobPosts({ onCreateJob, onEditJob }) {
     (company) => getCompanyRole(company) === "owner",
   );
 
-  // Retrieve the authenticated company's job postings.
   const fetchJobs = async (currentPage = 1) => {
     try {
       setLoading(true);
@@ -97,6 +189,23 @@ export default function ManageJobPosts({ onCreateJob, onEditJob }) {
   useEffect(() => {
     fetchJobs(page);
   }, [page]);
+
+  // Close the details modal using the Escape key.
+  useEffect(() => {
+    if (!selectedJob) return;
+
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        setSelectedJob(null);
+      }
+    };
+
+    window.addEventListener("keydown", handleEscape);
+
+    return () => {
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, [selectedJob]);
 
   const isInternship = (job) =>
     job.job_type?.value?.toLowerCase() === "internship";
@@ -147,33 +256,6 @@ export default function ManageJobPosts({ onCreateJob, onEditJob }) {
     { label: "Closed", value: closedJobs, icon: BriefcaseBusiness },
   ];
 
-  const formatDate = (date) => {
-    if (!date) return "Not specified";
-
-    return new Date(date).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    });
-  };
-
-  const formatSalary = (job) => {
-    if (job.payment_min == null && job.payment_max == null) {
-      return "Salary not specified";
-    }
-
-    const currency = job.currency || "MMK";
-    const minimum = Number(job.payment_min || 0).toLocaleString();
-    const maximum = Number(job.payment_max || 0).toLocaleString();
-
-    if (job.payment_min != null && job.payment_max != null) {
-      return `${minimum} - ${maximum} ${currency}`;
-    }
-
-    return `${job.payment_min != null ? minimum : maximum} ${currency}`;
-  };
-
-  // Only company Owners can delete job postings.
   const handleDelete = async (jobId) => {
     if (!isOwner || deletingId !== null) return;
 
@@ -189,6 +271,10 @@ export default function ManageJobPosts({ onCreateJob, onEditJob }) {
 
       await axiosClient.delete(`/v1/company/jobs/${jobId}`);
 
+      if (selectedJob?.id === jobId) {
+        setSelectedJob(null);
+      }
+
       await fetchJobs(page);
     } catch (err) {
       setError(err.message || "Unable to delete this job posting.");
@@ -198,6 +284,7 @@ export default function ManageJobPosts({ onCreateJob, onEditJob }) {
   };
 
   const handleEdit = (job) => {
+    setSelectedJob(null);
     onEditJob?.(job);
   };
 
@@ -213,7 +300,6 @@ export default function ManageJobPosts({ onCreateJob, onEditJob }) {
   };
 
   const hasFilters = search !== "" || statusFilter !== "all";
-
   const isJobTab = activeTab === "job";
 
   return (
@@ -237,7 +323,7 @@ export default function ManageJobPosts({ onCreateJob, onEditJob }) {
         <button
           type="button"
           onClick={onCreateJob}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#2563EB] px-4 py-3 text-sm font-medium text-white transition hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-100"
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#1936B8] px-4 py-3 text-sm font-medium text-white transition hover:bg-[#142B91] focus:outline-none focus:ring-4 focus:ring-[#1936B8]/10"
         >
           <Plus size={18} />
           Create job post
@@ -277,7 +363,7 @@ export default function ManageJobPosts({ onCreateJob, onEditJob }) {
               onClick={() => changeTab("job")}
               className={`relative flex items-center gap-2.5 pb-4 text-sm font-semibold transition ${
                 isJobTab
-                  ? "text-[#2563EB]"
+                  ? "text-[#1936B8]"
                   : "text-[#71717A] hover:text-[#18181B]"
               }`}
             >
@@ -286,14 +372,14 @@ export default function ManageJobPosts({ onCreateJob, onEditJob }) {
               <span
                 className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                   isJobTab
-                    ? "bg-blue-50 text-[#2563EB]"
+                    ? "bg-[#1936B8]/10 text-[#1936B8]"
                     : "bg-[#F4F4F5] text-[#71717A]"
                 }`}
               >
                 {regularJobs.length}
               </span>
               {isJobTab && (
-                <span className="absolute bottom-0 left-0 h-0.5 w-full rounded-full bg-[#2563EB]" />
+                <span className="absolute bottom-0 left-0 h-0.5 w-full rounded-full bg-[#1936B8]" />
               )}
             </button>
 
@@ -302,7 +388,7 @@ export default function ManageJobPosts({ onCreateJob, onEditJob }) {
               onClick={() => changeTab("internship")}
               className={`relative flex items-center gap-2.5 pb-4 text-sm font-semibold transition ${
                 !isJobTab
-                  ? "text-emerald-600"
+                  ? "text-[#1936B8]"
                   : "text-[#71717A] hover:text-[#18181B]"
               }`}
             >
@@ -311,14 +397,14 @@ export default function ManageJobPosts({ onCreateJob, onEditJob }) {
               <span
                 className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                   !isJobTab
-                    ? "bg-emerald-50 text-emerald-600"
+                    ? "bg-[#1936B8]/10 text-[#1936B8]"
                     : "bg-[#F4F4F5] text-[#71717A]"
                 }`}
               >
                 {internships.length}
               </span>
               {!isJobTab && (
-                <span className="absolute bottom-0 left-0 h-0.5 w-full rounded-full bg-emerald-500" />
+                <span className="absolute bottom-0 left-0 h-0.5 w-full rounded-full bg-[#1936B8]" />
               )}
             </button>
           </div>
@@ -351,7 +437,7 @@ export default function ManageJobPosts({ onCreateJob, onEditJob }) {
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder={`Search ${isJobTab ? "jobs" : "internships"}...`}
-                  className="h-10 w-full rounded-lg border border-[#E4E4E7] bg-white pl-9 pr-9 text-sm text-[#18181B] outline-none transition placeholder:text-[#A1A1AA] hover:border-[#D4D4D8] focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10"
+                  className="h-10 w-full rounded-lg border border-[#E4E4E7] bg-white pl-9 pr-9 text-sm text-[#18181B] outline-none transition placeholder:text-[#A1A1AA] hover:border-[#D4D4D8] focus:border-[#1936B8] focus:ring-2 focus:ring-[#1936B8]/10"
                 />
 
                 {search && (
@@ -369,7 +455,7 @@ export default function ManageJobPosts({ onCreateJob, onEditJob }) {
               <select
                 value={statusFilter}
                 onChange={(event) => setStatusFilter(event.target.value)}
-                className="h-10 rounded-lg border border-[#E4E4E7] bg-white px-3 text-sm text-[#52525B] outline-none transition hover:border-[#D4D4D8] focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10"
+                className="h-10 rounded-lg border border-[#E4E4E7] bg-white px-3 text-sm text-[#52525B] outline-none transition hover:border-[#D4D4D8] focus:border-[#1936B8] focus:ring-2 focus:ring-[#1936B8]/10"
               >
                 <option value="all">All statuses</option>
                 <option value="published">Published</option>
@@ -382,7 +468,7 @@ export default function ManageJobPosts({ onCreateJob, onEditJob }) {
                 <button
                   type="button"
                   onClick={clearFilters}
-                  className="text-xs font-semibold text-[#2563EB] transition hover:text-blue-700"
+                  className="text-xs font-semibold text-[#1936B8] transition hover:text-[#142B91]"
                 >
                   Clear filters
                 </button>
@@ -407,7 +493,7 @@ export default function ManageJobPosts({ onCreateJob, onEditJob }) {
 
         {/* Error Message */}
         {error && (
-          <div className="mx-5 mt-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-rose-100 bg-rose-50 px-4 py-3 text-sm text-rose-700 sm:mx-6">
+          <div className="mx-5 mt-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700 sm:mx-6">
             <span>{error}</span>
 
             <button
@@ -423,7 +509,7 @@ export default function ManageJobPosts({ onCreateJob, onEditJob }) {
         {/* Loading and Posting List */}
         {loading ? (
           <div className="flex min-h-64 items-center justify-center gap-3 text-sm text-[#71717A]">
-            <LoaderCircle size={19} className="animate-spin text-[#2563EB]" />
+            <LoaderCircle size={19} className="animate-spin text-[#1936B8]" />
             Loading job postings...
           </div>
         ) : (
@@ -432,7 +518,6 @@ export default function ManageJobPosts({ onCreateJob, onEditJob }) {
               <div className="space-y-3 bg-[#FAFAFA] p-4 sm:p-5">
                 {filteredPostings.map((job) => {
                   const status = job.status?.value?.toLowerCase() || "unknown";
-
                   const statusLabel = job.status?.label || "Unknown";
 
                   return (
@@ -443,14 +528,14 @@ export default function ManageJobPosts({ onCreateJob, onEditJob }) {
                       <div className="flex items-start justify-between gap-4">
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-3">
-                            <h3 className="text-base font-semibold tracking-tight text-[#18181B] transition-colors group-hover:text-[#2563EB]">
+                            <h3 className="text-base font-semibold tracking-tight text-[#18181B] transition-colors group-hover:text-[#1936B8]">
                               {job.title}
                             </h3>
 
                             <span
                               className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
                                 statusStyles[status] ||
-                                "bg-gray-100 text-gray-600"
+                                "border border-zinc-200 bg-zinc-100 text-zinc-600"
                               }`}
                             >
                               <span className="h-1.5 w-1.5 rounded-full bg-current" />
@@ -464,7 +549,24 @@ export default function ManageJobPosts({ onCreateJob, onEditJob }) {
                             </span>
 
                             <span className="flex items-center gap-1.5">
-                              <Building2 size={14} className="text-[#A1A1AA]" />
+                              <span className="relative flex h-5 w-5 shrink-0 items-center justify-center">
+                                <Building2
+                                  size={14}
+                                  className="text-[#A1A1AA]"
+                                />
+
+                                {job.company?.logo_url && (
+                                  <img
+                                    src={job.company.logo_url}
+                                    alt={`${job.company?.name || "Company"} logo`}
+                                    className="absolute inset-0 h-full w-full rounded-md bg-white object-contain"
+                                    onError={(event) =>
+                                      event.currentTarget.remove()
+                                    }
+                                  />
+                                )}
+                              </span>
+
                               {job.company?.name || "Company not specified"}
                             </span>
 
@@ -514,7 +616,7 @@ export default function ManageJobPosts({ onCreateJob, onEditJob }) {
                             onClick={() => handleEdit(job)}
                             title="Update posting"
                             aria-label={`Edit ${job.title}`}
-                            className="rounded-lg p-2 text-[#71717A] transition hover:bg-blue-50 hover:text-[#2563EB]"
+                            className="rounded-lg p-2 text-[#71717A] transition hover:bg-[#1936B8]/5 hover:text-[#1936B8]"
                           >
                             <Pencil size={18} />
                           </button>
@@ -526,7 +628,7 @@ export default function ManageJobPosts({ onCreateJob, onEditJob }) {
                               disabled={deletingId === job.id}
                               title="Delete posting"
                               aria-label={`Delete ${job.title}`}
-                              className="rounded-lg p-2 text-[#A1A1AA] transition hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-50"
+                              className="rounded-lg p-2 text-[#A1A1AA] transition hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-50"
                             >
                               {deletingId === job.id ? (
                                 <LoaderCircle
@@ -564,16 +666,27 @@ export default function ManageJobPosts({ onCreateJob, onEditJob }) {
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-2.5 rounded-lg border border-[#E4E4E7] px-3.5 py-2.5">
-                          <Users size={17} className="text-[#71717A]" />
+                        <div className="flex flex-wrap items-center gap-3">
+                          <div className="flex items-center gap-2.5 rounded-lg border border-[#E4E4E7] px-3.5 py-2.5">
+                            <Users size={17} className="text-[#71717A]" />
 
-                          <span className="text-sm font-semibold text-[#18181B]">
-                            {job.applications_count ?? 0}
-                          </span>
+                            <span className="text-sm font-semibold text-[#18181B]">
+                              {job.applications_count ?? 0}
+                            </span>
 
-                          <span className="text-xs text-[#71717A]">
-                            Applicants
-                          </span>
+                            <span className="text-xs text-[#71717A]">
+                              Applicants
+                            </span>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => setSelectedJob(job)}
+                            className="inline-flex items-center gap-2 rounded-lg border border-[#1936B8] px-3.5 py-2.5 text-xs font-semibold text-[#1936B8] transition hover:bg-[#1936B8] hover:text-white"
+                          >
+                            <Eye size={15} />
+                            View Details
+                          </button>
                         </div>
                       </div>
                     </article>
@@ -606,7 +719,7 @@ export default function ManageJobPosts({ onCreateJob, onEditJob }) {
                   <button
                     type="button"
                     onClick={onCreateJob}
-                    className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[#2563EB] transition hover:text-blue-700"
+                    className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[#1936B8] transition hover:text-[#142B91]"
                   >
                     <Plus size={16} />
                     Create your first posting
@@ -667,6 +780,265 @@ export default function ManageJobPosts({ onCreateJob, onEditJob }) {
           {regularJobs.length} Jobs · {internships.length} Internships
         </p>
       </div>
+
+      {/* Full Job Details Modal */}
+      {selectedJob && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 backdrop-blur-[2px] sm:p-6"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              setSelectedJob(null);
+            }
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="job-details-title"
+            className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+          >
+            {/* Modal Header */}
+            <div className="flex items-start justify-between gap-4 border-b border-[#E4E4E7] px-5 py-5 sm:px-7">
+              <div className="min-w-0">
+                <div className="mb-2 flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-[#1936B8]/10 px-2.5 py-1 text-[10px] font-semibold text-[#1936B8]">
+                    {selectedJob.job_type?.label ||
+                      (isInternship(selectedJob) ? "Internship" : "Job")}
+                  </span>
+
+                  <span
+                    className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${
+                      statusStyles[selectedJob.status?.value?.toLowerCase()] ||
+                      "bg-zinc-100 text-zinc-600"
+                    }`}
+                  >
+                    {selectedJob.status?.label || "Unknown"}
+                  </span>
+                </div>
+
+                <h2
+                  id="job-details-title"
+                  className="text-xl font-semibold tracking-tight text-[#18181B]"
+                >
+                  {selectedJob.title}
+                </h2>
+
+                <p className="mt-1 text-sm text-[#71717A]">
+                  {selectedJob.company?.name || "Company not specified"}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setSelectedJob(null)}
+                aria-label="Close job details"
+                className="shrink-0 rounded-lg p-2 text-[#71717A] transition hover:bg-[#F4F4F5] hover:text-[#18181B]"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {/* Modal Content */}
+            <div className="overflow-y-auto px-5 py-6 sm:px-7">
+              {/* Job Overview */}
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                <DetailItem
+                  icon={Building2}
+                  label="Company"
+                  value={selectedJob.company?.name}
+                />
+
+                <DetailItem
+                  icon={MapPin}
+                  label="Location"
+                  value={getValue(selectedJob.location)}
+                />
+
+                <DetailItem
+                  icon={BriefcaseBusiness}
+                  label="Employment type"
+                  value={getValue(selectedJob.employment_type)}
+                />
+
+                <DetailItem
+                  icon={Globe}
+                  label="Workplace"
+                  value={getValue(selectedJob.work_type)}
+                />
+
+                <DetailItem
+                  icon={Banknote}
+                  label="Salary range"
+                  value={formatSalary(selectedJob)}
+                />
+
+                <DetailItem
+                  icon={Users}
+                  label="Applicants"
+                  value={String(selectedJob.applications_count ?? 0)}
+                />
+
+                <DetailItem
+                  icon={CalendarDays}
+                  label="Posted date"
+                  value={formatDate(selectedJob.created_at)}
+                />
+
+                <DetailItem
+                  icon={CalendarDays}
+                  label="Application deadline"
+                  value={formatDate(
+                    selectedJob.application_deadline ||
+                      selectedJob.deadline ||
+                      selectedJob.closing_date,
+                  )}
+                />
+
+                <DetailItem
+                  icon={Clock}
+                  label="Experience level"
+                  value={getValue(
+                    selectedJob.experience_level || selectedJob.experience,
+                  )}
+                />
+
+                <DetailItem
+                  icon={EducationIcon}
+                  label="Education"
+                  value={getValue(
+                    selectedJob.education_level || selectedJob.education,
+                  )}
+                />
+
+                {isInternship(selectedJob) && (
+                  <>
+                    <DetailItem
+                      icon={Clock}
+                      label="Internship duration"
+                      value={selectedJob.internship_duration}
+                    />
+
+                    <DetailItem
+                      icon={GraduationCap}
+                      label="Student eligibility"
+                      value={selectedJob.student_eligibility}
+                    />
+                  </>
+                )}
+              </div>
+
+              <div className="my-6 border-t border-[#E4E4E7]" />
+
+              {/* Job Description */}
+              <div className="space-y-6">
+                <DetailSection
+                  title="Job Description"
+                  content={getValue(
+                    selectedJob.description || selectedJob.job_description,
+                  )}
+                />
+
+                <DetailSection
+                  title="Responsibilities"
+                  content={getValue(
+                    selectedJob.responsibilities ||
+                      selectedJob.job_responsibilities,
+                  )}
+                />
+
+                <DetailSection
+                  title="Requirements"
+                  content={getValue(
+                    selectedJob.job_requirements || selectedJob.requirements,
+                  )}
+                />
+
+                <DetailSection
+                  title="Qualifications"
+                  content={getValue(
+                    selectedJob.qualifications ||
+                      selectedJob.job_qualifications,
+                  )}
+                />
+
+                <DetailSection
+                  title="Required Skills"
+                  content={getValue(
+                    selectedJob.skills || selectedJob.required_skills,
+                  )}
+                />
+
+                <DetailSection
+                  title="Benefits"
+                  content={getValue(
+                    selectedJob.benefits || selectedJob.job_benefits,
+                  )}
+                />
+
+                <DetailSection
+                  title="Additional Information"
+                  content={getValue(
+                    selectedJob.additional_information ||
+                      selectedJob.other_information,
+                  )}
+                />
+
+                {!selectedJob.description &&
+                  !selectedJob.job_description &&
+                  !selectedJob.responsibilities &&
+                  !selectedJob.job_responsibilities &&
+                  !selectedJob.job_requirements &&
+                  !selectedJob.requirements &&
+                  !selectedJob.qualifications &&
+                  !selectedJob.job_qualifications &&
+                  !selectedJob.skills &&
+                  !selectedJob.required_skills &&
+                  !selectedJob.benefits &&
+                  !selectedJob.job_benefits &&
+                  !selectedJob.additional_information &&
+                  !selectedJob.other_information && (
+                    <div className="rounded-xl border border-dashed border-[#E4E4E7] bg-[#FAFAFA] px-4 py-8 text-center">
+                      <FileText size={25} className="mx-auto text-[#A1A1AA]" />
+                      <p className="mt-3 text-sm font-medium text-[#52525B]">
+                        No additional job description available.
+                      </p>
+                      <p className="mt-1 text-xs text-[#A1A1AA]">
+                        The API response does not contain further details for
+                        this posting.
+                      </p>
+                    </div>
+                  )}
+              </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E4E4E7] bg-[#FAFAFA] px-5 py-4 sm:px-7">
+              <p className="text-xs text-[#71717A]">
+                Job Post ID: #{selectedJob.id}
+              </p>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSelectedJob(null)}
+                  className="rounded-lg border border-[#E4E4E7] bg-white px-4 py-2.5 text-sm font-medium text-[#52525B] transition hover:bg-[#F4F4F5]"
+                >
+                  Close
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleEdit(selectedJob)}
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#1936B8] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#142B91]"
+                >
+                  <Pencil size={15} />
+                  Edit Posting
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

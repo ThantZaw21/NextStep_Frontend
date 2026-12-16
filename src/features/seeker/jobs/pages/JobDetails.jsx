@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { createPortal } from "react-dom";
 import api from "../../../../services/axios";
 import { clearAuth } from "../../../../services/api/authStorage";
 
@@ -1033,7 +1034,7 @@ export default function JobDetails({ jobId, embedded = false }) {
     <div className="min-w-0 space-y-5">
       {/* JOB HEADER */}
 
-      <section className="overflow-hidden rounded-2xl border border-[#E4E1FA] bg-white shadow-[0_2px_12px_rgba(15,11,46,0.035)]">
+      <section className="overflow-hidden rounded-2xl sm:mt-5 border border-[#E4E1FA] bg-white shadow-[0_2px_12px_rgba(15,11,46,0.035)]">
         <div className="p-5 sm:p-7">
           {/* COMPANY */}
 
@@ -1427,7 +1428,8 @@ export default function JobDetails({ jobId, embedded = false }) {
   // APPLICATION MODAL
   // --------------------------------------------------
 
-  const applicationModal = showApplicationModal && (
+  const applicationModal = showApplicationModal &&
+    createPortal(
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center bg-[#0F0B2E]/55 px-4 py-6 backdrop-blur-sm"
       onMouseDown={(event) => {
@@ -1733,8 +1735,9 @@ export default function JobDetails({ jobId, embedded = false }) {
           )}
         </div>
       </div>
-    </div>
-  );
+    </div>,
+      document.body,
+    );
 
   // --------------------------------------------------
   // EMBEDDED LAYOUT

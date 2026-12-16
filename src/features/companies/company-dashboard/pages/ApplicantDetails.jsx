@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -18,20 +18,32 @@ import {
   Check,
   Phone,
   LoaderCircle,
+  Download,
+  GraduationCap,
+  Building2,
+  UserRound,
+  Send,
+  X,
+  MessageSquare,
+  ExternalLink,
 } from "lucide-react";
 
 import api from "../../../../services/axios";
 
+/* -------------------------------------------------------
+   STATUS CONFIGURATION
+------------------------------------------------------- */
+
 const statusStyles = {
-  Submitted: "bg-amber-50 text-amber-700 ring-amber-100",
-  "Under Review": "bg-amber-50 text-amber-700 ring-amber-100",
-  Shortlisted: "bg-emerald-50 text-emerald-700 ring-emerald-100",
-  Interview: "bg-blue-50 text-blue-700 ring-blue-100",
+  Submitted: "bg-amber-50 text-amber-700 border-amber-200",
+  "Under Review": "bg-amber-50 text-amber-700 border-amber-200",
+  Shortlisted: "bg-blue-50 text-blue-700 border-blue-200",
+  Interview: "bg-blue-50 text-blue-700 border-blue-200",
   "Awaiting Candidate Acceptance":
-    "bg-violet-50 text-violet-700 ring-violet-100",
-  Rejected: "bg-red-50 text-red-600 ring-red-100",
-  Hired: "bg-violet-50 text-violet-700 ring-violet-100",
-  Withdrawn: "bg-gray-100 text-gray-600 ring-gray-200",
+    "bg-amber-50 text-amber-700 border-amber-200",
+  Hired: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  Rejected: "bg-red-50 text-red-700 border-red-200",
+  Withdrawn: "bg-zinc-100 text-zinc-600 border-zinc-200",
 };
 
 const stages = [
@@ -66,10 +78,28 @@ const getInterviewDate = (value) => {
   return Number.isNaN(date.getTime()) ? null : date;
 };
 
+const formatDate = (value) => {
+  if (!value) return "";
+
+  const date = new Date(value);
+
+  return Number.isNaN(date.getTime())
+    ? String(value)
+    : date.toLocaleDateString(undefined, {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+      });
+};
+
+/* -------------------------------------------------------
+   REUSABLE COMPONENTS
+------------------------------------------------------- */
+
 function StatusBadge({ status }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ring-inset ${
+      className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold ${
         statusStyles[status] || statusStyles.Submitted
       }`}
     >
@@ -79,15 +109,42 @@ function StatusBadge({ status }) {
   );
 }
 
-function InfoItem({ icon: Icon, label, value }) {
+function Section({ title, subtitle, icon: Icon, action, children }) {
   return (
-    <div className="flex items-start gap-3">
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F5F5FA] text-[#71717A]">
-        <Icon size={17} />
+    <section className="overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F0F0F1] px-5 py-4 sm:px-6">
+        <div className="flex items-center gap-3">
+          {Icon && (
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F4F4F5] text-[#52525B]">
+              <Icon size={17} />
+            </div>
+          )}
+
+          <div>
+            <h2 className="text-sm font-bold text-[#18181B]">{title}</h2>
+            {subtitle && (
+              <p className="mt-0.5 text-xs text-[#A1A1AA]">{subtitle}</p>
+            )}
+          </div>
+        </div>
+
+        {action}
       </div>
 
-      <div className="min-w-0">
-        <p className="text-xs text-[#A1A1AA]">{label}</p>
+      <div className="p-5 sm:p-6">{children}</div>
+    </section>
+  );
+}
+
+function InfoItem({ icon: Icon, label, value }) {
+  return (
+    <div className="flex min-w-0 items-start gap-3">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F4F4F5] text-[#71717A]">
+        <Icon size={17} strokeWidth={1.8} />
+      </div>
+
+      <div className="min-w-0 pt-0.5">
+        <p className="text-xs font-medium text-[#A1A1AA]">{label}</p>
         <p className="mt-1 break-words text-sm font-semibold text-[#27272A]">
           {value || "Not provided"}
         </p>
@@ -96,22 +153,68 @@ function InfoItem({ icon: Icon, label, value }) {
   );
 }
 
-function Section({ title, children, action }) {
+function EmptyState({ message }) {
   return (
-    <section className="rounded-2xl border border-[#EAEAF2] bg-white p-5 sm:p-6">
-      <div className="mb-5 flex items-center justify-between gap-3">
-        <h2 className="text-sm font-bold text-[#202033]">{title}</h2>
-        {action}
-      </div>
-
-      {children}
-    </section>
+    <div className="rounded-xl border border-dashed border-[#E4E4E7] bg-[#FAFAFA] px-4 py-8 text-center">
+      <p className="text-sm text-[#A1A1AA]">{message}</p>
+    </div>
   );
 }
+
+function ActionButton({
+  children,
+  onClick,
+  variant = "primary",
+  disabled = false,
+  loading = false,
+  type = "button",
+}) {
+  const variants = {
+    primary: "bg-[#18181B] text-white hover:bg-[#27272A]",
+    secondary:
+      "border border-[#E4E4E7] bg-white text-[#3F3F46] hover:bg-[#F4F4F5]",
+    danger: "border border-red-200 bg-white text-red-600 hover:bg-red-50",
+    success:
+      "border border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50",
+    warning:
+      "border border-amber-200 bg-white text-amber-700 hover:bg-amber-50",
+  };
+
+  return (
+    <button
+      type={type}
+      onClick={onClick}
+      disabled={disabled || loading}
+      className={`inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${variants[variant]}`}
+    >
+      {loading ? <LoaderCircle size={16} className="animate-spin" /> : children}
+    </button>
+  );
+}
+
+function FormField({ label, children, required = false }) {
+  return (
+    <div>
+      <label className="mb-2 block text-xs font-semibold text-[#52525B]">
+        {label}
+        {required && <span className="ml-1 text-red-500">*</span>}
+      </label>
+      {children}
+    </div>
+  );
+}
+
+const fieldClass =
+  "w-full rounded-xl border border-[#E4E4E7] bg-white px-3.5 py-3 text-sm text-[#18181B] outline-none transition placeholder:text-[#A1A1AA] focus:border-[#18181B] focus:ring-2 focus:ring-[#18181B]/5";
+
+/* -------------------------------------------------------
+   MAIN PAGE
+------------------------------------------------------- */
 
 export default function ApplicantDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const profilePhotoRef = useRef(null);
 
   const [applicant, setApplicant] = useState(null);
   const [interview, setInterview] = useState(null);
@@ -122,11 +225,9 @@ export default function ApplicantDetails() {
   const [rejecting, setRejecting] = useState(false);
   const [cancellingInterview, setCancellingInterview] = useState(false);
 
-  // Job offer modal and submission state.
   const [showOfferModal, setShowOfferModal] = useState(false);
   const [sendingOffer, setSendingOffer] = useState(false);
 
-  // Job offer form data.
   const [offerForm, setOfferForm] = useState({
     salary_min: "",
     salary_max: "",
@@ -138,7 +239,6 @@ export default function ApplicantDetails() {
     employer_message: "",
   });
 
-  // Update the offer form fields.
   const handleOfferChange = (e) => {
     const { name, value } = e.target;
 
@@ -148,7 +248,10 @@ export default function ApplicantDetails() {
     }));
   };
 
-  // Load applicant details and interview records.
+  /* -------------------------------------------------------
+     LOAD APPLICANT AND INTERVIEW DATA
+  ------------------------------------------------------- */
+
   const refreshData = async (showLoading = true) => {
     if (showLoading) setLoading(true);
 
@@ -185,7 +288,7 @@ export default function ApplicantDetails() {
 
       const statusKey = normalizeStatus(statusValue);
 
-      // Load the applicant's profile photo.
+      // Load applicant profile photo.
       const photoResponse = await api
         .get(`/v1/company/applicants/${id}/photo`, {
           responseType: "blob",
@@ -196,10 +299,18 @@ export default function ApplicantDetails() {
         ? (photoResponse.data ?? photoResponse)
         : null;
 
-      const profilePhoto =
-        photoBlob instanceof Blob && photoBlob.size > 0
-          ? URL.createObjectURL(photoBlob)
-          : null;
+      let profilePhoto = null;
+
+      if (photoBlob instanceof Blob && photoBlob.size > 0) {
+        profilePhoto = URL.createObjectURL(photoBlob);
+      }
+
+      // Revoke the previous image URL before replacing it.
+      if (profilePhotoRef.current) {
+        URL.revokeObjectURL(profilePhotoRef.current);
+      }
+
+      profilePhotoRef.current = profilePhoto;
 
       setApplicant({
         id: application.id,
@@ -212,13 +323,15 @@ export default function ApplicantDetails() {
         status: statusMap[statusKey] || statusValue,
         position: application.job?.title || "",
         applied: application.applied_at
-          ? new Date(application.applied_at).toLocaleDateString()
+          ? formatDate(application.applied_at)
           : "",
-        skills: user.skills || [],
-        education: user.educations || [],
-        experiences: user.experiences || [],
-        certifications: user.certifications || [],
-        resumes: user.resumes || [],
+        skills: Array.isArray(user.skills) ? user.skills : [],
+        education: Array.isArray(user.educations) ? user.educations : [],
+        experiences: Array.isArray(user.experiences) ? user.experiences : [],
+        certifications: Array.isArray(user.certifications)
+          ? user.certifications
+          : [],
+        resumes: Array.isArray(user.resumes) ? user.resumes : [],
         resume: application.resume || null,
         coverLetter: application.cover_letter || "",
         profilePhoto,
@@ -257,7 +370,7 @@ export default function ApplicantDetails() {
           status:
             interviewStatusMap[normalizedInterviewStatus] ||
             String(rawInterviewStatus),
-          date: scheduledDate ? scheduledDate.toLocaleDateString() : "",
+          date: scheduledDate ? formatDate(scheduledDate) : "",
           time: scheduledDate
             ? scheduledDate.toLocaleTimeString([], {
                 hour: "2-digit",
@@ -293,19 +406,18 @@ export default function ApplicantDetails() {
   useEffect(() => {
     refreshData();
 
-    // Clean up the previous profile photo when the component unmounts.
     return () => {
-      setApplicant((previous) => {
-        if (previous?.profilePhoto) {
-          URL.revokeObjectURL(previous.profilePhoto);
-        }
-
-        return previous;
-      });
+      if (profilePhotoRef.current) {
+        URL.revokeObjectURL(profilePhotoRef.current);
+        profilePhotoRef.current = null;
+      }
     };
   }, [id]);
 
-  // Download the submitted resume.
+  /* -------------------------------------------------------
+     RESUME DOWNLOAD
+  ------------------------------------------------------- */
+
   const downloadResume = async () => {
     if (!applicant?.resume) return;
 
@@ -338,7 +450,10 @@ export default function ApplicantDetails() {
     navigate(`/company/applicants/${applicant.id}/schedule-interview`);
   };
 
-  // Shortlist applicant.
+  /* -------------------------------------------------------
+     RECRUITMENT ACTIONS
+  ------------------------------------------------------- */
+
   const shortlistApplicant = async () => {
     if (shortlisting) return;
 
@@ -358,7 +473,6 @@ export default function ApplicantDetails() {
     }
   };
 
-  // Reject applicant.
   const rejectApplicant = async () => {
     if (rejecting) return;
 
@@ -384,7 +498,6 @@ export default function ApplicantDetails() {
     }
   };
 
-  // Cancel a scheduled interview.
   const cancelInterview = async () => {
     if (!interview || interview.status !== "Scheduled") return;
     if (cancellingInterview) return;
@@ -412,13 +525,15 @@ export default function ApplicantDetails() {
     }
   };
 
-  // Open the formal job offer modal.
+  /* -------------------------------------------------------
+     JOB OFFER
+  ------------------------------------------------------- */
+
   const openOfferModal = () => {
     setError("");
     setShowOfferModal(true);
   };
 
-  // Submit the formal job offer.
   const submitOffer = async (e) => {
     e.preventDefault();
 
@@ -468,96 +583,104 @@ export default function ApplicantDetails() {
     }
   };
 
+  /* -------------------------------------------------------
+     LOADING STATE
+  ------------------------------------------------------- */
+
   if (loading) {
     return (
       <div className="mx-auto w-full max-w-[1400px] animate-pulse space-y-6">
-        <div className="h-4 w-36 rounded-md bg-[#F0F0F5]" />
+        <div className="h-5 w-36 rounded-lg bg-[#E4E4E7]" />
 
-        <section className="rounded-2xl border border-[#EAEAF2] bg-white p-5 sm:p-7">
+        <div className="rounded-2xl border border-[#E4E4E7] bg-white p-6">
           <div className="flex items-center gap-4">
-            <div className="h-16 w-16 shrink-0 rounded-2xl bg-[#F0F0F5]" />
-
+            <div className="h-16 w-16 rounded-2xl bg-[#E4E4E7]" />
             <div className="flex-1 space-y-3">
-              <div className="h-5 w-48 max-w-full rounded-md bg-[#F0F0F5]" />
-              <div className="h-3 w-64 max-w-full rounded-md bg-[#F0F0F5]" />
-              <div className="h-3 w-40 rounded-md bg-[#F0F0F5]" />
+              <div className="h-5 w-48 rounded bg-[#E4E4E7]" />
+              <div className="h-3 w-64 max-w-full rounded bg-[#E4E4E7]" />
+              <div className="h-3 w-40 rounded bg-[#E4E4E7]" />
             </div>
           </div>
-        </section>
+        </div>
 
-        <section className="rounded-2xl border border-[#EAEAF2] bg-white p-5 sm:p-6">
-          <div className="mb-6 h-4 w-40 rounded-md bg-[#F0F0F5]" />
-
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            {[1, 2, 3, 4].map((item) => (
-              <div key={item} className="flex items-center gap-2">
-                <div className="h-8 w-8 rounded-full bg-[#F0F0F5]" />
-                <div className="h-3 w-20 rounded-md bg-[#F0F0F5]" />
+        <div className="rounded-2xl border border-[#E4E4E7] bg-white p-6">
+          <div className="mb-7 h-4 w-40 rounded bg-[#E4E4E7]" />
+          <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-6">
+            {Array.from({ length: 6 }).map((_, index) => (
+              <div key={index} className="space-y-3">
+                <div className="h-9 w-9 rounded-full bg-[#E4E4E7]" />
+                <div className="h-3 w-24 rounded bg-[#E4E4E7]" />
               </div>
             ))}
           </div>
-        </section>
+        </div>
 
-        <div className="grid gap-6 xl:grid-cols-[1fr_350px]">
+        <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
           <div className="space-y-6">
-            {[1, 2, 3, 4].map((section) => (
-              <section
-                key={section}
-                className="rounded-2xl border border-[#EAEAF2] bg-white p-5 sm:p-6"
+            {[1, 2, 3].map((item) => (
+              <div
+                key={item}
+                className="rounded-2xl border border-[#E4E4E7] bg-white p-6"
               >
-                <div className="mb-6 h-4 w-40 rounded-md bg-[#F0F0F5]" />
-
-                <div className="grid gap-5 sm:grid-cols-2">
-                  {[1, 2, 3, 4].map((item) => (
-                    <div key={item} className="flex gap-3">
-                      <div className="h-10 w-10 shrink-0 rounded-xl bg-[#F0F0F5]" />
-
-                      <div className="flex-1 space-y-2 pt-1">
-                        <div className="h-3 w-20 rounded-md bg-[#F0F0F5]" />
-                        <div className="h-3 w-32 max-w-full rounded-md bg-[#F0F0F5]" />
+                <div className="mb-6 h-4 w-40 rounded bg-[#E4E4E7]" />
+                <div className="grid gap-6 sm:grid-cols-2">
+                  {[1, 2, 3, 4].map((inner) => (
+                    <div key={inner} className="flex gap-3">
+                      <div className="h-10 w-10 rounded-xl bg-[#E4E4E7]" />
+                      <div className="flex-1 space-y-2">
+                        <div className="h-3 w-20 rounded bg-[#E4E4E7]" />
+                        <div className="h-3 w-32 rounded bg-[#E4E4E7]" />
                       </div>
                     </div>
                   ))}
                 </div>
-              </section>
+              </div>
             ))}
           </div>
 
-          <aside className="h-fit rounded-2xl border border-[#EAEAF2] bg-white p-5 sm:p-6">
-            <div className="mb-5 h-4 w-36 rounded-md bg-[#F0F0F5]" />
-            <div className="mb-5 h-3 w-52 max-w-full rounded-md bg-[#F0F0F5]" />
-
-            <div className="space-y-3">
-              <div className="h-11 w-full rounded-xl bg-[#F0F0F5]" />
-              <div className="h-11 w-full rounded-xl bg-[#F0F0F5]" />
-            </div>
-          </aside>
+          <div className="h-80 rounded-2xl border border-[#E4E4E7] bg-white p-6" />
         </div>
       </div>
     );
   }
 
+  /* -------------------------------------------------------
+     NOT FOUND STATE
+  ------------------------------------------------------- */
+
   if (!applicant) {
     return (
-      <div className="rounded-2xl border border-[#EAEAF2] bg-white px-6 py-16 text-center">
-        <h2 className="text-lg font-bold text-[#202033]">
-          {error ? "Unable to load applicant" : "Applicant not found"}
-        </h2>
+      <div className="mx-auto flex min-h-[60vh] w-full max-w-[1400px] items-center justify-center">
+        <div className="w-full max-w-md rounded-2xl border border-[#E4E4E7] bg-white px-6 py-12 text-center">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F4F4F5] text-[#71717A]">
+            <UserRound size={25} />
+          </div>
 
-        <p className="mt-2 text-sm text-[#71717A]">
-          {error ||
-            "This application may have been removed or the link is incorrect."}
-        </p>
+          <h2 className="mt-5 text-lg font-bold text-[#18181B]">
+            {error ? "Unable to load applicant" : "Applicant not found"}
+          </h2>
 
-        <button
-          onClick={() => navigate("/company/applicants")}
-          className="mt-5 rounded-xl bg-[#4F46E5] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#4338CA]"
-        >
-          Back to Applicants
-        </button>
+          <p className="mt-2 text-sm leading-6 text-[#71717A]">
+            {error ||
+              "This application may have been removed or the link is incorrect."}
+          </p>
+
+          <button
+            type="button"
+            onClick={() => navigate("/company/applicants")}
+            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#18181B] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#27272A]"
+          >
+            <ArrowLeft size={16} />
+            Back to Applicants
+          </button>
+        </div>
       </div>
     );
   }
+
+  /* -------------------------------------------------------
+     DERIVED STATUS VALUES
+  ------------------------------------------------------- */
 
   const currentStage = stages.indexOf(applicant.status);
 
@@ -571,25 +694,49 @@ export default function ApplicantDetails() {
   const isScheduled = interview?.status === "Scheduled";
 
   const today = new Date();
+
   const minimumDate = [
     today.getFullYear(),
     String(today.getMonth() + 1).padStart(2, "0"),
     String(today.getDate()).padStart(2, "0"),
   ].join("-");
 
-  return (
-    <div className="mx-auto w-full max-w-[1400px] space-y-6">
-      {/* Job Offer Modal */}
-      {showOfferModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
-            <div className="mb-6 flex items-center justify-between">
-              <div>
-                <h2 className="text-lg font-bold text-[#202033]">
-                  Send Job Offer
-                </h2>
+  const initials = applicant.name
+    .split(/\s+/)
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 
-                <p className="mt-1 text-xs text-[#71717A]">
+  /* -------------------------------------------------------
+     PAGE
+  ------------------------------------------------------- */
+
+  return (
+    <div className="mx-auto w-full max-w-[1400px] space-y-6 pb-10">
+      {/* JOB OFFER MODAL */}
+      {showOfferModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget && !sendingOffer) {
+              setShowOfferModal(false);
+            }
+          }}
+        >
+          <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#E4E4E7] bg-white shadow-2xl">
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[#E4E4E7] bg-white px-6 py-5">
+              <div>
+                <div className="flex items-center gap-2">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F4F4F5] text-[#27272A]">
+                    <Send size={17} />
+                  </div>
+                  <h2 className="text-lg font-bold text-[#18181B]">
+                    Send Job Offer
+                  </h2>
+                </div>
+
+                <p className="mt-2 text-xs text-[#71717A]">
                   Prepare a formal offer for {applicant.name}.
                 </p>
               </div>
@@ -598,25 +745,26 @@ export default function ApplicantDetails() {
                 type="button"
                 onClick={() => setShowOfferModal(false)}
                 disabled={sendingOffer}
-                className="rounded-lg px-3 py-2 text-sm text-[#71717A] hover:bg-gray-100 disabled:opacity-50"
+                className="flex h-9 w-9 items-center justify-center rounded-xl text-[#71717A] transition hover:bg-[#F4F4F5] hover:text-[#18181B] disabled:opacity-50"
               >
-                ✕
+                <X size={18} />
               </button>
             </div>
 
-            <form onSubmit={submitOffer} className="space-y-5">
-              {/* Salary Information */}
+            <form onSubmit={submitOffer} className="space-y-6 p-6">
+              {/* Salary */}
               <div>
-                <h3 className="mb-3 text-sm font-semibold text-[#27272A]">
-                  Salary Information
-                </h3>
+                <div className="mb-4">
+                  <h3 className="text-sm font-bold text-[#18181B]">
+                    Salary Information
+                  </h3>
+                  <p className="mt-1 text-xs text-[#A1A1AA]">
+                    Specify the compensation included in this offer.
+                  </p>
+                </div>
 
                 <div className="grid gap-4 sm:grid-cols-3">
-                  <div>
-                    <label className="mb-1.5 block text-xs font-medium text-gray-600">
-                      Minimum Salary
-                    </label>
-
+                  <FormField label="Minimum Salary">
                     <input
                       type="number"
                       name="salary_min"
@@ -625,15 +773,11 @@ export default function ApplicantDetails() {
                       value={offerForm.salary_min}
                       onChange={handleOfferChange}
                       placeholder="e.g. 500000"
-                      className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-500"
+                      className={fieldClass}
                     />
-                  </div>
+                  </FormField>
 
-                  <div>
-                    <label className="mb-1.5 block text-xs font-medium text-gray-600">
-                      Maximum Salary
-                    </label>
-
+                  <FormField label="Maximum Salary">
                     <input
                       type="number"
                       name="salary_max"
@@ -642,85 +786,74 @@ export default function ApplicantDetails() {
                       value={offerForm.salary_max}
                       onChange={handleOfferChange}
                       placeholder="e.g. 800000"
-                      className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-500"
+                      className={fieldClass}
                     />
-                  </div>
+                  </FormField>
 
-                  <div>
-                    <label className="mb-1.5 block text-xs font-medium text-gray-600">
-                      Currency
-                    </label>
-
+                  <FormField label="Currency" required>
                     <select
                       name="currency"
                       value={offerForm.currency}
                       onChange={handleOfferChange}
                       required
-                      className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-500"
+                      className={fieldClass}
                     >
                       <option value="MMK">MMK</option>
                       <option value="USD">USD</option>
                     </select>
-                  </div>
+                  </FormField>
                 </div>
               </div>
 
-              {/* Offer Details */}
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="border-t border-[#F0F0F1]" />
 
-                <div>
-                  <label className="mb-1.5 block text-xs font-medium text-gray-600">
-                    Work Location
-                  </label>
-
-                  <input
-                    type="text"
-                    name="location"
-                    value={offerForm.location}
-                    onChange={handleOfferChange}
-                    placeholder="e.g. Yangon / Remote"
-                    className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1.5 block text-xs font-medium text-gray-600">
-                    Response Deadline
-                  </label>
-
-                  <input
-                    type="date"
-                    name="response_deadline"
-                    value={offerForm.response_deadline}
-                    onChange={handleOfferChange}
-                    min={minimumDate}
-                    required
-                    className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1.5 block text-xs font-medium text-gray-600">
-                    Expected Start Date
-                  </label>
-
-                  <input
-                    type="date"
-                    name="expected_start_date"
-                    value={offerForm.expected_start_date}
-                    onChange={handleOfferChange}
-                    min={minimumDate}
-                    className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-500"
-                  />
-                </div>
-              </div>
-
-              {/* Employer Message */}
+              {/* Offer details */}
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-gray-600">
-                  Message to Candidate
-                </label>
+                <h3 className="mb-4 text-sm font-bold text-[#18181B]">
+                  Offer Details
+                </h3>
 
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <FormField label="Work Location">
+                    <input
+                      type="text"
+                      name="location"
+                      value={offerForm.location}
+                      onChange={handleOfferChange}
+                      placeholder="e.g. Yangon / Remote"
+                      className={fieldClass}
+                    />
+                  </FormField>
+
+                  <FormField label="Response Deadline" required>
+                    <input
+                      type="date"
+                      name="response_deadline"
+                      value={offerForm.response_deadline}
+                      onChange={handleOfferChange}
+                      min={minimumDate}
+                      required
+                      className={fieldClass}
+                    />
+                  </FormField>
+
+                  <FormField label="Expected Start Date">
+                    <input
+                      type="date"
+                      name="expected_start_date"
+                      value={offerForm.expected_start_date}
+                      onChange={handleOfferChange}
+                      min={minimumDate}
+                      className={fieldClass}
+                    />
+                  </FormField>
+                </div>
+              </div>
+
+              <div className="border-t border-[#F0F0F1]" />
+
+              {/* Employer message */}
+              <FormField label="Message to Candidate">
                 <textarea
                   name="employer_message"
                   value={offerForm.employer_message}
@@ -728,17 +861,16 @@ export default function ApplicantDetails() {
                   rows={4}
                   maxLength={5000}
                   placeholder="Write a message about this job offer..."
-                  className="w-full resize-y rounded-xl border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-500"
+                  className={`${fieldClass} resize-y`}
                 />
-              </div>
+              </FormField>
 
-              {/* Modal Actions */}
-              <div className="flex justify-end gap-3 border-t border-gray-100 pt-4">
+              <div className="flex flex-col-reverse gap-3 border-t border-[#F0F0F1] pt-5 sm:flex-row sm:justify-end">
                 <button
                   type="button"
                   onClick={() => setShowOfferModal(false)}
                   disabled={sendingOffer}
-                  className="rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-50 disabled:opacity-50"
+                  className="rounded-xl border border-[#E4E4E7] px-5 py-3 text-sm font-semibold text-[#52525B] transition hover:bg-[#F4F4F5] disabled:opacity-50"
                 >
                   Cancel
                 </button>
@@ -746,17 +878,17 @@ export default function ApplicantDetails() {
                 <button
                   type="submit"
                   disabled={sendingOffer}
-                  className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#18181B] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#27272A] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {sendingOffer ? (
                     <>
                       <LoaderCircle size={16} className="animate-spin" />
-                      Sending...
+                      Sending Offer...
                     </>
                   ) : (
                     <>
-                      <CheckCircle2 size={16} />
-                      Send Offer
+                      <Send size={16} />
+                      Send Job Offer
                     </>
                   )}
                 </button>
@@ -766,121 +898,192 @@ export default function ApplicantDetails() {
         </div>
       )}
 
-      {/* Back Button */}
-      <button
-        type="button"
-        onClick={() => navigate("/company/applicants")}
-        className="inline-flex items-center gap-2 text-sm font-medium text-[#71717A] transition hover:text-indigo-600"
-      >
-        <ArrowLeft size={16} />
-        Back to Applicants
-      </button>
+      {/* TOP NAVIGATION */}
+      <div>
+        <button
+          type="button"
+          onClick={() => navigate("/company/applicants")}
+          className="inline-flex items-center gap-2 rounded-lg text-sm font-medium text-[#71717A] transition hover:text-[#18181B]"
+        >
+          <ArrowLeft size={17} />
+          Back to Applicants
+        </button>
+      </div>
 
-      {/* Error Message */}
+      {/* ERROR MESSAGE */}
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
         >
-          {error}
+          <XCircle size={18} className="mt-0.5 shrink-0" />
+          <p className="flex-1">{error}</p>
+          <button
+            type="button"
+            onClick={() => setError("")}
+            className="text-red-500 transition hover:text-red-700"
+          >
+            <X size={16} />
+          </button>
         </div>
       )}
 
-      {/* Applicant Header */}
-      <section className="rounded-2xl border border-[#EAEAF2] bg-white p-5 sm:p-7">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-start gap-4">
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-indigo-100 bg-indigo-50 text-xl font-bold text-indigo-700">
-              {applicant.profilePhoto ? (
-                <img
-                  src={applicant.profilePhoto}
-                  alt={`${applicant.name}'s profile`}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                applicant.name
-                  .split(/\s+/)
-                  .map((part) => part[0])
-                  .join("")
-                  .slice(0, 2)
-                  .toUpperCase()
-              )}
-            </div>
-
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-3">
-                <h1 className="text-xl font-bold tracking-tight text-[#202033] sm:text-2xl">
-                  {applicant.name}
-                </h1>
-
-                <StatusBadge status={applicant.status} />
+      {/* APPLICANT HEADER */}
+      <section className="overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white">
+        <div className="p-5 sm:p-7">
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-center gap-4">
+              <div className="flex h-[76px] w-[76px] shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#E4E4E7] bg-[#F4F4F5] text-xl font-bold text-[#52525B]">
+                {applicant.profilePhoto ? (
+                  <img
+                    src={applicant.profilePhoto}
+                    alt={`${applicant.name}'s profile`}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  initials
+                )}
               </div>
 
-              <p className="mt-1 text-sm text-[#71717A]">
-                {applicant.headline || applicant.position}
-              </p>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-3">
+                  <h1 className="text-xl font-bold tracking-tight text-[#18181B] sm:text-2xl">
+                    {applicant.name}
+                  </h1>
 
-              <p className="mt-2 text-xs text-[#A1A1AA]">
-                Application submitted {applicant.applied}
-              </p>
+                  <StatusBadge status={applicant.status} />
+                </div>
+
+                <p className="mt-1.5 text-sm font-medium text-[#52525B]">
+                  {applicant.headline || applicant.position}
+                </p>
+
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[#A1A1AA]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <BriefcaseBusiness size={13} />
+                    {applicant.position || "Position not specified"}
+                  </span>
+
+                  <span className="inline-flex items-center gap-1.5">
+                    <CalendarDays size={13} />
+                    Applied {applicant.applied || "date unavailable"}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+              {applicant.email && (
+                <a
+                  href={`mailto:${applicant.email}`}
+                  className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-[#E4E4E7] px-4 py-2 text-xs font-semibold text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#18181B]"
+                >
+                  <Mail size={15} />
+                  Contact Candidate
+                </a>
+              )}
             </div>
           </div>
         </div>
       </section>
 
-      {/* Application Progress */}
-      <Section title="Application Progress">
+      {/* APPLICATION PROGRESS */}
+      <Section
+        title="Application Progress"
+        subtitle="Track the candidate's recruitment journey."
+        icon={CheckCircle2}
+      >
         {["Rejected", "Withdrawn"].includes(applicant.status) ? (
-          <div className="flex items-center gap-3 rounded-xl bg-red-50 p-4 text-red-700">
-            <XCircle size={20} />
+          <div
+            className={`flex items-start gap-3 rounded-xl border p-4 ${
+              applicant.status === "Rejected"
+                ? "border-red-200 bg-red-50"
+                : "border-[#E4E4E7] bg-[#FAFAFA]"
+            }`}
+          >
+            {applicant.status === "Rejected" ? (
+              <XCircle size={20} className="mt-0.5 text-red-600" />
+            ) : (
+              <Ban size={20} className="mt-0.5 text-[#71717A]" />
+            )}
 
             <div>
-              <p className="text-sm font-semibold">
+              <p
+                className={`text-sm font-semibold ${
+                  applicant.status === "Rejected"
+                    ? "text-red-700"
+                    : "text-[#52525B]"
+                }`}
+              >
                 {applicant.status === "Rejected"
                   ? "Application rejected"
                   : "Application withdrawn"}
               </p>
 
-              <p className="mt-1 text-xs text-red-600">
+              <p className="mt-1 text-xs text-[#71717A]">
                 This application has reached its final status.
               </p>
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-x-5 gap-y-7 sm:grid-cols-3 lg:grid-cols-6">
             {stages.map((stage, index) => {
               const completed =
                 applicant.status === "Hired" || index <= currentStage;
 
+              const isCurrent = index === currentStage;
+              const isLast = index === stages.length - 1;
+
               return (
-                <div key={stage} className="relative">
-                  <div className="flex items-center gap-2">
+                <div key={stage} className="relative min-w-0">
+                  {/* Step circle and connecting line */}
+                  <div className="relative flex items-center">
                     <div
-                      className={`flex h-8 w-8 items-center justify-center rounded-full ${
+                      className={`relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 transition-all duration-300 ${
                         completed
-                          ? "bg-indigo-600 text-white"
-                          : "bg-[#F0F0F5] text-[#A1A1AA]"
-                      }`}
+                          ? "border-[#2563EB] bg-[#2563EB] text-white shadow-sm shadow-blue-100"
+                          : "border-[#D4D4D8] bg-white text-[#A1A1AA]"
+                      } ${isCurrent ? "ring-4 ring-blue-100" : ""}`}
                     >
-                      {completed ? <Check size={15} /> : index + 1}
+                      {completed ? (
+                        <Check size={17} strokeWidth={2.5} />
+                      ) : (
+                        <span className="text-xs font-semibold">
+                          {index + 1}
+                        </span>
+                      )}
                     </div>
 
-                    <span
-                      className={`text-xs font-semibold ${
-                        completed ? "text-indigo-700" : "text-[#A1A1AA]"
-                      }`}
-                    >
-                      {stage}
-                    </span>
+                    {/* Connecting line */}
+                    {!isLast && (
+                      <div className="absolute left-10 top-1/2 hidden h-[3px] w-[calc(100%+1.25rem)] -translate-y-1/2 rounded-full lg:block">
+                        <div
+                          className={`h-full rounded-full transition-all duration-300 ${
+                            index < currentStage
+                              ? "bg-[#2563EB]"
+                              : "bg-[#E4E4E7]"
+                          }`}
+                        />
+                      </div>
+                    )}
                   </div>
 
-                  {index < stages.length - 1 && (
-                    <div
-                      className={`ml-4 mt-2 h-1 rounded-full ${
-                        index < currentStage ? "bg-indigo-500" : "bg-[#F0F0F5]"
-                      }`}
-                    />
-                  )}
+                  {/* Step label */}
+                  <p
+                    className={`mt-3 max-w-[150px] text-xs font-semibold leading-5 ${
+                      completed ? "text-[#2563EB]" : "text-[#A1A1AA]"
+                    }`}
+                  >
+                    {stage}
+                  </p>
+
+                  {/* Current stage indicator */}
+                  {/* {isCurrent && (
+                    <span className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2 py-1 text-[10px] font-semibold text-amber-700">
+                      <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                      Current stage
+                    </span>
+                  )} */}
                 </div>
               );
             })}
@@ -888,18 +1091,28 @@ export default function ApplicantDetails() {
         )}
       </Section>
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_350px]">
-        <div className="space-y-6">
-          {/* Candidate Information */}
-          <Section title="Candidate Information">
-            <div className="grid gap-6 sm:grid-cols-2">
+      {/* MAIN CONTENT */}
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+        {/* LEFT COLUMN */}
+        <div className="min-w-0 space-y-6">
+          {/* CANDIDATE INFORMATION */}
+          <Section
+            title="Candidate Information"
+            subtitle="Personal and contact details provided by the candidate."
+            icon={UserRound}
+          >
+            <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
               <InfoItem
                 icon={Mail}
                 label="Email Address"
                 value={applicant.email}
               />
 
-              <InfoItem icon={Phone} label="Phone" value={applicant.phone} />
+              <InfoItem
+                icon={Phone}
+                label="Phone Number"
+                value={applicant.phone}
+              />
 
               <InfoItem
                 icon={MapPin}
@@ -915,53 +1128,71 @@ export default function ApplicantDetails() {
 
               <InfoItem
                 icon={CalendarDays}
-                label="Applied"
+                label="Application Date"
                 value={applicant.applied}
               />
 
               <InfoItem
-                icon={BriefcaseBusiness}
-                label="Applied Job"
+                icon={Building2}
+                label="Applied Position"
                 value={applicant.position}
               />
             </div>
           </Section>
 
-          {/* Professional Summary */}
-          <Section title="Professional Summary">
-            <p className="text-sm leading-7 text-[#52525B]">
-              {applicant.about || "No professional summary provided."}
-            </p>
+          {/* PROFESSIONAL SUMMARY */}
+          <Section
+            title="Professional Summary"
+            subtitle="The candidate's introduction and career background."
+            icon={FileText}
+          >
+            {applicant.about ? (
+              <p className="whitespace-pre-wrap text-sm leading-7 text-[#52525B]">
+                {applicant.about}
+              </p>
+            ) : (
+              <EmptyState message="No professional summary provided." />
+            )}
           </Section>
 
-          {/* Skills */}
-          <Section title="Skills & Expertise">
-            <div className="flex flex-wrap gap-2">
-              {applicant.skills.length ? (
-                applicant.skills.map((skill) => (
+          {/* SKILLS */}
+          <Section
+            title="Skills & Expertise"
+            subtitle="Skills listed in the candidate's profile."
+            icon={Award}
+          >
+            {applicant.skills.length ? (
+              <div className="flex flex-wrap gap-2">
+                {applicant.skills.map((skill) => (
                   <span
                     key={skill.id || skill.name}
-                    className="rounded-lg border border-[#EAEAF2] bg-[#F8F8FB] px-3 py-2 text-xs font-medium text-[#52525B]"
+                    className="rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] px-3 py-2 text-xs font-semibold text-[#52525B]"
                   >
                     {skill.name}
                   </span>
-                ))
-              ) : (
-                <p className="text-sm text-[#A1A1AA]">No skills provided.</p>
-              )}
-            </div>
+                ))}
+              </div>
+            ) : (
+              <EmptyState message="No skills provided." />
+            )}
           </Section>
 
-          {/* Education */}
-          <Section title="Education">
+          {/* EDUCATION */}
+          <Section
+            title="Education"
+            subtitle="Academic background and qualifications."
+            icon={GraduationCap}
+          >
             {applicant.education.length ? (
-              <div className="space-y-4">
+              <div className="space-y-5">
                 {applicant.education.map((item, index) => (
                   <div
                     key={item.id || `${item.institution}-${index}`}
-                    className="border-l-2 border-indigo-100 pl-4"
+                    className="relative border-l-2 border-[#E4E4E7] pl-5"
                   >
-                    <p className="text-sm font-semibold text-[#27272A]">
+                    <div className="absolute -left-[5px] top-1 h-2 w-2 rounded-full bg-[#18181B]" />
+
+                    <p className="text-sm font-bold text-[#27272A]">
                       {item.degree || "Education"}
                       {item.major ? ` · ${item.major}` : ""}
                     </p>
@@ -970,7 +1201,7 @@ export default function ApplicantDetails() {
                       {item.institution || "Institution not provided"}
                     </p>
 
-                    <p className="mt-1 text-xs text-[#A1A1AA]">
+                    <p className="mt-2 text-xs text-[#A1A1AA]">
                       {item.start_year || item.academic_year || ""}
                       {item.graduation_year ? ` – ${item.graduation_year}` : ""}
                     </p>
@@ -978,22 +1209,26 @@ export default function ApplicantDetails() {
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-[#A1A1AA]">
-                No education details provided.
-              </p>
+              <EmptyState message="No education details provided." />
             )}
           </Section>
 
-          {/* Work Experience */}
-          <Section title="Work Experience">
+          {/* WORK EXPERIENCE */}
+          <Section
+            title="Work Experience"
+            subtitle="Previous employment and professional experience."
+            icon={BriefcaseBusiness}
+          >
             {applicant.experiences.length ? (
-              <div className="space-y-5">
+              <div className="space-y-6">
                 {applicant.experiences.map((item, index) => (
                   <div
                     key={item.id || `${item.company_name}-${index}`}
-                    className="border-l-2 border-indigo-100 pl-4"
+                    className="relative border-l-2 border-[#E4E4E7] pl-5"
                   >
-                    <p className="text-sm font-semibold text-[#27272A]">
+                    <div className="absolute -left-[5px] top-1 h-2 w-2 rounded-full bg-[#18181B]" />
+
+                    <p className="text-sm font-bold text-[#27272A]">
                       {item.job_title || "Position not provided"}
                     </p>
 
@@ -1002,7 +1237,7 @@ export default function ApplicantDetails() {
                       {item.location ? ` · ${item.location}` : ""}
                     </p>
 
-                    <p className="mt-1 text-xs text-[#A1A1AA]">
+                    <p className="mt-2 text-xs text-[#A1A1AA]">
                       {item.start_date || ""}
                       {item.is_current
                         ? " – Present"
@@ -1012,7 +1247,7 @@ export default function ApplicantDetails() {
                     </p>
 
                     {item.description && (
-                      <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[#52525B]">
+                      <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-[#52525B]">
                         {item.description}
                       </p>
                     )}
@@ -1020,101 +1255,141 @@ export default function ApplicantDetails() {
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-[#A1A1AA]">
-                No work experience provided.
-              </p>
+              <EmptyState message="No work experience provided." />
             )}
           </Section>
 
-          {/* Certifications */}
-          <Section title="Certifications">
+          {/* CERTIFICATIONS */}
+          <Section
+            title="Certifications"
+            subtitle="Professional certificates and achievements."
+            icon={Award}
+          >
             {applicant.certifications.length ? (
-              <ul className="space-y-2">
+              <div className="space-y-3">
                 {applicant.certifications.map((item, index) => (
-                  <li
+                  <div
                     key={item.id || index}
-                    className="flex items-center gap-2 text-sm text-[#52525B]"
+                    className="flex items-center gap-3 rounded-xl border border-[#E4E4E7] p-3"
                   >
-                    <Award size={16} className="text-indigo-500" />
-                    {item.title}
-                  </li>
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F4F4F5] text-[#52525B]">
+                      <Award size={17} />
+                    </div>
+
+                    <p className="text-sm font-semibold text-[#3F3F46]">
+                      {item.title || "Certification"}
+                    </p>
+                  </div>
                 ))}
-              </ul>
+              </div>
             ) : (
-              <p className="text-sm text-[#A1A1AA]">
-                No certifications provided.
-              </p>
+              <EmptyState message="No certifications provided." />
             )}
           </Section>
 
-          {/* Application Documents */}
+          {/* APPLICATION DOCUMENTS */}
           <Section
             title="Application Documents"
+            subtitle="Documents submitted with this application."
+            icon={FileText}
             action={
               applicant.resume && (
                 <button
                   type="button"
                   onClick={downloadResume}
-                  className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#18181B] px-3.5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#27272A]"
                 >
-                  <FileText size={14} />
-                  Download submitted resume
+                  <Download size={14} />
+                  Download Resume
                 </button>
               )
             }
           >
-            <p className="text-sm text-[#52525B]">
-              {applicant.resume?.file_name ||
-                "No resume was attached to this application."}
-            </p>
+            {applicant.resume ? (
+              <div className="flex flex-col gap-3 rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-[#52525B] shadow-sm">
+                    <FileText size={20} />
+                  </div>
+
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-[#27272A]">
+                      {applicant.resume.file_name || "Submitted resume"}
+                    </p>
+                    <p className="mt-1 text-xs text-[#A1A1AA]">
+                      Application resume
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={downloadResume}
+                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-xs font-semibold text-[#52525B] transition hover:bg-[#F4F4F5]"
+                >
+                  <Download size={14} />
+                  Download
+                </button>
+              </div>
+            ) : (
+              <EmptyState message="No resume was attached to this application." />
+            )}
 
             {applicant.coverLetter && (
               <div className="mt-5">
-                <h3 className="text-xs font-semibold text-[#52525B]">
-                  Cover Letter
-                </h3>
+                <div className="mb-3 flex items-center gap-2">
+                  <MessageSquare size={15} className="text-[#71717A]" />
+                  <h3 className="text-xs font-bold text-[#3F3F46]">
+                    Cover Letter
+                  </h3>
+                </div>
 
-                <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[#71717A]">
-                  {applicant.coverLetter}
-                </p>
+                <div className="rounded-xl bg-[#FAFAFA] p-4">
+                  <p className="whitespace-pre-wrap text-sm leading-7 text-[#52525B]">
+                    {applicant.coverLetter}
+                  </p>
+                </div>
               </div>
             )}
 
             {applicant.resumes.length > 0 && (
               <p className="mt-4 text-xs text-[#A1A1AA]">
-                {applicant.resumes.length} resume(s) in the seeker profile.
+                {applicant.resumes.length} resume(s) available in the candidate
+                profile.
               </p>
             )}
           </Section>
 
-          {/* Interview Information */}
+          {/* INTERVIEW INFORMATION */}
           {interview && (
             <Section
               title="Interview Information"
+              subtitle="Details of the candidate's latest interview."
+              icon={CalendarDays}
               action={
                 <span
-                  className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${
+                  className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${
                     interview.status === "Scheduled"
-                      ? "bg-blue-50 text-blue-700"
+                      ? "border-blue-200 bg-blue-50 text-blue-700"
                       : interview.status === "Completed"
-                        ? "bg-emerald-50 text-emerald-700"
-                        : "bg-red-50 text-red-600"
+                        ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                        : "border-red-200 bg-red-50 text-red-700"
                   }`}
                 >
                   {interview.status}
                 </span>
               }
             >
-              <div className="grid gap-5 sm:grid-cols-2">
+              <div className="grid gap-6 sm:grid-cols-2">
                 <InfoItem
                   icon={CalendarDays}
-                  label="Date"
+                  label="Interview Date"
                   value={interview.date}
                 />
 
                 <InfoItem
                   icon={Clock3}
-                  label="Time"
+                  label="Interview Time"
                   value={`${interview.time}${interview.duration ? ` · ${interview.duration}` : ""}`}
                 />
 
@@ -1131,199 +1406,280 @@ export default function ApplicantDetails() {
                 />
               </div>
 
+              {interview.location?.startsWith("http") && (
+                <a
+                  href={interview.location}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-5 inline-flex items-center gap-2 text-xs font-semibold text-blue-700 hover:underline"
+                >
+                  Open Meeting Link
+                  <ExternalLink size={13} />
+                </a>
+              )}
+
               {interview.notes && (
-                <p className="mt-5 rounded-xl bg-[#FAFAFC] p-4 text-sm leading-6 text-[#52525B]">
-                  {interview.notes}
-                </p>
+                <div className="mt-5 rounded-xl bg-[#FAFAFA] p-4">
+                  <p className="mb-2 text-xs font-bold text-[#52525B]">
+                    Interview Notes
+                  </p>
+                  <p className="whitespace-pre-wrap text-sm leading-6 text-[#71717A]">
+                    {interview.notes}
+                  </p>
+                </div>
               )}
             </Section>
           )}
         </div>
 
-        {/* Recruitment Actions */}
-        <aside className="h-fit rounded-2xl border border-[#EAEAF2] bg-white p-5 sm:p-6 xl:sticky xl:top-24">
-          <h2 className="text-sm font-bold text-[#202033]">
-            Recruitment Actions
-          </h2>
+        {/* RIGHT COLUMN: RECRUITMENT ACTIONS */}
+        <aside className="h-fit space-y-5 xl:sticky xl:top-24">
+          <section className="overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white">
+            <div className="border-b border-[#F0F0F1] px-5 py-4">
+              <h2 className="text-sm font-bold text-[#18181B]">
+                Recruitment Actions
+              </h2>
+              <p className="mt-1 text-xs leading-5 text-[#A1A1AA]">
+                Choose the next step for this application.
+              </p>
+            </div>
 
-          <p className="mt-1 text-xs leading-5 text-[#A1A1AA]">
-            Choose the next step for this application.
-          </p>
+            <div className="space-y-3 p-5">
+              {/* SUBMITTED / UNDER REVIEW */}
+              {["Submitted", "Under Review"].includes(applicant.status) && (
+                <>
+                  <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3.5">
+                    <div className="flex items-center gap-2 text-xs font-bold text-amber-800">
+                      <Clock3 size={15} />
+                      Awaiting Review
+                    </div>
+                    <p className="mt-1.5 text-xs leading-5 text-amber-700">
+                      Review the candidate's profile before making a decision.
+                    </p>
+                  </div>
 
-          <div className="mt-5 space-y-2.5">
-            {["Submitted", "Under Review"].includes(applicant.status) && (
-              <>
-                <button
-                  type="button"
-                  onClick={shortlistApplicant}
-                  disabled={shortlisting}
-                  className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#4F46E5] text-sm font-semibold text-white transition hover:bg-[#4338CA] disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {shortlisting ? (
+                  <ActionButton
+                    onClick={shortlistApplicant}
+                    loading={shortlisting}
+                  >
+                    <UserCheck size={16} />
+                    {shortlisting ? "Shortlisting..." : "Shortlist Candidate"}
+                  </ActionButton>
+
+                  <ActionButton
+                    variant="danger"
+                    onClick={rejectApplicant}
+                    loading={rejecting}
+                  >
+                    <XCircle size={16} />
+                    {rejecting ? "Rejecting..." : "Reject Applicant"}
+                  </ActionButton>
+                </>
+              )}
+
+              {/* SHORTLISTED */}
+              {applicant.status === "Shortlisted" && (
+                <>
+                  <div className="mb-4 rounded-xl border border-blue-200 bg-blue-50 p-3.5">
+                    <div className="flex items-center gap-2 text-xs font-bold text-blue-800">
+                      <UserCheck size={15} />
+                      Candidate Shortlisted
+                    </div>
+                    <p className="mt-1.5 text-xs leading-5 text-blue-700">
+                      The candidate has been shortlisted and is ready for the
+                      interview stage.
+                    </p>
+                  </div>
+
+                  <ActionButton onClick={scheduleInterview}>
+                    <CalendarPlus size={16} />
+                    Accept & Schedule Interview
+                  </ActionButton>
+
+                  <ActionButton
+                    variant="danger"
+                    onClick={rejectApplicant}
+                    loading={rejecting}
+                  >
+                    <XCircle size={16} />
+                    {rejecting ? "Rejecting..." : "Reject Applicant"}
+                  </ActionButton>
+                </>
+              )}
+
+              {/* INTERVIEW */}
+              {applicant.status === "Interview" && (
+                <>
+                  <div className="mb-4 rounded-xl border border-blue-200 bg-blue-50 p-3.5">
+                    <div className="flex items-center gap-2 text-xs font-bold text-blue-800">
+                      <CalendarDays size={15} />
+                      Interview Stage
+                    </div>
+                    <p className="mt-1.5 text-xs leading-5 text-blue-700">
+                      Manage the candidate's interview or prepare a job offer.
+                    </p>
+                  </div>
+
+                  {isScheduled && (
                     <>
-                      <LoaderCircle size={16} className="animate-spin" />
-                      Shortlisting...
-                    </>
-                  ) : (
-                    <>
-                      <UserCheck size={16} />
-                      Shortlist Candidate
+                      <ActionButton
+                        onClick={scheduleInterview}
+                        variant="secondary"
+                      >
+                        <RefreshCw size={16} />
+                        Reschedule Interview
+                      </ActionButton>
+
+                      <ActionButton
+                        variant="warning"
+                        onClick={cancelInterview}
+                        loading={cancellingInterview}
+                      >
+                        <Ban size={16} />
+                        {cancellingInterview
+                          ? "Cancelling..."
+                          : "Cancel Interview"}
+                      </ActionButton>
                     </>
                   )}
-                </button>
 
-                <button
-                  type="button"
-                  onClick={rejectApplicant}
-                  disabled={rejecting}
-                  className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-red-200 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+                  <ActionButton variant="success" onClick={openOfferModal}>
+                    <CheckCircle2 size={16} />
+                    Send Job Offer
+                  </ActionButton>
+
+                  <ActionButton
+                    variant="danger"
+                    onClick={rejectApplicant}
+                    loading={rejecting}
+                  >
+                    <XCircle size={16} />
+                    {rejecting ? "Rejecting..." : "Reject Applicant"}
+                  </ActionButton>
+                </>
+              )}
+
+              {/* FINAL STATUSES */}
+              {isFinal && (
+                <div
+                  className={`rounded-xl border p-4 ${
+                    applicant.status === "Hired"
+                      ? "border-emerald-200 bg-emerald-50"
+                      : applicant.status === "Awaiting Candidate Acceptance"
+                        ? "border-amber-200 bg-amber-50"
+                        : applicant.status === "Rejected"
+                          ? "border-red-200 bg-red-50"
+                          : "border-[#E4E4E7] bg-[#FAFAFA]"
+                  }`}
                 >
-                  {rejecting ? (
-                    <>
-                      <LoaderCircle size={16} className="animate-spin" />
-                      Rejecting...
-                    </>
-                  ) : (
-                    <>
-                      <XCircle size={16} />
-                      Reject Applicant
-                    </>
-                  )}
-                </button>
-              </>
-            )}
+                  <div className="flex items-center gap-2">
+                    {applicant.status === "Hired" ? (
+                      <CheckCircle2
+                        size={19}
+                        className="shrink-0 text-emerald-600"
+                      />
+                    ) : applicant.status === "Awaiting Candidate Acceptance" ? (
+                      <Clock3 size={19} className="shrink-0 text-amber-600" />
+                    ) : applicant.status === "Rejected" ? (
+                      <XCircle size={19} className="shrink-0 text-red-600" />
+                    ) : (
+                      <Ban size={19} className="shrink-0 text-[#71717A]" />
+                    )}
 
-            {applicant.status === "Shortlisted" && (
-              <>
-                <button
-                  type="button"
-                  onClick={scheduleInterview}
-                  className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#4F46E5] text-sm font-semibold text-white hover:bg-[#4338CA]"
-                >
-                  <CalendarPlus size={16} />
-                  Accept & Schedule Interview
-                </button>
-
-                <button
-                  type="button"
-                  onClick={rejectApplicant}
-                  disabled={rejecting}
-                  className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-red-200 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {rejecting ? (
-                    <>
-                      <LoaderCircle size={16} className="animate-spin" />
-                      Rejecting...
-                    </>
-                  ) : (
-                    <>
-                      <XCircle size={16} />
-                      Reject Applicant
-                    </>
-                  )}
-                </button>
-              </>
-            )}
-
-            {applicant.status === "Interview" && (
-              <>
-                {isScheduled && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={scheduleInterview}
-                      className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#4F46E5] text-sm font-semibold text-white hover:bg-[#4338CA]"
+                    <p
+                      className={`text-sm font-bold ${
+                        applicant.status === "Hired"
+                          ? "text-emerald-800"
+                          : applicant.status === "Awaiting Candidate Acceptance"
+                            ? "text-amber-800"
+                            : applicant.status === "Rejected"
+                              ? "text-red-800"
+                              : "text-[#52525B]"
+                      }`}
                     >
-                      <RefreshCw size={16} />
-                      Reschedule Interview
-                    </button>
+                      {applicant.status === "Awaiting Candidate Acceptance"
+                        ? "Offer awaiting acceptance"
+                        : applicant.status === "Hired"
+                          ? "Candidate hired"
+                          : applicant.status === "Withdrawn"
+                            ? "Application withdrawn"
+                            : "Application rejected"}
+                    </p>
+                  </div>
 
-                    <button
-                      type="button"
-                      onClick={cancelInterview}
-                      disabled={cancellingInterview}
-                      className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-amber-200 text-sm font-semibold text-amber-700 hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      {cancellingInterview ? (
-                        <>
-                          <LoaderCircle size={16} className="animate-spin" />
-                          Cancelling...
-                        </>
-                      ) : (
-                        <>
-                          <Ban size={16} />
-                          Cancel Interview
-                        </>
-                      )}
-                    </button>
-                  </>
-                )}
-
-                <button
-                  type="button"
-                  onClick={openOfferModal}
-                  className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-emerald-200 text-sm font-semibold text-emerald-700 hover:bg-emerald-50"
-                >
-                  <CheckCircle2 size={16} />
-                  Send Job Offer
-                </button>
-
-                <button
-                  type="button"
-                  onClick={rejectApplicant}
-                  disabled={rejecting}
-                  className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-red-200 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {rejecting ? (
-                    <>
-                      <LoaderCircle size={16} className="animate-spin" />
-                      Rejecting...
-                    </>
-                  ) : (
-                    <>
-                      <XCircle size={16} />
-                      Reject Applicant
-                    </>
-                  )}
-                </button>
-              </>
-            )}
-
-            {isFinal && (
-              <div className="rounded-xl border border-[#EAEAF2] bg-[#FAFAFC] p-4">
-                <div className="flex items-center gap-2 text-sm font-semibold text-[#52525B]">
-                  {applicant.status === "Awaiting Candidate Acceptance" ? (
-                    <Clock3 size={17} className="text-violet-600" />
-                  ) : applicant.status === "Hired" ? (
-                    <CheckCircle2 size={17} className="text-emerald-600" />
-                  ) : (
-                    <XCircle size={17} className="text-red-500" />
-                  )}
-
-                  {applicant.status === "Awaiting Candidate Acceptance"
-                    ? "Offer awaiting candidate acceptance"
-                    : applicant.status === "Hired"
-                      ? "Candidate hired"
-                      : applicant.status === "Withdrawn"
-                        ? "Application withdrawn"
-                        : "Application rejected"}
+                  <p className="mt-2 text-xs leading-5 text-[#71717A]">
+                    {applicant.status === "Awaiting Candidate Acceptance"
+                      ? "The candidate can accept or reject this offer from their Offers page."
+                      : "This application has reached its final status. No further actions are available."}
+                  </p>
                 </div>
+              )}
+            </div>
 
-                <p className="mt-1 text-xs leading-5 text-[#A1A1AA]">
-                  {applicant.status === "Awaiting Candidate Acceptance"
-                    ? "The candidate can accept or reject this offer from their Offers page."
-                    : "This application has reached its final status. No further actions are available."}
-                </p>
-              </div>
-            )}
-          </div>
+            <div className="border-t border-[#F0F0F1] bg-[#FAFAFA] px-5 py-4">
+              <p className="text-[11px] leading-5 text-[#A1A1AA]">
+                All recruitment decisions should be reviewed before
+                confirmation. Status changes are saved securely to the server.
+              </p>
+            </div>
+          </section>
 
-          <div className="mt-5 border-t border-[#F0F0F5] pt-4">
-            <p className="text-[11px] leading-5 text-[#A1A1AA]">
-              All recruitment decisions should be reviewed before confirming.
-              Status changes are saved securely to the server.
+          {/* QUICK CANDIDATE CONTACT */}
+          <section className="rounded-2xl border border-[#E4E4E7] bg-white p-5">
+            <h3 className="text-sm font-bold text-[#18181B]">
+              Candidate Contact
+            </h3>
+
+            <p className="mt-1 text-xs text-[#A1A1AA]">
+              Contact the applicant directly.
             </p>
-          </div>
+
+            <div className="mt-4 space-y-3">
+              {applicant.email && (
+                <a
+                  href={`mailto:${applicant.email}`}
+                  className="flex items-center gap-3 rounded-xl border border-[#E4E4E7] p-3 transition hover:bg-[#FAFAFA]"
+                >
+                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#F4F4F5] text-[#52525B]">
+                    <Mail size={16} />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-[#52525B]">
+                      Email
+                    </p>
+                    <p className="truncate text-xs text-[#A1A1AA]">
+                      {applicant.email}
+                    </p>
+                  </div>
+                </a>
+              )}
+
+              {applicant.phone && (
+                <a
+                  href={`tel:${applicant.phone}`}
+                  className="flex items-center gap-3 rounded-xl border border-[#E4E4E7] p-3 transition hover:bg-[#FAFAFA]"
+                >
+                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#F4F4F5] text-[#52525B]">
+                    <Phone size={16} />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-[#52525B]">
+                      Phone
+                    </p>
+                    <p className="truncate text-xs text-[#A1A1AA]">
+                      {applicant.phone}
+                    </p>
+                  </div>
+                </a>
+              )}
+
+              {!applicant.email && !applicant.phone && (
+                <p className="text-xs text-[#A1A1AA]">
+                  No contact information available.
+                </p>
+              )}
+            </div>
+          </section>
         </aside>
       </div>
     </div>

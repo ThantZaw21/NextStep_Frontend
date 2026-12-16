@@ -237,9 +237,9 @@ export default function CompanyPublicProfile() {
   if (error) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#FAFAFA] px-5">
-        <div className="w-full max-w-md rounded-2xl border border-[#E4E4E7] bg-white p-8 text-center shadow-sm">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FFF7ED]">
-            <Building2 className="text-[#F97316]" size={25} />
+        <div className="w-full max-w-md rounded-2xl border border-[#E5E5E5] bg-white p-8 text-center shadow-sm">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#1936B8]/[0.06]">
+            <Building2 className="text-[#1936B8]" size={25} />
           </div>
 
           <h2 className="mt-5 text-xl font-semibold text-[#18181B]">
@@ -250,7 +250,7 @@ export default function CompanyPublicProfile() {
 
           <Link
             to="/companies"
-            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#F97316] px-5 py-3 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-[#EA580C]"
+            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#1936B8] px-5 py-3 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-[#142B91]"
           >
             <ArrowLeft size={16} />
             Back to companies
@@ -270,7 +270,7 @@ export default function CompanyPublicProfile() {
         <div className="mb-7">
           <Link
             to="/companies"
-            className="inline-flex items-center gap-2 text-sm font-medium text-zinc-500 transition hover:text-[#C2410C]"
+            className="inline-flex items-center gap-2 text-sm font-medium text-zinc-500 transition hover:text-[#1936B8]"
           >
             <ArrowLeft size={16} />
             Back to companies
@@ -278,13 +278,13 @@ export default function CompanyPublicProfile() {
         </div>
 
         {/* Company Profile Header */}
-        <section className="relative overflow-hidden rounded-[28px] border border-[#E4E4E7] bg-white p-6 shadow-[0_4px_24px_rgba(24,24,27,0.035)] sm:p-9">
-          <div className="pointer-events-none absolute -right-20 -top-28 h-64 w-64 rounded-full bg-[#FFF7ED] blur-3xl" />
+        <section className="relative overflow-hidden rounded-[28px] border border-[#E5E5E5] bg-white p-6 shadow-[0_4px_24px_rgba(24,24,27,0.035)] sm:p-9">
+          <div className="pointer-events-none absolute -right-20 -top-28 h-64 w-64 rounded-full bg-[#1936B8]/[0.05] blur-3xl" />
 
           <div className="relative flex flex-col gap-7 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-7">
               {/* Company Profile Photo */}
-              <div className="relative flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#E4E4E7] bg-[#FAFAFA] sm:h-32 sm:w-32">
+              <div className="relative flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#E5E5E5] bg-[#FAFAFA] sm:h-32 sm:w-32">
                 {companyImage && !imageError ? (
                   <img
                     src={companyImage}
@@ -298,7 +298,7 @@ export default function CompanyPublicProfile() {
                   </div>
                 )}
 
-                <div className="absolute bottom-2 right-2 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-[#FFF7ED] text-[#C2410C] shadow-sm">
+                <div className="absolute bottom-2 right-2 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-[#1936B8]/[0.08] text-[#1936B8] shadow-sm">
                   <Camera size={13} />
                 </div>
               </div>
@@ -309,19 +309,19 @@ export default function CompanyPublicProfile() {
                   {company.name}
                 </h1>
 
-                <p className="mt-2 text-sm font-semibold text-[#C2410C]">
+                <p className="mt-2 text-sm font-semibold text-[#1936B8]">
                   {company.industry || "Industry not specified"}
                 </p>
 
                 <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
                   <div className="flex items-center gap-2 text-sm text-zinc-500">
-                    <MapPin size={16} className="shrink-0 text-[#F97316]" />
+                    <MapPin size={16} className="shrink-0 text-[#1936B8]" />
                     {getLocation()}
                   </div>
 
                   {company.company_size && (
                     <div className="flex items-center gap-2 text-sm text-zinc-500">
-                      <Users size={16} className="shrink-0 text-[#F97316]" />
+                      <Users size={16} className="shrink-0 text-[#1936B8]" />
                       {company.company_size}
                     </div>
                   )}
@@ -330,7 +330,7 @@ export default function CompanyPublicProfile() {
                     <div className="flex items-center gap-2 text-sm text-zinc-500">
                       <CalendarDays
                         size={16}
-                        className="shrink-0 text-[#F97316]"
+                        className="shrink-0 text-[#1936B8]"
                       />
                       Founded {company.founded_year}
                     </div>
@@ -349,7 +349,7 @@ export default function CompanyPublicProfile() {
                 }
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex w-fit shrink-0 items-center justify-center gap-2 rounded-xl bg-[#F97316] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#EA580C]"
+                className="inline-flex w-fit shrink-0 items-center justify-center gap-2 rounded-xl bg-[#1936B8] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#142B91]"
               >
                 Visit website
                 <ArrowUpRight size={16} />
@@ -384,7 +384,7 @@ export default function CompanyPublicProfile() {
           {/* Left Content */}
           <div className="space-y-7 lg:col-span-2">
             {/* About Company */}
-            <section className="rounded-[24px] border border-[#E4E4E7] bg-white p-6 shadow-[0_4px_20px_rgba(24,24,27,0.025)] sm:p-8">
+            <section className="rounded-[24px] border border-[#E5E5E5] bg-white p-6 shadow-[0_4px_20px_rgba(24,24,27,0.025)] sm:p-8">
               <SectionHeading
                 icon={Building2}
                 title="About the company"
@@ -400,7 +400,7 @@ export default function CompanyPublicProfile() {
             </section>
 
             {/* Company Information */}
-            <section className="rounded-[24px] border border-[#E4E4E7] bg-white p-6 shadow-[0_4px_20px_rgba(24,24,27,0.025)] sm:p-8">
+            <section className="rounded-[24px] border border-[#E5E5E5] bg-white p-6 shadow-[0_4px_20px_rgba(24,24,27,0.025)] sm:p-8">
               <SectionHeading
                 icon={BriefcaseBusiness}
                 title="Company information"
@@ -422,7 +422,7 @@ export default function CompanyPublicProfile() {
           {/* Right Sidebar */}
           <aside className="space-y-7">
             {/* Contact Information */}
-            <section className="rounded-[24px] border border-[#E4E4E7] bg-white p-6 shadow-[0_4px_20px_rgba(24,24,27,0.025)]">
+            <section className="rounded-[24px] border border-[#E5E5E5] bg-white p-6 shadow-[0_4px_20px_rgba(24,24,27,0.025)]">
               <h2 className="text-lg font-semibold text-[#18181B]">
                 Contact information
               </h2>
@@ -486,9 +486,9 @@ export default function CompanyPublicProfile() {
             </section>
 
             {/* Location */}
-            <section className="rounded-[24px] border border-[#E4E4E7] bg-white p-6 shadow-[0_4px_20px_rgba(24,24,27,0.025)]">
+            <section className="rounded-[24px] border border-[#E5E5E5] bg-white p-6 shadow-[0_4px_20px_rgba(24,24,27,0.025)]">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFF7ED] text-[#C2410C]">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1936B8]/[0.06] text-[#1936B8]">
                   <MapPin size={19} />
                 </div>
 
@@ -509,7 +509,7 @@ export default function CompanyPublicProfile() {
           <div className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
             <div>
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFF7ED] text-[#C2410C]">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1936B8]/[0.06] text-[#1936B8]">
                   <BriefcaseBusiness size={20} />
                 </div>
 
@@ -525,7 +525,7 @@ export default function CompanyPublicProfile() {
 
             {!jobsLoading && !jobsError && (
               <p className="text-sm font-medium text-zinc-500">
-                <span className="font-semibold text-[#C2410C]">
+                <span className="font-semibold text-[#1936B8]">
                   {totalJobs}
                 </span>{" "}
                 {totalJobs === 1 ? "position" : "positions"} available
@@ -539,7 +539,7 @@ export default function CompanyPublicProfile() {
               {[1, 2, 3, 4].map((item) => (
                 <div
                   key={item}
-                  className="animate-pulse rounded-[24px] border border-[#E4E4E7] bg-white p-6"
+                  className="animate-pulse rounded-[24px] border border-[#E5E5E5] bg-white p-6"
                 >
                   <div className="h-5 w-2/3 rounded bg-zinc-200" />
                   <div className="mt-4 h-4 w-1/3 rounded bg-zinc-200" />
@@ -565,7 +565,7 @@ export default function CompanyPublicProfile() {
                   setJobsLoading(true);
                   setJobsRetry((retry) => retry + 1);
                 }}
-                className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#F97316] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#EA580C]"
+                className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#1936B8] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#142B91]"
               >
                 Try again
                 <ArrowUpRight size={15} />
@@ -576,7 +576,7 @@ export default function CompanyPublicProfile() {
           {/* Empty State */}
           {!jobsLoading && !jobsError && jobs.length === 0 && (
             <div className="rounded-[24px] border border-dashed border-[#D4D4D8] bg-white px-6 py-16 text-center">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FFF7ED] text-[#F97316]">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#1936B8]/[0.06] text-[#1936B8]">
                 <BriefcaseBusiness size={25} />
               </div>
 
@@ -597,11 +597,11 @@ export default function CompanyPublicProfile() {
               {jobs.map((job) => (
                 <article
                   key={job.id}
-                  className="group flex flex-col rounded-[24px] border border-[#E4E4E7] bg-white p-6 transition duration-300 hover:-translate-y-1 hover:border-[#FDBA74] hover:shadow-[0_14px_35px_rgba(24,24,27,0.06)]"
+                  className="group flex flex-col rounded-[24px] border border-[#E5E5E5] bg-white p-6 transition duration-300 hover:-translate-y-1 hover:border-[#1936B8]/30 hover:shadow-[0_14px_35px_rgba(24,24,27,0.06)]"
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0">
-                      <h3 className="text-lg font-semibold leading-7 text-[#18181B] transition group-hover:text-[#C2410C]">
+                      <h3 className="text-lg font-semibold leading-7 text-[#18181B] transition group-hover:text-[#1936B8]">
                         {job.title}
                       </h3>
 
@@ -610,14 +610,14 @@ export default function CompanyPublicProfile() {
                       </p>
                     </div>
 
-                    <div className="shrink-0 rounded-xl bg-[#FFF7ED] p-2.5 text-[#F97316]">
+                    <div className="shrink-0 rounded-xl bg-[#1936B8]/[0.06] p-2.5 text-[#1936B8]">
                       <BriefcaseBusiness size={20} />
                     </div>
                   </div>
 
                   <div className="mt-5 flex flex-wrap gap-2">
                     {job.job_type && (
-                      <span className="rounded-lg bg-[#FFF7ED] px-3 py-1.5 text-xs font-semibold text-[#C2410C]">
+                      <span className="rounded-lg bg-[#1936B8]/[0.06] px-3 py-1.5 text-xs font-semibold text-[#1936B8]">
                         {job.job_type}
                       </span>
                     )}
@@ -707,7 +707,7 @@ export default function CompanyPublicProfile() {
                       <button
                         type="button"
                         onClick={() => navigate(`/jobs/${job.id}`)}
-                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#F97316] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#EA580C] hover:shadow-md"
+                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#1936B8] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#142B91] hover:shadow-md"
                       >
                         Apply Now
                         <ArrowUpRight size={16} />
@@ -728,7 +728,7 @@ export default function CompanyPublicProfile() {
 function HeaderInfo({ icon: Icon, label, value }) {
   return (
     <div className="flex items-center gap-3">
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FFF7ED] text-[#C2410C]">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1936B8]/[0.06] text-[#1936B8]">
         <Icon size={18} />
       </div>
 
@@ -746,7 +746,7 @@ function HeaderInfo({ icon: Icon, label, value }) {
 function SectionHeading({ icon: Icon, title, subtitle }) {
   return (
     <div className="flex items-center gap-3">
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FFF7ED] text-[#C2410C]">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1936B8]/[0.06] text-[#1936B8]">
         <Icon size={20} />
       </div>
 
@@ -777,7 +777,7 @@ function InfoItem({ label, value }) {
 function ContactItem({ icon: Icon, label, value, href, external = false }) {
   return (
     <div className="flex items-start gap-3">
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FFF7ED] text-[#C2410C]">
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1936B8]/[0.06] text-[#1936B8]">
         <Icon size={17} />
       </div>
 
@@ -788,7 +788,7 @@ function ContactItem({ icon: Icon, label, value, href, external = false }) {
           href={href}
           target={external ? "_blank" : undefined}
           rel={external ? "noopener noreferrer" : undefined}
-          className="mt-1 inline-flex max-w-full items-center gap-1 break-all text-sm font-medium text-[#18181B] transition hover:text-[#C2410C]"
+          className="mt-1 inline-flex max-w-full items-center gap-1 break-all text-sm font-medium text-[#18181B] transition hover:text-[#1936B8]"
         >
           {value}
           {external && <ExternalLink size={12} className="shrink-0" />}
@@ -802,7 +802,7 @@ function ContactItem({ icon: Icon, label, value, href, external = false }) {
 function JobDetail({ icon: Icon, value }) {
   return (
     <div className="flex items-center gap-3 text-sm text-zinc-600">
-      <Icon size={16} className="shrink-0 text-[#F97316]" />
+      <Icon size={16} className="shrink-0 text-[#1936B8]" />
       <span>{value}</span>
     </div>
   );

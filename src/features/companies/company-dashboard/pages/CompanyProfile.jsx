@@ -8,6 +8,7 @@ import {
   Camera,
   Pencil,
   Save,
+  ChevronRight,
   X,
   BriefcaseBusiness,
   CheckCircle2,
@@ -16,6 +17,8 @@ import {
 } from "lucide-react";
 
 import companyService from "../../../../services/api/companyService";
+
+import Toast from "../../../../components/common/Toast";
 
 const emptyProfile = {
   name: "",
@@ -92,6 +95,51 @@ const mapAddressToIds = (address) => ({
   ward_id: address?.ward?.id ?? null,
 });
 
+// Compact section heading
+function SectionHeader({ title, description }) {
+  return (
+    <div className="mb-5">
+      <h2 className="text-sm font-semibold tracking-tight text-[#18181B]">
+        {title}
+      </h2>
+
+      {description && (
+        <p className="mt-1 text-xs leading-5 text-[#71717A]">{description}</p>
+      )}
+    </div>
+  );
+}
+
+// Reusable content section
+function ProfileSection({ children, className = "" }) {
+  return (
+    <section
+      className={`rounded-xl border border-[#E4E4E7] bg-white p-4 sm:p-5 ${className}`}
+    >
+      {children}
+    </section>
+  );
+}
+
+// Information item for the company overview
+function OverviewItem({ icon: Icon, label, value }) {
+  return (
+    <div className="flex min-w-0 items-start gap-3">
+      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F4F4F5] text-[#71717A]">
+        <Icon size={15} strokeWidth={1.8} />
+      </div>
+
+      <div className="min-w-0">
+        <p className="text-[11px] text-[#A1A1AA]">{label}</p>
+
+        <p className="mt-1 break-words text-[13px] font-medium text-[#3F3F46]">
+          {value || "Not provided"}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 export default function CompanyProfile() {
   const [profile, setProfile] = useState(emptyProfile);
   const [originalProfile, setOriginalProfile] = useState(emptyProfile);
@@ -118,7 +166,9 @@ export default function CompanyProfile() {
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [logoError, setLogoError] = useState("");
 
-  // Release temporary preview URL when the component unmounts.
+  const [toast, setToast] = useState(null);
+
+  // Release temporary preview URL when it changes or the component unmounts.
   useEffect(() => {
     return () => {
       if (logoPreview) {
@@ -135,7 +185,6 @@ export default function CompanyProfile() {
         setError("");
 
         const response = await companyService.getMyCompanies();
-
         const companies = response?.data?.companies ?? [];
 
         if (!Array.isArray(companies) || companies.length === 0) {
@@ -176,6 +225,17 @@ export default function CompanyProfile() {
 
     loadCompanyProfile();
   }, []);
+
+  // Automatically dismiss toast after 3 seconds.
+  useEffect(() => {
+    if (!toast) return;
+
+    const timer = window.setTimeout(() => {
+      setToast(null);
+    }, 3000);
+
+    return () => window.clearTimeout(timer);
+  }, [toast]);
 
   // Update profile fields.
   const updateField = (field, value) => {
@@ -301,8 +361,13 @@ export default function CompanyProfile() {
 
       setAddressIds(updatedAddressIds);
 
-      setSaved(true);
+      setSaved(false);
       setIsEditing(false);
+
+      setToast({
+        type: "success",
+        message: "Company profile updated successfully.",
+      });
     } catch (err) {
       console.error("Company profile update failed:", err);
 
@@ -325,9 +390,12 @@ export default function CompanyProfile() {
   };
 
   const inputClass =
-    "w-full px-4 py-3 rounded-lg border border-zinc-200 bg-white text-sm text-[#18181B] outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-blue-100 transition disabled:bg-zinc-50 disabled:text-zinc-500";
+    "w-full h-10 rounded-lg border border-[#E4E4E7] bg-white px-3 text-[13px] text-[#18181B] outline-none transition placeholder:text-[#A1A1AA] hover:border-[#D4D4D8] focus:border-[#2563EB] focus:ring-2 focus:ring-blue-100 disabled:bg-[#FAFAFA] disabled:text-[#71717A]";
 
-  const labelClass = "block text-xs font-semibold text-zinc-600 mb-2";
+  const labelClass = "mb-1.5 block text-[11px] font-semibold text-[#52525B]";
+
+  const readOnlyClass =
+    "min-h-10 flex items-center break-words text-[13px] font-medium text-[#3F3F46]";
 
   const completionFields = [
     profile.name,
@@ -353,10 +421,72 @@ export default function CompanyProfile() {
   // Loading state.
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#FAFAFA] flex items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <LoaderCircle size={32} className="animate-spin text-[#2563EB]" />
-          <p className="text-sm text-zinc-500">Loading company profile...</p>
+      <div className="mx-auto w-full max-w-[1600px] space-y-5">
+        {/* PAGE HEADER */}
+        {/* Page Header */}
+        <div className="space-y-2">
+          <div className="h-3 w-32 rounded bg-zinc-200" />
+          <div className="h-7 w-48 rounded bg-zinc-200" />
+          <div className="h-4 w-72 max-w-full rounded bg-zinc-100" />
+        </div>
+
+        {/* Company Identity */}
+        <div className="rounded-xl border border-zinc-200 bg-white p-5">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+            <div className="h-20 w-20 shrink-0 rounded-xl bg-zinc-200" />
+
+            <div className="flex-1 space-y-3">
+              <div className="h-5 w-48 max-w-full rounded bg-zinc-200" />
+              <div className="h-3 w-64 max-w-full rounded bg-zinc-100" />
+              <div className="h-3 w-40 rounded bg-zinc-100" />
+            </div>
+
+            <div className="h-10 w-28 rounded-lg bg-zinc-200" />
+          </div>
+        </div>
+
+        {/* Main Content */}
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+          {/* Left Content */}
+          <div className="space-y-5 lg:col-span-2">
+            {[1, 2, 3].map((item) => (
+              <div
+                key={item}
+                className="rounded-xl border border-zinc-200 bg-white p-5"
+              >
+                <div className="mb-5 h-5 w-36 rounded bg-zinc-200" />
+
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                  {[1, 2, 3, 4].map((field) => (
+                    <div key={field} className="space-y-2">
+                      <div className="h-3 w-24 rounded bg-zinc-100" />
+                      <div className="h-10 w-full rounded-lg bg-zinc-100" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Right Sidebar */}
+          <div className="space-y-5">
+            {[1, 2].map((item) => (
+              <div
+                key={item}
+                className="rounded-xl border border-zinc-200 bg-white p-5"
+              >
+                <div className="mb-5 h-5 w-32 rounded bg-zinc-200" />
+                <div className="space-y-4">
+                  {[1, 2, 3].map((field) => (
+                    <div key={field} className="space-y-2">
+                      <div className="h-3 w-24 rounded bg-zinc-100" />
+                      <div className="h-4 w-full rounded bg-zinc-200" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     );
@@ -365,20 +495,22 @@ export default function CompanyProfile() {
   // Error state.
   if (error) {
     return (
-      <div className="min-h-screen bg-[#FAFAFA] p-5 md:p-8">
-        <div className="max-w-[700px] mx-auto mt-12 bg-white border border-zinc-200 rounded-xl p-8 text-center">
-          <AlertCircle size={36} className="mx-auto text-red-500 mb-4" />
+      <div className="mx-auto w-full max-w-[1600px]">
+        <div className="mx-auto mt-8 max-w-[480px] rounded-xl border border-[#E4E4E7] bg-white px-6 py-10 text-center">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-red-50 text-red-600">
+            <AlertCircle size={21} />
+          </div>
 
-          <h2 className="text-lg font-bold text-[#18181B]">
+          <h2 className="mt-4 text-base font-semibold text-[#18181B]">
             Unable to load company profile
           </h2>
 
-          <p className="text-sm text-zinc-500 mt-2">{error}</p>
+          <p className="mt-2 text-xs leading-5 text-[#71717A]">{error}</p>
 
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="mt-6 px-5 py-2.5 bg-[#18181B] text-white rounded-lg text-sm font-semibold"
+            className="mt-5 inline-flex h-9 items-center justify-center rounded-lg bg-[#18181B] px-4 text-xs font-semibold text-white transition hover:bg-[#27272A]"
           >
             Try Again
           </button>
@@ -388,482 +520,489 @@ export default function CompanyProfile() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] p-5 md:p-8">
-      <div className="max-w-[1300px] mx-auto">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-          <div>
-            <div className="flex items-center gap-2 text-xs text-zinc-400 mb-2">
-              <span>Company</span>
-              <span>/</span>
-              <span className="text-zinc-600">Company Profile</span>
-            </div>
+    <div className="mx-auto w-full max-w-[1600px] space-y-5">
+      {toast && (
+        <Toast
+          message={toast.message}
+          type={toast.type}
+          onClose={() => setToast(null)}
+        />
+      )}
+      {/* PAGE HEADER */}
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div className="min-w-0">
+          <div className="mb-1.5 flex items-center gap-2 text-xs font-medium text-zinc-400">
+            <span>Workspace</span>
+            <ChevronRight size={13} className="text-zinc-300" />
+            <span className="text-zinc-600">Company Profile</span>
+          </div>
 
-            <h1 className="text-2xl font-bold text-[#18181B]">
-              Company Profile
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h1 className="text-2xl font-bold tracking-tight text-[#18181B] sm:text-[27px]">
+              Manage Company Profile
             </h1>
 
-            <p className="text-sm text-zinc-500 mt-1">
-              Manage your company information and public profile.
+            <p className="text-sm text-zinc-500">
+              Manage your company information and presence.{" "}
             </p>
           </div>
-
-          {!isEditing ? (
-            <button
-              type="button"
-              onClick={() => {
-                setSaved(false);
-                setSaveError("");
-                setIsEditing(true);
-              }}
-              className="flex items-center justify-center gap-2 px-5 py-2.5 bg-[#18181B] text-white rounded-lg text-sm font-semibold hover:bg-zinc-800 transition"
-            >
-              <Pencil size={16} />
-              Edit Profile
-            </button>
-          ) : (
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={handleCancel}
-                disabled={saving}
-                className="flex items-center gap-2 px-4 py-2.5 border border-zinc-200 rounded-lg text-sm font-semibold text-zinc-600 hover:bg-zinc-100 disabled:opacity-50"
-              >
-                <X size={16} />
-                Cancel
-              </button>
-
-              <button
-                type="button"
-                onClick={handleSave}
-                disabled={saving}
-                className="flex items-center gap-2 px-5 py-2.5 bg-[#18181B] text-white rounded-lg text-sm font-semibold hover:bg-zinc-800 disabled:opacity-60"
-              >
-                {saving ? (
-                  <LoaderCircle size={16} className="animate-spin" />
-                ) : (
-                  <Save size={16} />
-                )}
-
-                {saving ? "Saving..." : "Save Changes"}
-              </button>
-            </div>
-          )}
         </div>
 
-        {/* Success Message */}
-        {saved && (
-          <div className="flex items-center gap-2 p-4 mb-6 bg-emerald-50 border border-emerald-100 rounded-xl text-sm text-emerald-700">
-            <CheckCircle2 size={18} />
-            Profile changes saved successfully.
-          </div>
+        {/* Move your existing Edit Profile button here */}
+        {!isEditing && (
+          <button
+            type="button"
+            onClick={() => {
+              setSaved(false);
+              setSaveError("");
+              setIsEditing(true);
+            }}
+            className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-[#18181B] px-4 text-xs font-semibold text-white transition hover:bg-[#27272A]"
+          >
+            <Pencil size={14} />
+            Edit Profile
+          </button>
         )}
+      </div>
 
-        {/* Save Error */}
-        {saveError && (
-          <div className="flex items-center gap-2 p-4 mb-6 bg-red-50 border border-red-100 rounded-xl text-sm text-red-700">
-            <AlertCircle size={18} />
-            {saveError}
-          </div>
-        )}
+      {/* FEEDBACK MESSAGES */}
+      {saveError && (
+        <div
+          className={`flex items-center gap-2 rounded-lg border px-4 py-3 text-xs ${
+            saved
+              ? "border-emerald-100 bg-emerald-50 text-emerald-700"
+              : "border-red-100 bg-red-50 text-red-700"
+          }`}
+        >
+          {saved ? (
+            <CheckCircle2 size={16} className="shrink-0" />
+          ) : (
+            <AlertCircle size={16} className="shrink-0" />
+          )}
 
-        {/* Profile Completion */}
-        <div className="bg-white border border-zinc-200 rounded-xl p-5 md:p-6 mb-6">
-          <div className="flex items-center justify-between mb-3">
-            <div>
-              <h2 className="font-bold text-[#18181B]">Profile Completion</h2>
-              <p className="text-xs text-zinc-500 mt-1">
-                Complete your company information.
-              </p>
+          {saved ? "Profile changes saved successfully." : saveError}
+        </div>
+      )}
+
+      {/* COMPANY IDENTITY */}
+      <section className="rounded-xl border border-[#E4E4E7] bg-white p-4 sm:p-5">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-center gap-4">
+            {/* COMPANY LOGO */}
+            <div className="relative shrink-0">
+              <div className="flex h-[76px] w-[76px] items-center justify-center overflow-hidden rounded-xl border border-[#E4E4E7] bg-[#FAFAFA]">
+                {logoPreview || logoUrl ? (
+                  <img
+                    src={logoPreview || logoUrl}
+                    alt="Company logo"
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <Building2 size={29} className="text-[#A1A1AA]" />
+                )}
+
+                {uploadingLogo && (
+                  <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-black/50">
+                    <LoaderCircle
+                      size={22}
+                      className="animate-spin text-white"
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div className="relative shrink-0">
+                {/* Existing logo container */}
+                <div className="...">
+                  {/* Existing logo image / Building2 */}
+                </div>
+              </div>
             </div>
 
-            <span className="text-xl font-bold text-[#18181B]">
-              {completion}%
+            {/* COMPANY INFORMATION */}
+            <div className="min-w-0">
+              <h2 className="truncate text-lg font-semibold tracking-tight text-[#18181B] sm:text-xl">
+                {profile.name || "Company Name"}
+              </h2>
+
+              <p className="mt-1 text-xs text-[#71717A]">
+                {profile.industry || "Industry not provided"}
+              </p>
+
+              <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-[#71717A]">
+                <span className="inline-flex items-center gap-1.5">
+                  <MapPin size={13} />
+                  {profile.location || "Location not provided"}
+                </span>
+
+                <span className="inline-flex items-center gap-1.5">
+                  <Users size={13} />
+                  {profile.companySize || "Company size not provided"}
+                </span>
+
+                {profile.website && (
+                  <a
+                    href={profile.website}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 text-[#2563EB] hover:underline"
+                  >
+                    <Globe size={13} />
+                    Website
+                  </a>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex shrink-0 flex-col items-start gap-1 sm:items-end">
+            <span className="text-[10px] text-[#A1A1AA]">Company ID</span>
+            <span className="text-xs font-medium tabular-nums text-[#52525B]">
+              #{companyId}
             </span>
           </div>
-
-          <div className="w-full h-2 bg-zinc-100 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-[#2563EB] rounded-full transition-all"
-              style={{ width: `${completion}%` }}
-            />
-          </div>
         </div>
 
-        {/* Company Header */}
-        <div className="bg-white border border-zinc-200 rounded-xl p-6 md:p-8 mb-6">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
-            <div className="flex flex-col sm:flex-row sm:items-center gap-5">
-              {/* Company Logo */}
-              <div className="relative shrink-0">
-                <div className="w-28 h-28 rounded-xl border border-zinc-200 bg-zinc-50 shadow-sm overflow-hidden flex items-center justify-center">
-                  {logoPreview || logoUrl ? (
-                    <img
-                      src={logoPreview || logoUrl}
-                      alt="Company logo"
-                      className="w-full h-full object-cover"
+        {/* LOGO STATUS */}
+        {(logoError || uploadingLogo || (isEditing && !logoError)) && (
+          <div className="mt-4 border-t border-[#F0F0F1] pt-3">
+            {logoError && (
+              <div className="flex items-center gap-2 text-xs text-red-600">
+                <AlertCircle size={14} />
+                {logoError}
+              </div>
+            )}
+
+            {uploadingLogo && (
+              <p className="flex items-center gap-2 text-xs text-[#2563EB]">
+                <LoaderCircle size={14} className="animate-spin" />
+                Uploading company logo...
+              </p>
+            )}
+
+            {!uploadingLogo && !logoError && isEditing && (
+              <p className="text-[11px] text-[#A1A1AA]">
+                JPEG, PNG, or WebP. Maximum file size: 2 MB.
+              </p>
+            )}
+          </div>
+        )}
+      </section>
+
+      {/* PROFILE COMPLETION */}
+      <section className="rounded-xl border border-[#E4E4E7] bg-white px-4 py-4 sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-xs font-semibold text-[#18181B]">
+              Profile Completion
+            </h2>
+
+            <p className="mt-1 text-[11px] text-[#A1A1AA]">
+              Complete your company information to improve your public profile.
+            </p>
+          </div>
+
+          <span className="text-base font-semibold tabular-nums text-[#18181B]">
+            {completion}%
+          </span>
+        </div>
+
+        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#F0F0F1]">
+          <div
+            className="h-full rounded-full bg-[#2563EB] transition-all duration-500"
+            style={{ width: `${completion}%` }}
+          />
+        </div>
+
+        <p className="mt-2 text-[10px] text-[#A1A1AA]">
+          {completedFields} of {completionFields.length} information fields
+          completed
+        </p>
+      </section>
+
+      {/* MAIN CONTENT */}
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
+        {/* LEFT COLUMN */}
+        <div className="min-w-0 space-y-5 lg:col-span-2">
+          {/* BASIC INFORMATION */}
+          <ProfileSection>
+            <SectionHeader
+              title="Basic Information"
+              description="Essential details about your company."
+            />
+
+            <div className="grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2">
+              {[
+                { key: "name", label: "Company Name" },
+                { key: "industry", label: "Industry" },
+                { key: "website", label: "Company Website" },
+                { key: "email", label: "Contact Email" },
+                { key: "phone", label: "Contact Phone" },
+                { key: "companySize", label: "Company Size" },
+                { key: "founded", label: "Founded Year" },
+              ].map(({ key, label }) => (
+                <div key={key} className="min-w-0">
+                  <label className={labelClass}>{label}</label>
+
+                  {isEditing ? (
+                    <input
+                      type={
+                        key === "email"
+                          ? "email"
+                          : key === "founded"
+                            ? "number"
+                            : "text"
+                      }
+                      min={key === "founded" ? 1800 : undefined}
+                      max={
+                        key === "founded" ? new Date().getFullYear() : undefined
+                      }
+                      value={profile[key]}
+                      onChange={(e) => updateField(key, e.target.value)}
+                      className={inputClass}
                     />
                   ) : (
-                    <Building2 size={42} className="text-zinc-400" />
-                  )}
-
-                  {uploadingLogo && (
-                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center rounded-xl">
-                      <LoaderCircle
-                        size={28}
-                        className="animate-spin text-white"
-                      />
-                    </div>
+                    <p className={readOnlyClass}>
+                      {profile[key] || "Not provided"}
+                    </p>
                   )}
                 </div>
+              ))}
+            </div>
+          </ProfileSection>
 
-                {isEditing && (
-                  <label
-                    className={`absolute bottom-2 right-2 w-8 h-8 rounded-full bg-[#18181B] text-white flex items-center justify-center transition ${
-                      uploadingLogo
-                        ? "opacity-50 cursor-not-allowed"
-                        : "cursor-pointer hover:bg-[#2563EB]"
-                    }`}
-                    title="Upload company logo"
-                  >
-                    <Camera size={15} />
+          {/* BUSINESS ADDRESS */}
+          <ProfileSection>
+            <SectionHeader
+              title="Business Address"
+              description="Your company's registered or physical business address."
+            />
 
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      className="hidden"
-                      disabled={uploadingLogo}
-                      onChange={handleLogoUpload}
-                    />
-                  </label>
-                )}
-              </div>
+            <div className="grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2">
+              {[
+                { key: "country", label: "Country" },
+                { key: "state", label: "State / Region" },
+                { key: "district", label: "District" },
+                { key: "township", label: "Township" },
+                { key: "ward", label: "Ward" },
+              ].map(({ key, label }) => (
+                <div key={key} className="min-w-0">
+                  <label className={labelClass}>{label}</label>
 
-              {/* Company Information */}
-              <div className="min-w-0">
-                <h2 className="text-2xl font-bold text-[#18181B]">
-                  {profile.name || "Company Name"}
-                </h2>
-
-                <p className="text-sm text-zinc-500 mt-1">
-                  {profile.industry || "Industry not provided"}
-                </p>
-
-                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mt-3 text-xs text-zinc-500">
-                  <span className="flex items-center gap-1.5">
-                    <MapPin size={14} />
-                    {profile.location || "Location not provided"}
-                  </span>
-
-                  <span className="flex items-center gap-1.5">
-                    <Users size={14} />
-                    {profile.companySize || "Company size not provided"}
-                  </span>
-
-                  {profile.website && (
-                    <a
-                      href={profile.website}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex items-center gap-1.5 text-[#2563EB] hover:underline"
-                    >
-                      <Globe size={14} />
-                      Website
-                    </a>
-                  )}
+                  <input
+                    type="text"
+                    value={address[key]}
+                    readOnly
+                    disabled
+                    className={inputClass}
+                    title="Location selection will be available when address management is connected."
+                  />
                 </div>
-              </div>
-            </div>
+              ))}
 
-            <p className="text-xs text-zinc-400">Company ID: {companyId}</p>
-          </div>
+              {[
+                // { key: "address_line", label: "Address Line" },
+                // { key: "postal_code", label: "Postal Code" },
+              ].map(({ key, label }) => (
+                <div key={key} className="min-w-0">
+                  <label className={labelClass}>{label}</label>
 
-          {/* Logo Upload Status */}
-          {logoError && (
-            <div className="flex items-center gap-2 mt-5 p-3 bg-red-50 border border-red-100 rounded-lg text-sm text-red-600">
-              <AlertCircle size={17} />
-              {logoError}
-            </div>
-          )}
-
-          {uploadingLogo && (
-            <p className="text-xs text-blue-600 mt-4 flex items-center gap-2">
-              <LoaderCircle size={14} className="animate-spin" />
-              Uploading company logo...
-            </p>
-          )}
-
-          {!uploadingLogo && isEditing && (
-            <p className="text-xs text-zinc-400 mt-4">
-              Upload a JPEG, PNG, or WebP image. Maximum size: 2 MB.
-            </p>
-          )}
-        </div>
-
-        {/* Main Content */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Left Content */}
-          <div className="lg:col-span-2 space-y-6">
-            {/* Basic Information */}
-            <section className="bg-white border border-zinc-200 rounded-xl p-5 md:p-6">
-              <div className="mb-6">
-                <h2 className="font-bold text-[#18181B]">Basic Information</h2>
-                <p className="text-xs text-zinc-500 mt-1">
-                  Essential details about your company.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {[
-                  { key: "name", label: "Company Name" },
-                  { key: "industry", label: "Industry" },
-                  { key: "website", label: "Company Website" },
-                  { key: "email", label: "Contact Email" },
-                  { key: "phone", label: "Contact Phone" },
-                  { key: "companySize", label: "Company Size" },
-                  { key: "founded", label: "Founded Year" },
-                ].map(({ key, label }) => (
-                  <div key={key}>
-                    <label className={labelClass}>{label}</label>
-
-                    {isEditing ? (
-                      <input
-                        type={
-                          key === "email"
-                            ? "email"
-                            : key === "founded"
-                              ? "number"
-                              : "text"
-                        }
-                        min={key === "founded" ? 1800 : undefined}
-                        max={
-                          key === "founded"
-                            ? new Date().getFullYear()
-                            : undefined
-                        }
-                        value={profile[key]}
-                        onChange={(e) => updateField(key, e.target.value)}
-                        className={inputClass}
-                      />
-                    ) : (
-                      <p className="text-sm text-[#18181B] font-medium">
-                        {profile[key] || "Not provided"}
-                      </p>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            {/* Business Address */}
-            <section className="bg-white border border-zinc-200 rounded-xl p-5 md:p-6">
-              <div className="mb-6">
-                <h2 className="font-bold text-[#18181B]">Business Address</h2>
-                <p className="text-xs text-zinc-500 mt-1">
-                  Your company's registered or physical business address.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {[
-                  { key: "country", label: "Country" },
-                  { key: "state", label: "State / Region" },
-                  { key: "district", label: "District" },
-                  { key: "township", label: "Township" },
-                  { key: "ward", label: "Ward" },
-                ].map(({ key, label }) => (
-                  <div key={key}>
-                    <label className={labelClass}>{label}</label>
-
+                  {isEditing ? (
                     <input
                       type="text"
                       value={address[key]}
-                      readOnly
-                      disabled
+                      onChange={(e) => updateAddressField(key, e.target.value)}
                       className={inputClass}
-                      title="Location selection will be available when address management is connected."
                     />
-                  </div>
-                ))}
+                  ) : (
+                    <p className={readOnlyClass}>
+                      {address[key] || "Not provided"}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          </ProfileSection>
 
-                {[
-                  { key: "address_line", label: "Address Line" },
-                  { key: "postal_code", label: "Postal Code" },
-                ].map(({ key, label }) => (
-                  <div key={key}>
-                    <label className={labelClass}>{label}</label>
+          {/* ABOUT COMPANY */}
+          <ProfileSection>
+            <SectionHeader
+              title="About Company"
+              description="Introduce your company and working environment."
+            />
 
-                    {isEditing ? (
-                      <input
-                        type="text"
-                        value={address[key]}
-                        onChange={(e) =>
-                          updateAddressField(key, e.target.value)
-                        }
-                        className={inputClass}
-                      />
-                    ) : (
-                      <p className="text-sm text-[#18181B] font-medium">
-                        {address[key] || "Not provided"}
-                      </p>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            {/* About Company */}
-            <section className="bg-white border border-zinc-200 rounded-xl p-5 md:p-6">
-              <h2 className="font-bold text-[#18181B]">About Company</h2>
-
-              <p className="text-xs text-zinc-500 mt-1 mb-5">
-                Introduce your company and working environment.
+            {isEditing ? (
+              <textarea
+                rows={5}
+                value={profile.description}
+                onChange={(e) => updateField("description", e.target.value)}
+                className="w-full resize-y rounded-lg border border-[#E4E4E7] bg-white px-3 py-3 text-[13px] leading-6 text-[#18181B] outline-none transition placeholder:text-[#A1A1AA] hover:border-[#D4D4D8] focus:border-[#2563EB] focus:ring-2 focus:ring-blue-100"
+                placeholder="Write about your company..."
+              />
+            ) : (
+              <p className="whitespace-pre-line text-[13px] leading-6 text-[#52525B]">
+                {profile.description || "No company description provided."}
               </p>
+            )}
+          </ProfileSection>
+        </div>
+
+        {/* RIGHT COLUMN */}
+        <aside className="min-w-0 space-y-5">
+          {/* COMPANY OVERVIEW */}
+          <ProfileSection>
+            <SectionHeader
+              title="Company Overview"
+              description="A quick summary of your organization."
+            />
+
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-1">
+              <OverviewItem
+                icon={BriefcaseBusiness}
+                label="Industry"
+                value={profile.industry}
+              />
+
+              <OverviewItem
+                icon={Users}
+                label="Company Size"
+                value={profile.companySize}
+              />
+
+              <OverviewItem
+                icon={CalendarDays}
+                label="Founded"
+                value={profile.founded}
+              />
+
+              <OverviewItem
+                icon={MapPin}
+                label="Location"
+                value={profile.location}
+              />
+            </div>
+          </ProfileSection>
+
+          {/* SOCIAL MEDIA */}
+          <ProfileSection>
+            <SectionHeader
+              title="Social Media"
+              description="Connect your company's social media profile."
+            />
+
+            <div>
+              <label className={labelClass}>Facebook</label>
 
               {isEditing ? (
-                <textarea
-                  rows={5}
-                  value={profile.description}
-                  onChange={(e) => updateField("description", e.target.value)}
+                <input
+                  type="url"
+                  value={profile.facebook}
+                  onChange={(e) => updateField("facebook", e.target.value)}
                   className={inputClass}
-                  placeholder="Write about your company..."
+                  placeholder="https://facebook.com/your-company"
                 />
+              ) : profile.facebook ? (
+                <a
+                  href={profile.facebook}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="break-all text-[13px] text-[#2563EB] hover:underline"
+                >
+                  {profile.facebook}
+                </a>
               ) : (
-                <p className="text-sm text-zinc-600 leading-7 whitespace-pre-line">
-                  {profile.description || "No company description provided."}
-                </p>
+                <p className="text-[13px] text-[#A1A1AA]">Not provided</p>
               )}
-            </section>
-          </div>
+            </div>
+          </ProfileSection>
 
-          {/* Right Sidebar */}
-          <div className="space-y-6">
-            {/* Company Overview */}
-            <section className="bg-white border border-zinc-200 rounded-xl p-5">
-              <h2 className="font-bold text-[#18181B] mb-5">
-                Company Overview
-              </h2>
-
-              <div className="space-y-5">
-                <div className="flex items-start gap-3">
-                  <BriefcaseBusiness
-                    size={18}
-                    className="text-zinc-400 mt-0.5"
-                  />
-                  <div>
-                    <p className="text-xs text-zinc-400">Industry</p>
-                    <p className="text-sm font-medium text-[#18181B] mt-1">
-                      {profile.industry || "Not provided"}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <Users size={18} className="text-zinc-400 mt-0.5" />
-                  <div>
-                    <p className="text-xs text-zinc-400">Company Size</p>
-                    <p className="text-sm font-medium text-[#18181B] mt-1">
-                      {profile.companySize || "Not provided"}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <CalendarDays size={18} className="text-zinc-400 mt-0.5" />
-                  <div>
-                    <p className="text-xs text-zinc-400">Founded</p>
-                    <p className="text-sm font-medium text-[#18181B] mt-1">
-                      {profile.founded || "Not provided"}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <MapPin size={18} className="text-zinc-400 mt-0.5" />
-                  <div>
-                    <p className="text-xs text-zinc-400">Location</p>
-                    <p className="text-sm font-medium text-[#18181B] mt-1">
-                      {profile.location || "Not provided"}
-                    </p>
-                  </div>
-                </div>
+          {/* PUBLIC PROFILE PREVIEW */}
+          <ProfileSection>
+            <div className="mb-4 flex items-center gap-2">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F4F4F5] text-[#52525B]">
+                <Globe size={16} />
               </div>
-            </section>
-
-            {/* Social Media */}
-            <section className="bg-white border border-zinc-200 rounded-xl p-5">
-              <h2 className="font-bold text-[#18181B]">Social Media</h2>
-
-              <p className="text-xs text-zinc-500 mt-1 mb-5">
-                Connect your company's social media profile.
-              </p>
 
               <div>
-                <label className={labelClass}>Facebook</label>
+                <h2 className="text-sm font-semibold text-[#18181B]">
+                  Public Profile
+                </h2>
 
-                {isEditing ? (
-                  <input
-                    type="url"
-                    value={profile.facebook}
-                    onChange={(e) => updateField("facebook", e.target.value)}
-                    className={inputClass}
-                    placeholder="https://facebook.com/your-company"
-                  />
-                ) : profile.facebook ? (
-                  <a
-                    href={profile.facebook}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-sm text-[#2563EB] hover:underline break-all"
-                  >
-                    {profile.facebook}
-                  </a>
-                ) : (
-                  <p className="text-sm text-zinc-500">Not provided</p>
-                )}
+                <p className="text-[10px] text-[#A1A1AA]">
+                  Candidate-facing preview
+                </p>
               </div>
-            </section>
+            </div>
 
-            {/* Public Profile Preview */}
-            <section className="bg-white border border-zinc-200 rounded-xl p-5">
-              <div className="flex items-center gap-2 mb-3">
-                <Globe size={17} className="text-zinc-500" />
-                <h2 className="font-bold text-[#18181B]">Public Profile</h2>
-              </div>
-
-              <p className="text-xs text-zinc-500 leading-5 mb-4">
-                Preview how job seekers may see your company information.
-              </p>
-
-              <div className="border border-zinc-200 rounded-lg p-4">
-                <div className="w-11 h-11 rounded-lg bg-zinc-100 overflow-hidden flex items-center justify-center mb-3">
+            <div className="rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] p-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#E4E4E7] bg-white">
                   {logoPreview || logoUrl ? (
                     <img
                       src={logoPreview || logoUrl}
                       alt="Company logo"
-                      className="w-full h-full object-cover"
+                      className="h-full w-full object-cover"
                     />
                   ) : (
-                    <Building2 size={22} className="text-zinc-500" />
+                    <Building2 size={21} className="text-[#A1A1AA]" />
                   )}
                 </div>
 
-                <h3 className="font-bold text-sm text-[#18181B]">
-                  {profile.name || "Company Name"}
-                </h3>
+                <div className="min-w-0">
+                  <h3 className="truncate text-[13px] font-semibold text-[#18181B]">
+                    {profile.name || "Company Name"}
+                  </h3>
 
-                <p className="text-xs text-zinc-500 mt-1">
-                  {profile.industry || "Industry not provided"}
-                </p>
+                  <p className="mt-0.5 text-[11px] text-[#71717A]">
+                    {profile.industry || "Industry not provided"}
+                  </p>
+                </div>
+              </div>
 
-                <p className="text-xs text-zinc-500 mt-3 line-clamp-3">
+              <div className="mt-3 border-t border-[#E4E4E7] pt-3">
+                <p className="line-clamp-3 text-[11px] leading-5 text-[#71717A]">
                   {profile.description || "No description provided."}
                 </p>
               </div>
-            </section>
-          </div>
-        </div>
+
+              {profile.location && (
+                <div className="mt-3 flex items-center gap-1.5 text-[10px] text-[#71717A]">
+                  <MapPin size={12} />
+                  <span className="truncate">{profile.location}</span>
+                </div>
+              )}
+            </div>
+          </ProfileSection>
+        </aside>
       </div>
+
+      {isEditing && (
+        <div className="fixed bottom-6 right-6 z-[100] flex items-center gap-2 rounded-xl border border-[#E4E4E7] bg-white/95 p-2 shadow-lg backdrop-blur-md">
+          <button
+            type="button"
+            onClick={handleCancel}
+            disabled={saving}
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-4 text-xs font-semibold text-[#52525B] transition hover:bg-[#F4F4F5] disabled:opacity-50"
+          >
+            <X size={15} />
+            Cancel
+          </button>
+
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={saving}
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#18181B] px-4 text-xs font-semibold text-white transition hover:bg-[#27272A] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {saving ? (
+              <LoaderCircle size={15} className="animate-spin" />
+            ) : (
+              <Save size={15} />
+            )}
+            {saving ? "Saving..." : "Save Changes"}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

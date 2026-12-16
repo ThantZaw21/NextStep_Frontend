@@ -46,12 +46,12 @@ const profileService = {
 
   getProficiencyLevels: () => axiosClient.get("/v1/profile/proficiency-levels"),
 
+  //industry
+  // Industries
+  getIndustries: () => axiosClient.get("/v1/industries"),
+
   // Career Interests
-  getCareerInterestOptions: () =>
-    axiosClient.get("/v1/profile/career-interests/options"),
-
   getCareerInterests: () => axiosClient.get("/v1/profile/career-interests"),
-
   updateCareerInterests: (data) =>
     axiosClient.put("/v1/profile/career-interests", data),
 

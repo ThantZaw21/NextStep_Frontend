@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axiosClient from "../../../../services/axios";
+import Toast from "../../../../components/common/Toast";
+import { useLocation } from "react-router-dom";
 
 import {
   Plus,
@@ -10,6 +12,7 @@ import {
   Users,
   Pencil,
   MoreHorizontal,
+  ChevronRight,
   MapPin,
   Clock3,
   CalendarDays,
@@ -23,15 +26,16 @@ import {
   CirclePause,
   CircleX,
   RefreshCw,
+  ArrowUpRight,
 } from "lucide-react";
 
 // Status styles
 const statusStyles = {
-  Active: "bg-emerald-50 text-emerald-700 ring-emerald-100",
-  Published: "bg-emerald-50 text-emerald-700 ring-emerald-100",
-  Draft: "bg-zinc-100 text-zinc-600 ring-zinc-200",
-  Paused: "bg-amber-50 text-amber-700 ring-amber-100",
-  Closed: "bg-red-50 text-red-600 ring-red-100",
+  Active: "border-emerald-200 bg-emerald-50 text-emerald-700",
+  Published: "border-emerald-200 bg-emerald-50 text-emerald-700",
+  Draft: "border-[#E4E4E7] bg-[#F4F4F5] text-[#52525B]",
+  Paused: "border-amber-200 bg-amber-50 text-amber-700",
+  Closed: "border-red-200 bg-red-50 text-red-700",
 };
 
 // Available status transitions
@@ -44,26 +48,26 @@ const statusTransitions = {
 };
 
 // Statistics card
-function StatCard({ label, value, icon: Icon, color, description }) {
+function StatCard({ label, value, icon: Icon, description }) {
   return (
-    <div className="rounded-2xl border border-[#EAEAF2] bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-[0_8px_25px_rgba(79,70,229,0.05)]">
-      <div className="flex items-center justify-between">
+    <div className="group rounded-2xl border border-[#E4E4E7] bg-white p-5 transition-all duration-200 hover:border-[#D4D4D8] hover:shadow-[0_5px_20px_rgba(0,0,0,0.035)] sm:p-6">
+      <div className="flex items-start justify-between">
         <div>
           <p className="text-[13px] font-medium text-[#71717A]">{label}</p>
 
-          <h3 className="mt-2 text-[28px] font-bold tracking-tight text-[#202033]">
+          <h3 className="mt-3 text-[30px] font-semibold leading-none tracking-tight text-[#18181B] tabular-nums">
             {value.toLocaleString()}
           </h3>
         </div>
 
-        <div
-          className={`flex h-11 w-11 items-center justify-center rounded-xl ${color}`}
-        >
-          <Icon size={21} strokeWidth={1.9} />
+        <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] text-[#52525B] transition-colors group-hover:bg-[#F4F4F5]">
+          <Icon size={21} strokeWidth={1.7} />
         </div>
       </div>
 
-      <p className="mt-3 text-xs text-[#A1A1AA]">{description}</p>
+      <p className="mt-5 border-t border-[#F0F0F1] pt-3 text-xs text-[#A1A1AA]">
+        {description}
+      </p>
     </div>
   );
 }
@@ -72,7 +76,7 @@ function StatCard({ label, value, icon: Icon, color, description }) {
 function StatusBadge({ status }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold ring-1 ring-inset ${
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-semibold ${
         statusStyles[status] || statusStyles.Draft
       }`}
     >
@@ -96,7 +100,7 @@ function FilterSelect({ icon: Icon, value, onChange, children }) {
       <select
         value={value}
         onChange={onChange}
-        className={`h-10 w-full appearance-none rounded-xl border border-[#EAEAF2] bg-white pr-9 text-[13px] text-[#52525B] outline-none transition hover:border-[#D4D4E0] focus:border-indigo-400 focus:ring-4 focus:ring-indigo-50 sm:w-auto ${
+        className={`h-10 w-full appearance-none rounded-xl border border-[#E4E4E7] bg-white pr-9 text-[13px] text-[#52525B] outline-none transition hover:border-[#A1A1AA] focus:border-[#18181B] focus:ring-4 focus:ring-[#18181B]/5 sm:w-auto ${
           Icon ? "pl-9" : "pl-3"
         }`}
       >
@@ -126,7 +130,6 @@ function getStatusIcon(status) {
 function PostingList({
   postings,
   icon: Icon,
-  iconColor,
   navigate,
   openMenu,
   setOpenMenu,
@@ -137,7 +140,7 @@ function PostingList({
   postingLabel,
 }) {
   return (
-    <div className="divide-y divide-[#F1F1F5]">
+    <div className="divide-y divide-[#F0F0F1]">
       {postings.length > 0 ? (
         postings.map((posting) => {
           const transitions = statusTransitions[posting.status] || [];
@@ -145,20 +148,18 @@ function PostingList({
           return (
             <article
               key={posting.id}
-              className="group px-5 py-5 transition-colors hover:bg-[#FCFCFE] sm:px-6"
+              className="group px-5 py-5 transition-colors hover:bg-[#FAFAFA] sm:px-6"
             >
               <div className="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
-                {/* Posting information */}
+                {/* POSTING INFORMATION */}
                 <div className="flex min-w-0 items-start gap-3.5">
-                  <div
-                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${iconColor}`}
-                  >
-                    <Icon size={20} strokeWidth={1.8} />
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#E4E4E7] bg-[#F7F7F8] text-[#52525B]">
+                    <Icon size={20} strokeWidth={1.7} />
                   </div>
 
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2.5">
-                      <h3 className="text-sm font-bold text-[#27272A] transition group-hover:text-indigo-700 sm:text-[15px]">
+                      <h3 className="text-sm font-semibold text-[#18181B] transition-colors group-hover:text-[#52525B] sm:text-[15px]">
                         {posting.title}
                       </h3>
 
@@ -212,13 +213,13 @@ function PostingList({
                   </div>
                 </div>
 
-                {/* Applicants and actions */}
+                {/* APPLICANTS AND ACTIONS */}
                 <div className="flex flex-wrap items-center justify-between gap-4 xl:justify-end xl:gap-7">
                   <div>
                     <div className="flex items-center gap-1.5">
-                      <Users size={14} className="text-indigo-500" />
+                      <Users size={14} className="text-[#71717A]" />
 
-                      <span className="text-base font-bold tabular-nums text-[#27272A]">
+                      <span className="text-base font-semibold tabular-nums text-[#18181B]">
                         {posting.applicants}
                       </span>
                     </div>
@@ -233,7 +234,7 @@ function PostingList({
                       type="button"
                       title="View Applicants"
                       onClick={() => navigate("/company/applicants")}
-                      className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#EAEAF2] bg-white text-[#71717A] transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600"
+                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#E4E4E7] bg-white text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#18181B]"
                     >
                       <Users size={16} />
                     </button>
@@ -243,12 +244,12 @@ function PostingList({
                       title={`Edit ${posting.title}`}
                       aria-label={`Edit ${posting.title}`}
                       onClick={() => editPosting(posting.id)}
-                      className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#EAEAF2] bg-white text-[#71717A] transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600"
+                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#E4E4E7] bg-white text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#18181B]"
                     >
                       <Pencil size={16} />
                     </button>
 
-                    {/* More actions */}
+                    {/* MORE ACTIONS */}
                     <div className="relative">
                       <button
                         type="button"
@@ -260,17 +261,17 @@ function PostingList({
                             openMenu === posting.id ? null : posting.id,
                           )
                         }
-                        className={`flex h-9 w-9 items-center justify-center rounded-xl border transition ${
+                        className={`flex h-9 w-9 items-center justify-center rounded-lg border transition ${
                           openMenu === posting.id
-                            ? "border-indigo-200 bg-indigo-50 text-indigo-600"
-                            : "border-[#EAEAF2] bg-white text-[#71717A] hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600"
+                            ? "border-[#A1A1AA] bg-[#F4F4F5] text-[#18181B]"
+                            : "border-[#E4E4E7] bg-white text-[#52525B] hover:bg-[#F4F4F5]"
                         }`}
                       >
                         <MoreHorizontal size={18} />
                       </button>
 
                       {openMenu === posting.id && (
-                        <div className="absolute right-0 top-11 z-30 w-48 overflow-hidden rounded-xl border border-[#EAEAF2] bg-white py-1.5 shadow-[0_12px_35px_rgba(30,30,60,0.12)]">
+                        <div className="absolute right-0 top-11 z-30 w-48 overflow-hidden rounded-xl border border-[#E4E4E7] bg-white py-1.5 shadow-[0_12px_35px_rgba(0,0,0,0.09)]">
                           {transitions.length > 0 && (
                             <>
                               <p className="px-3.5 pb-1.5 pt-2 text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
@@ -287,7 +288,7 @@ function PostingList({
                                     onClick={() =>
                                       updateStatus(posting.id, status)
                                     }
-                                    className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-xs font-medium text-[#52525B] transition hover:bg-[#F7F7FB] hover:text-indigo-600"
+                                    className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#18181B]"
                                   >
                                     <StatusIcon size={14} />
                                     Mark as {status}
@@ -295,7 +296,7 @@ function PostingList({
                                 );
                               })}
 
-                              <div className="my-1 border-t border-[#F0F0F5]" />
+                              <div className="my-1 border-t border-[#F0F0F1]" />
                             </>
                           )}
 
@@ -318,13 +319,13 @@ function PostingList({
         })
       ) : (
         <div className="px-5 py-16 text-center">
-          <div
-            className={`mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl ${iconColor}`}
-          >
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-[#E4E4E7] bg-[#F7F7F8] text-[#71717A]">
             <Icon size={21} />
           </div>
 
-          <h3 className="text-sm font-bold text-[#27272A]">{emptyMessage}</h3>
+          <h3 className="text-sm font-semibold text-[#18181B]">
+            {emptyMessage}
+          </h3>
 
           <p className="mt-1.5 text-xs text-[#A1A1AA]">
             No {postingLabel.toLowerCase()} match your current filters.
@@ -337,6 +338,7 @@ function PostingList({
 
 export default function JobManagement() {
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -347,69 +349,101 @@ export default function JobManagement() {
   const [statusFilter, setStatusFilter] = useState("All");
   const [openMenu, setOpenMenu] = useState(null);
 
-  // Fetch company jobs and internships
+  // Toast notification
+  const [toast, setToast] = useState(null);
+
+  const [confirmDelete, setConfirmDelete] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const showToast = (message, type = "success") => {
+    setToast({ message, type });
+  };
+
+  // Automatically dismiss toast after 3 seconds.
   useEffect(() => {
-    const fetchCompanyJobs = async () => {
-      try {
-        setLoading(true);
-        setError("");
+    if (!toast) return;
 
-        const response = await axiosClient.get("/v1/company/jobs");
+    const timer = window.setTimeout(() => {
+      setToast(null);
+    }, 3000);
 
-        // Extract jobs from Laravel's paginated response.
-        console.log("Company Jobs API Response:", response.data);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
 
-        const companyJobs = response.data.data;
+  // Display toast received from CreateJob page.
+  useEffect(() => {
+    const incomingToast = location.state?.toast;
 
-        console.log("Extracted Company Jobs:", companyJobs);
+    if (!incomingToast) return;
 
-        const formattedJobs = companyJobs.map((job) => {
-          const postingType =
-            job.job_type?.value === "internship" ? "internship" : "job";
+    showToast(incomingToast.message, incomingToast.type);
 
-          const salary =
-            job.payment_min != null || job.payment_max != null
-              ? `${job.payment_min ?? "—"} - ${job.payment_max ?? "—"} ${job.currency || ""}`.trim()
-              : "Negotiable";
+    // Clear navigation state to prevent showing the same toast again.
+    navigate(location.pathname, {
+      replace: true,
+      state: null,
+    });
+  }, [location.state, location.pathname, navigate]);
 
-          return {
-            id: job.id,
-            title: job.title,
-            department: job.category?.name || "Uncategorized",
+  // Fetch company jobs and internships
+  const fetchCompanyJobs = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError("");
 
-            // Keep job type and employment type separate.
-            postingType,
-            employmentType: job.employment_type?.label || null,
+      const response = await axiosClient.get("/v1/company/jobs");
 
-            location: job.location || "Not specified",
-            workplace: job.work_type?.label || "Not specified",
-            salary,
+      const companyJobs = response.data.data;
 
-            // The current API response does not include application counts.
-            applicants: job.applications_count ?? 0,
+      const formattedJobs = companyJobs.map((job) => {
+        const postingType =
+          job.job_type?.value === "internship" ? "internship" : "job";
 
-            posted: job.created_at
-              ? new Date(job.created_at).toLocaleDateString()
-              : "Not available",
+        const salary =
+          job.payment_min != null || job.payment_max != null
+            ? `${job.payment_min ?? "—"} - ${job.payment_max ?? "—"} ${job.currency || ""}`.trim()
+            : "Negotiable";
 
-            status: job.status?.label || "Unknown",
+        return {
+          id: job.id,
+          title: job.title,
+          department: job.category?.name || "Uncategorized",
 
-            duration: job.internship_duration || null,
-            studentEligibility: job.student_eligibility || null,
-          };
-        });
+          // Keep job type and employment type separate.
+          postingType,
+          employmentType: job.employment_type?.label || null,
 
-        setJobs(formattedJobs);
-      } catch (error) {
-        console.error("Failed to fetch company jobs:", error);
-        setError(error.message || "Failed to load job postings.");
-      } finally {
-        setLoading(false);
-      }
-    };
+          location: job.location || "Not specified",
+          workplace: job.work_type?.label || "Not specified",
+          salary,
 
-    fetchCompanyJobs();
+          // The current API response does not include application counts.
+          applicants: job.applications_count ?? 0,
+
+          posted: job.created_at
+            ? new Date(job.created_at).toLocaleDateString()
+            : "Not available",
+
+          status: job.status?.label || "Unknown",
+
+          duration: job.internship_duration || null,
+          studentEligibility: job.student_eligibility || null,
+        };
+      });
+
+      setJobs(formattedJobs);
+    } catch (error) {
+      console.error("Failed to fetch company jobs:", error);
+      setError(error.message || "Failed to load job postings.");
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  // Fetch jobs when the page first loads
+  useEffect(() => {
+    fetchCompanyJobs();
+  }, [fetchCompanyJobs]);
 
   // Dashboard statistics
   const stats = useMemo(
@@ -418,21 +452,18 @@ export default function JobManagement() {
         label: "Total Jobs",
         value: jobs.filter((job) => job.postingType === "job").length,
         icon: BriefcaseBusiness,
-        color: "bg-indigo-50 text-indigo-600",
         description: "Regular employment postings",
       },
       {
         label: "Total Internships",
         value: jobs.filter((job) => job.postingType === "internship").length,
         icon: GraduationCap,
-        color: "bg-emerald-50 text-emerald-600",
         description: "Student internship opportunities",
       },
       {
         label: "Total Applicants",
         value: jobs.reduce((sum, job) => sum + job.applicants, 0),
         icon: Users,
-        color: "bg-violet-50 text-violet-600",
         description: "Across all postings",
       },
     ],
@@ -453,7 +484,7 @@ export default function JobManagement() {
   // Select the current tab's postings
   const currentPostings = activeTab === "job" ? regularJobs : internships;
 
-  // Apply search and status filters to the selected tab
+  // Apply search and status filters
   const filteredPostings = useMemo(() => {
     return currentPostings.filter((posting) => {
       const term = search.trim().toLowerCase();
@@ -485,30 +516,39 @@ export default function JobManagement() {
 
     if (!posting) return;
 
-    if (
-      !window.confirm(`Are you sure you want to delete "${posting.title}"?`)
-    ) {
-      return;
-    }
+    setConfirmDelete(posting);
+  };
+
+  const confirmDeletePosting = async () => {
+    if (!confirmDelete || isDeleting) return;
+
+    const id = confirmDelete.id;
 
     try {
+      setIsDeleting(true);
+
       const response = await axiosClient.delete(`/v1/company/jobs/${id}`);
 
-      // Update React state only after successful database deletion.
       setJobs((current) => current.filter((job) => job.id !== id));
-
       setOpenMenu(null);
+      setConfirmDelete(null);
 
-      window.alert(
-        response.data.message || "Job posting deleted successfully.",
+      showToast(
+        response.data?.message || "Job posting deleted successfully.",
+        "success",
       );
     } catch (error) {
       console.error("Delete posting error:", error.response || error);
 
-      window.alert(
+      setConfirmDelete(null);
+
+      showToast(
         error.response?.data?.message ||
           "Failed to delete posting. Please try again.",
+        "error",
       );
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -536,104 +576,183 @@ export default function JobManagement() {
 
   return (
     <div className="space-y-7">
-      {/* Page header */}
-      <section className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="mb-2 flex items-center gap-2 text-xs font-medium text-[#A1A1AA]">
-            <Building2 size={14} />
-            <span>Company</span>
-            <span>/</span>
-            <span className="text-indigo-600">Job Management</span>
+      {/* DELETE CONFIRMATION MODAL */}
+      {confirmDelete && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4 backdrop-blur-[3px]"
+          onClick={() => !isDeleting && setConfirmDelete(null)}
+        >
+          <div
+            className="w-full max-w-sm rounded-2xl border border-gray-100 bg-white p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Icon */}
+            <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-red-50">
+              <Trash2 size={21} className="text-red-500" />
+            </div>
+
+            {/* Content */}
+            <h2 className="text-lg font-bold text-[#18181B]">
+              Delete job posting?
+            </h2>
+
+            <p className="mt-2 text-sm leading-6 text-gray-500">
+              Are you sure you want to delete{" "}
+              <span className="font-semibold text-[#18181B]">
+                "{confirmDelete.title}"
+              </span>
+              ? This action cannot be undone.
+            </p>
+
+            {/* Actions */}
+            <div className="mt-6 flex justify-end gap-2.5">
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => setConfirmDelete(null)}
+                className="rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-600 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={confirmDeletePosting}
+                className="inline-flex min-w-[125px] items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-70"
+              >
+                {isDeleting ? (
+                  <>
+                    <RefreshCw size={14} className="animate-spin" />
+                    Deleting...
+                  </>
+                ) : (
+                  "Delete posting"
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* REUSABLE TOAST NOTIFICATION */}
+      <Toast
+        message={toast?.message}
+        type={toast?.type}
+        onClose={() => setToast(null)}
+      />
+
+      {/* PAGE HEADER */}
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div className="min-w-0">
+          <div className="mb-1.5 flex items-center gap-2 text-xs font-medium text-zinc-400">
+            <span>Workspace</span>
+            <ChevronRight size={13} className="text-zinc-300" />
+            <span className="text-zinc-600">Post Management</span>
           </div>
 
-          <h1 className="text-2xl font-bold tracking-tight text-[#202033] sm:text-[28px]">
-            Job Management
-          </h1>
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h1 className="text-2xl font-bold tracking-tight text-[#18181B] sm:text-[27px]">
+              Post Management
+            </h1>
 
-          <p className="mt-1.5 text-sm text-[#71717A]">
-            Manage your job opportunities and internship programs.
-          </p>
+            <p className="text-sm text-zinc-500">
+              Create, manage, and track your job postings.
+            </p>
+          </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => navigate("/company/jobs/create")}
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#4F46E5] px-5 text-sm font-semibold text-white shadow-sm shadow-indigo-200 transition hover:bg-[#4338CA] active:scale-[0.98]"
-        >
-          <Plus size={18} />
-          Post a Job
-        </button>
-      </section>
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={fetchCompanyJobs}
+            disabled={loading}
+            title="Refresh jobs"
+            className="flex h-10 w-10 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600 transition hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
+          </button>
 
-      {/* Statistics */}
+          <button
+            type="button"
+            onClick={() => navigate("/company/jobs/create")}
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#18181B] px-4 text-sm font-semibold text-white transition hover:bg-[#27272A] active:scale-[0.98]"
+          >
+            <Plus size={16} />
+            Post a Job
+          </button>
+        </div>
+      </div>
+
+      {/* STATISTICS */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {stats.map((stat) => (
           <StatCard key={stat.label} {...stat} />
         ))}
       </section>
 
-      {/* Main listing container */}
-      <section className="overflow-hidden rounded-2xl border border-[#EAEAF2] bg-white">
-        {/* Tabs */}
-        <div className="border-b border-[#EAEAF2] px-5 pt-4 sm:px-6">
+      {/* MAIN LISTING CONTAINER */}
+      <section className="overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white">
+        {/* TABS */}
+        <div className="border-b border-[#E4E4E7] px-5 pt-4 sm:px-6">
           <div className="flex gap-7">
             <button
               type="button"
               onClick={() => changeTab("job")}
-              className={`relative flex items-center gap-2.5 pb-4 text-sm font-semibold transition ${
+              className={`relative flex items-center gap-2.5 pb-4 text-[13px] font-semibold transition ${
                 isJobTab
-                  ? "text-indigo-600"
-                  : "text-[#71717A] hover:text-[#27272A]"
+                  ? "text-[#18181B]"
+                  : "text-[#71717A] hover:text-[#18181B]"
               }`}
             >
               <BriefcaseBusiness size={17} />
               Jobs
               <span
-                className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                   isJobTab
-                    ? "bg-indigo-50 text-indigo-600"
-                    : "bg-[#F4F4F8] text-[#71717A]"
+                    ? "bg-[#18181B] text-white"
+                    : "bg-[#F4F4F5] text-[#71717A]"
                 }`}
               >
                 {regularJobs.length}
               </span>
               {isJobTab && (
-                <span className="absolute bottom-0 left-0 h-0.5 w-full rounded-full bg-indigo-600" />
+                <span className="absolute bottom-0 left-0 h-0.5 w-full rounded-full bg-[#18181B]" />
               )}
             </button>
 
             <button
               type="button"
               onClick={() => changeTab("internship")}
-              className={`relative flex items-center gap-2.5 pb-4 text-sm font-semibold transition ${
+              className={`relative flex items-center gap-2.5 pb-4 text-[13px] font-semibold transition ${
                 !isJobTab
-                  ? "text-emerald-600"
-                  : "text-[#71717A] hover:text-[#27272A]"
+                  ? "text-[#18181B]"
+                  : "text-[#71717A] hover:text-[#18181B]"
               }`}
             >
               <GraduationCap size={18} />
               Internships
               <span
-                className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                   !isJobTab
-                    ? "bg-emerald-50 text-emerald-600"
-                    : "bg-[#F4F4F8] text-[#71717A]"
+                    ? "bg-[#18181B] text-white"
+                    : "bg-[#F4F4F5] text-[#71717A]"
                 }`}
               >
                 {internships.length}
               </span>
               {!isJobTab && (
-                <span className="absolute bottom-0 left-0 h-0.5 w-full rounded-full bg-emerald-500" />
+                <span className="absolute bottom-0 left-0 h-0.5 w-full rounded-full bg-[#18181B]" />
               )}
             </button>
           </div>
         </div>
 
-        {/* Current tab heading and filters */}
-        <div className="border-b border-[#F0F0F5] p-5 sm:p-6">
+        {/* CURRENT TAB HEADING AND FILTERS */}
+        <div className="border-b border-[#F0F0F1] p-5 sm:p-6">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <h2 className="text-[15px] font-bold text-[#202033]">
+              <h2 className="text-[15px] font-semibold text-[#18181B]">
                 {isJobTab ? "Job Postings" : "Internship Postings"}
               </h2>
 
@@ -645,7 +764,7 @@ export default function JobManagement() {
             </div>
 
             <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-              {/* Search */}
+              {/* SEARCH */}
               <div className="relative sm:w-[260px]">
                 <Search
                   size={16}
@@ -657,7 +776,7 @@ export default function JobManagement() {
                   placeholder={`Search ${isJobTab ? "jobs" : "internships"}...`}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-[#EAEAF2] bg-[#FAFAFC] pl-9 pr-9 text-[13px] text-[#27272A] outline-none transition placeholder:text-[#A1A1AA] focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-50"
+                  className="h-10 w-full rounded-xl border border-[#E4E4E7] bg-white pl-9 pr-9 text-[13px] text-[#18181B] outline-none transition placeholder:text-[#A1A1AA] hover:border-[#D4D4D8] focus:border-[#18181B] focus:ring-4 focus:ring-[#18181B]/5"
                 />
 
                 {search && (
@@ -665,14 +784,14 @@ export default function JobManagement() {
                     type="button"
                     onClick={() => setSearch("")}
                     aria-label="Clear search"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#A1A1AA] hover:text-[#52525B]"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#A1A1AA] transition hover:text-[#18181B]"
                   >
                     <X size={15} />
                   </button>
                 )}
               </div>
 
-              {/* Status filter */}
+              {/* STATUS FILTER */}
               <FilterSelect
                 icon={SlidersHorizontal}
                 value={statusFilter}
@@ -690,7 +809,7 @@ export default function JobManagement() {
                 <button
                   type="button"
                   onClick={clearFilters}
-                  className="h-10 px-2 text-xs font-semibold text-indigo-600 transition hover:text-indigo-800"
+                  className="h-10 px-2 text-xs font-semibold text-[#52525B] transition hover:text-[#18181B]"
                 >
                   Clear filters
                 </button>
@@ -698,16 +817,16 @@ export default function JobManagement() {
             </div>
           </div>
 
-          <div className="mt-4 flex items-center gap-2 border-t border-[#F0F0F5] pt-4 text-xs text-[#71717A]">
+          <div className="mt-4 flex items-center gap-2 border-t border-[#F0F0F1] pt-4 text-xs text-[#71717A]">
             <FileText size={14} className="text-[#A1A1AA]" />
 
             <span>
               Showing{" "}
-              <strong className="text-[#27272A]">
+              <strong className="font-semibold text-[#18181B]">
                 {filteredPostings.length}
               </strong>{" "}
               of{" "}
-              <strong className="text-[#27272A]">
+              <strong className="font-semibold text-[#18181B]">
                 {currentPostings.length}
               </strong>{" "}
               {isJobTab ? "jobs" : "internships"}
@@ -715,45 +834,69 @@ export default function JobManagement() {
           </div>
         </div>
 
-        {/* Loading state */}
+        {/* LOADING STATE */}
         {loading && (
-          <div className="px-5 py-16 text-center">
-            <RefreshCw
-              size={22}
-              className="mx-auto animate-spin text-indigo-500"
-            />
+          <div className="divide-y divide-zinc-100">
+            {[1, 2, 3].map((item) => (
+              <div
+                key={item}
+                className="flex animate-pulse items-center gap-4 px-5 py-5 sm:px-6"
+              >
+                {/* Company Logo */}
+                <div className="h-12 w-12 shrink-0 rounded-xl bg-zinc-200" />
 
-            <p className="mt-3 text-sm text-[#71717A]">
-              Loading company postings...
-            </p>
+                {/* Company Information */}
+                <div className="min-w-0 flex-1 space-y-2">
+                  <div className="h-4 w-40 max-w-full rounded bg-zinc-200" />
+                  <div className="h-3 w-56 max-w-full rounded bg-zinc-100" />
+                  <div className="flex gap-2 pt-1">
+                    <div className="h-5 w-20 rounded-md bg-zinc-100" />
+                    <div className="h-5 w-16 rounded-md bg-zinc-100" />
+                  </div>
+                </div>
+
+                {/* Posting Count */}
+                <div className="hidden w-20 space-y-2 md:block">
+                  <div className="h-3 w-16 rounded bg-zinc-100" />
+                  <div className="h-4 w-10 rounded bg-zinc-200" />
+                </div>
+
+                {/* Status */}
+                <div className="hidden w-20 md:block">
+                  <div className="h-6 w-16 rounded-full bg-zinc-200" />
+                </div>
+
+                {/* Action */}
+                <div className="h-8 w-8 shrink-0 rounded-lg bg-zinc-100" />
+              </div>
+            ))}
           </div>
         )}
 
-        {/* Error state */}
+        {/* ERROR STATE */}
         {!loading && error && (
           <div className="px-5 py-16 text-center">
-            <p className="text-sm font-medium text-red-600">{error}</p>
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-red-50 text-red-600">
+              <CircleX size={21} />
+            </div>
+
+            <p className="mt-3 text-sm font-medium text-red-600">{error}</p>
 
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="mt-3 text-xs font-semibold text-indigo-600 hover:text-indigo-800"
+              className="mt-3 text-xs font-semibold text-[#18181B] hover:underline"
             >
               Try again
             </button>
           </div>
         )}
 
-        {/* Selected tab listing */}
+        {/* SELECTED TAB LISTING */}
         {!loading && !error && (
           <PostingList
             postings={filteredPostings}
             icon={isJobTab ? BriefcaseBusiness : GraduationCap}
-            iconColor={
-              isJobTab
-                ? "bg-indigo-50 text-indigo-600"
-                : "bg-emerald-50 text-emerald-600"
-            }
             navigate={navigate}
             openMenu={openMenu}
             setOpenMenu={setOpenMenu}
@@ -769,9 +912,9 @@ export default function JobManagement() {
           />
         )}
 
-        {/* Listing footer */}
+        {/* LISTING FOOTER */}
         {!loading && !error && (
-          <div className="border-t border-[#F0F0F5] px-5 py-3.5 sm:px-6">
+          <div className="border-t border-[#E4E4E7] bg-[#FAFAFA] px-5 py-3.5 sm:px-6">
             <p className="text-[11px] text-[#A1A1AA]">
               {filteredPostings.length} {isJobTab ? "jobs" : "internships"}{" "}
               displayed
@@ -780,7 +923,7 @@ export default function JobManagement() {
         )}
       </section>
 
-      {/* Close action menu when clicking outside */}
+      {/* CLOSE ACTION MENU WHEN CLICKING OUTSIDE */}
       {openMenu !== null && (
         <button
           type="button"
@@ -790,8 +933,8 @@ export default function JobManagement() {
         />
       )}
 
-      {/* Page footer */}
-      <div className="flex items-center justify-between border-t border-[#EAEAF2] pt-4">
+      {/* PAGE FOOTER */}
+      <div className="flex flex-col justify-between gap-2 border-t border-[#E4E4E7] pt-4 sm:flex-row sm:items-center">
         <p className="text-[11px] text-[#A1A1AA]">Recruitment workspace</p>
 
         <p className="text-[11px] text-[#A1A1AA]">

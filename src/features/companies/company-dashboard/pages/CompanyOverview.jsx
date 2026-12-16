@@ -6,12 +6,9 @@ import {
   CalendarDays,
   UserRoundCheck,
   Plus,
-  MoreHorizontal,
-  TrendingUp,
   ArrowUpRight,
   ChevronRight,
   MapPin,
-  Clock,
   RefreshCw,
 } from "lucide-react";
 
@@ -22,7 +19,7 @@ const OVERVIEW_ENDPOINT = "/v1/company/overview";
 const APPLICANTS_ENDPOINT = "/v1/company/applicants";
 const JOBS_ENDPOINT = "/v1/company/jobs";
 
-// Handles both normal Laravel responses and Axios-interceptor responses.
+// Handles normal Laravel responses and Axios-interceptor responses.
 const getResponseData = (response) => {
   let result = response?.data ?? response;
 
@@ -51,7 +48,9 @@ const formatDate = (date) => {
 
   const parsedDate = new Date(date);
 
-  if (Number.isNaN(parsedDate.getTime())) return "Date unavailable";
+  if (Number.isNaN(parsedDate.getTime())) {
+    return "Date unavailable";
+  }
 
   return parsedDate.toLocaleDateString("en-US", {
     month: "short",
@@ -83,45 +82,90 @@ const getStatusLabel = (status) => {
 const getStatusStyle = (status) => {
   const value = String(status || "").toLowerCase();
 
-  if (value === "shortlisted") {
-    return "bg-emerald-50 text-emerald-700";
+  if (["hired", "shortlisted", "accepted"].includes(value)) {
+    return "border-emerald-200 bg-emerald-50 text-emerald-700";
   }
 
-  if (value === "rejected") {
-    return "bg-red-50 text-red-600";
+  if (["rejected", "withdrawn", "cancelled"].includes(value)) {
+    return "border-red-200 bg-red-50 text-red-700";
   }
 
-  if (value === "interview" || value === "interview_scheduled") {
-    return "bg-blue-50 text-blue-700";
+  if (["interview", "interview_scheduled"].includes(value)) {
+    return "border-blue-200 bg-blue-50 text-blue-700";
   }
 
   if (value === "reviewed") {
-    return "bg-violet-50 text-violet-700";
+    return "border-violet-200 bg-violet-50 text-violet-700";
   }
 
-  return "bg-amber-50 text-amber-700";
+  return "border-amber-200 bg-amber-50 text-amber-700";
 };
 
-function StatCard({ title, value, icon: Icon, iconStyle }) {
+// Statistics card
+function StatCard({ title, value, icon: Icon, description }) {
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white p-6">
-      <div className="flex items-center justify-between">
-        <div className={`rounded-xl p-3 ${iconStyle}`}>
-          <Icon size={24} />
+    <div className="group rounded-2xl border border-[#E4E4E7] bg-white p-5 transition-all duration-200 hover:border-[#D4D4D8] hover:shadow-[0_5px_20px_rgba(0,0,0,0.035)] sm:p-6">
+      <div className="flex items-start justify-between">
+        <div>
+          <p className="text-[13px] font-medium text-[#71717A]">{title}</p>
+
+          <h2 className="mt-3 text-[32px] font-semibold leading-none tracking-tight text-[#18181B] tabular-nums">
+            {value ?? 0}
+          </h2>
         </div>
 
-        <MoreHorizontal size={21} className="text-gray-400" />
+        <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] text-[#52525B] transition-colors group-hover:bg-[#F4F4F5]">
+          <Icon size={21} strokeWidth={1.7} />
+        </div>
       </div>
 
-      <div className="mt-6">
-        <p className="text-sm text-gray-500">{title}</p>
-        <h2 className="mt-2 text-3xl font-bold text-gray-900">{value ?? 0}</h2>
+      <div className="mt-5 border-t border-[#F0F0F1] pt-3">
+        <p className="text-xs text-[#A1A1AA]">{description}</p>
+      </div>
+    </div>
+  );
+}
+
+// Section heading
+function SectionHeading({ title, description, action }) {
+  return (
+    <div className="flex flex-col justify-between gap-3 border-b border-[#F0F0F1] px-5 py-5 sm:flex-row sm:items-center sm:px-6">
+      <div>
+        <h2 className="text-[15px] font-semibold tracking-tight text-[#18181B]">
+          {title}
+        </h2>
+
+        <p className="mt-1 text-xs text-[#A1A1AA]">{description}</p>
       </div>
 
-      <div className="mt-5 flex items-center gap-2 text-sm text-gray-500">
-        <TrendingUp size={16} className="text-emerald-600" />
-        <span>Updated dashboard data</span>
+      {action}
+    </div>
+  );
+}
+
+// Loading placeholder
+function LoadingState({ label }) {
+  return (
+    <div className="flex min-h-[250px] items-center justify-center gap-3 text-sm text-[#A1A1AA]">
+      <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#E4E4E7] border-t-[#18181B]" />
+      {label}
+    </div>
+  );
+}
+
+// Empty state
+function EmptyState({ title, description }) {
+  return (
+    <div className="flex min-h-[250px] flex-col items-center justify-center px-6 text-center">
+      <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] text-[#A1A1AA]">
+        <BriefcaseBusiness size={21} strokeWidth={1.6} />
       </div>
+
+      <p className="mt-4 text-sm font-semibold text-[#3F3F46]">{title}</p>
+
+      <p className="mt-1 max-w-[260px] text-xs leading-5 text-[#A1A1AA]">
+        {description}
+      </p>
     </div>
   );
 }
@@ -142,12 +186,12 @@ export default function CompanyOverview() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  // Fetch dashboard information.
   const fetchDashboardData = useCallback(async () => {
     setLoading(true);
     setError("");
 
     try {
-      // Load all dashboard sections together.
       const results = await Promise.allSettled([
         axiosClient.get(OVERVIEW_ENDPOINT),
         axiosClient.get(APPLICANTS_ENDPOINT),
@@ -173,6 +217,7 @@ export default function CompanyOverview() {
           "Failed to load company applications:",
           results[1].reason,
         );
+
         setApplications([]);
       }
 
@@ -185,8 +230,7 @@ export default function CompanyOverview() {
           const status =
             job?.status?.value ?? job?.status ?? job?.job_status?.value;
 
-          // If the endpoint already returns only active jobs,
-          // don't remove records that have no status field.
+          // Keep records without a status field.
           return !status || String(status).toLowerCase() === "published";
         });
 
@@ -213,106 +257,171 @@ export default function CompanyOverview() {
   }, [fetchDashboardData]);
 
   return (
-    <div className="min-h-screen bg-[#F8F8FC] px-6 py-6 lg:px-10">
-      {/* Page Header */}
-      <div className="mb-9 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-gray-900">
-            Company Overview
-          </h1>
+    <div className="mx-auto w-full max-w-[1600px] space-y-7">
+      {/* PAGE HEADER */}
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div className="min-w-0">
+          <div className="mb-1.5 flex items-center gap-2 text-xs font-medium text-zinc-400">
+            <span>Workspace</span>
+            <ChevronRight size={13} className="text-zinc-300" />
+            <span className="text-zinc-600">Overview</span>
+          </div>
 
-          <p className="mt-2 text-gray-500">
-            Monitor your hiring performance and manage recruitment activities.
-          </p>
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h1 className="text-2xl font-bold tracking-tight text-[#18181B] sm:text-[27px]">
+              Company Overview
+            </h1>
+
+            <p className="text-sm text-zinc-500">
+              Monitor hiring performance and manage recruitment activities.
+            </p>
+          </div>
         </div>
 
-        <button
-          onClick={() => navigate("/company/jobs/create")}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 font-medium text-white shadow-sm transition hover:bg-indigo-700"
-        >
-          <Plus size={20} />
-          Post a Job
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={fetchDashboardData}
+            disabled={loading}
+            title="Refresh dashboard"
+            className="flex h-10 w-10 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600 transition hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate("/company/jobs/create")}
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#18181B] px-4 text-sm font-semibold text-white transition hover:bg-[#27272A] active:scale-[0.98]"
+          >
+            <Plus size={16} />
+            Post a Job
+          </button>
+        </div>
       </div>
 
-      {/* Error Message */}
+      {/* ERROR MESSAGE */}
       {error && (
-        <div className="mb-6 flex items-center justify-between rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="flex flex-col justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center">
           <span>{error}</span>
 
           <button
+            type="button"
             onClick={fetchDashboardData}
-            className="inline-flex items-center gap-2 font-medium"
+            className="inline-flex items-center gap-2 font-semibold hover:text-red-800"
           >
-            <RefreshCw size={15} />
+            <RefreshCw size={14} />
             Retry
           </button>
         </div>
       )}
 
-      {/* Statistics */}
-      <div className="mb-9 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          title="Active Jobs"
-          value={stats.active_jobs}
-          icon={BriefcaseBusiness}
-          iconStyle="bg-indigo-50 text-indigo-600"
-        />
+      {/* STATISTICS */}
+      <section>
+        <div className="mb-4 flex items-center justify-between">
+          <div>
+            <h2 className="text-[14px] font-semibold text-[#18181B]">
+              Recruitment Summary
+            </h2>
 
-        <StatCard
-          title="Total Applicants"
-          value={stats.total_applicants}
-          icon={Users}
-          iconStyle="bg-purple-50 text-purple-600"
-        />
-
-        <StatCard
-          title="Interviews"
-          value={stats.scheduled_interviews}
-          icon={CalendarDays}
-          iconStyle="bg-blue-50 text-blue-600"
-        />
-
-        <StatCard
-          title="Shortlisted"
-          value={stats.shortlisted_applicants}
-          icon={UserRoundCheck}
-          iconStyle="bg-emerald-50 text-emerald-600"
-        />
-      </div>
-
-      {/* Dashboard Lists */}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-        {/* Recent Applications */}
-        <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white xl:col-span-2">
-          <div className="flex items-center justify-between border-b border-gray-100 px-6 py-6">
-            <div>
-              <h2 className="font-semibold text-gray-900">
-                Recent Applications
-              </h2>
-              <p className="mt-1 text-sm text-gray-400">
-                Latest candidates applying to your jobs
-              </p>
-            </div>
-
-            <button
-              onClick={() => navigate("/company/applicants")}
-              className="inline-flex items-center gap-1 text-sm font-medium text-indigo-600 hover:text-indigo-700"
-            >
-              View all <ArrowUpRight size={16} />
-            </button>
+            <p className="mt-1 text-xs text-[#A1A1AA]">Overview statistics</p>
           </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <StatCard
+            title="Active Jobs"
+            value={stats.active_jobs}
+            icon={BriefcaseBusiness}
+            description="Currently active job postings"
+          />
+
+          <StatCard
+            title="Total Applicants"
+            value={stats.total_applicants}
+            icon={Users}
+            description="Applications received"
+          />
+
+          <StatCard
+            title="Scheduled Interviews"
+            value={stats.scheduled_interviews}
+            icon={CalendarDays}
+            description="Interviews arranged"
+          />
+
+          <StatCard
+            title="Shortlisted"
+            value={stats.shortlisted_applicants}
+            icon={UserRoundCheck}
+            description="Candidates shortlisted"
+          />
+        </div>
+      </section>
+
+      {/* DASHBOARD CONTENT */}
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-5">
+        {/* RECENT APPLICATIONS */}
+        <section className="overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white xl:col-span-3">
+          <SectionHeading
+            title="Recent Applications"
+            description="The latest candidates applying to your jobs"
+            action={
+              <button
+                type="button"
+                onClick={() => navigate("/company/applicants")}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#52525B] transition hover:text-[#18181B]"
+              >
+                View all
+                <ArrowUpRight size={15} />
+              </button>
+            }
+          />
 
           {loading ? (
-            <div className="flex min-h-[250px] items-center justify-center text-sm text-gray-400">
-              Loading applications...
+            <div className="divide-y divide-zinc-100">
+              {[1, 2, 3, 4].map((item) => (
+                <div
+                  key={item}
+                  className="flex animate-pulse items-center gap-4 px-5 py-5 sm:px-6"
+                >
+                  {/* Candidate Avatar */}
+                  <div className="h-11 w-11 shrink-0 rounded-full bg-zinc-200" />
+
+                  {/* Candidate Information */}
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <div className="h-4 w-36 max-w-full rounded bg-zinc-200" />
+                    <div className="h-3 w-48 max-w-full rounded bg-zinc-100" />
+                  </div>
+
+                  {/* Job Title */}
+                  <div className="hidden w-32 space-y-2 md:block">
+                    <div className="h-3 w-16 rounded bg-zinc-100" />
+                    <div className="h-4 w-28 rounded bg-zinc-200" />
+                  </div>
+
+                  {/* Status */}
+                  <div className="hidden w-20 md:block">
+                    <div className="h-6 w-16 rounded-full bg-zinc-200" />
+                  </div>
+
+                  {/* Date */}
+                  <div className="hidden w-24 lg:block">
+                    <div className="h-3 w-20 rounded bg-zinc-100" />
+                  </div>
+
+                  {/* Action */}
+                  <div className="h-8 w-8 shrink-0 rounded-lg bg-zinc-100" />
+                </div>
+              ))}
             </div>
           ) : applications.length === 0 ? (
-            <div className="flex min-h-[250px] items-center justify-center px-6 text-center text-sm text-gray-400">
-              No applications found yet.
-            </div>
+            <EmptyState
+              title="No applications yet"
+              description="New candidate applications will appear here when someone applies to your jobs."
+            />
           ) : (
-            <div className="divide-y divide-gray-100">
+            <div className="divide-y divide-[#F0F0F1]">
               {applications.map((application) => {
                 const applicantName =
                   application?.user?.name ??
@@ -333,30 +442,33 @@ export default function CompanyOverview() {
                 return (
                   <div
                     key={application.id}
-                    className="flex flex-col gap-4 px-6 py-5 transition hover:bg-gray-50 sm:flex-row sm:items-center sm:justify-between"
+                    className="flex flex-col justify-between gap-4 px-5 py-6 transition-colors hover:bg-[#FAFAFA] sm:flex-row sm:items-center sm:px-6"
                   >
-                    <div className="flex min-w-0 items-center gap-4">
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-sm font-semibold text-indigo-600">
+                    <div className="flex min-w-0 items-center gap-3.5">
+                      {/* APPLICANT AVATAR */}
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#E4E4E7] bg-[#F4F4F5] text-[13px] font-semibold text-[#52525B]">
                         {getInitials(applicantName)}
                       </div>
 
+                      {/* APPLICANT INFORMATION */}
                       <div className="min-w-0">
-                        <p className="truncate font-semibold text-gray-900">
+                        <p className="truncate text-[13px] font-semibold text-[#18181B]">
                           {applicantName}
                         </p>
 
-                        <p className="mt-1 truncate text-sm text-gray-500">
+                        <p className="mt-1 truncate text-[12px] text-[#71717A]">
                           {jobTitle}
                         </p>
 
-                        <p className="mt-1 text-xs text-gray-400">
+                        <p className="mt-1.5 text-[11px] text-[#A1A1AA]">
                           Applied {formatDate(application.applied_at)}
                         </p>
                       </div>
                     </div>
 
+                    {/* APPLICATION STATUS */}
                     <span
-                      className={`w-fit shrink-0 rounded-full px-3 py-1.5 text-xs font-medium ${getStatusStyle(
+                      className={`w-fit shrink-0 rounded-full border px-3 py-1.5 text-[11px] font-semibold ${getStatusStyle(
                         status,
                       )}`}
                     >
@@ -369,29 +481,62 @@ export default function CompanyOverview() {
           )}
         </section>
 
-        {/* Active Jobs */}
-        <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
-          <div className="flex items-center justify-between border-b border-gray-100 px-6 py-6">
-            <div>
-              <h2 className="font-semibold text-gray-900">Active Jobs</h2>
-              <p className="mt-1 text-sm text-gray-400">
-                Currently published positions
-              </p>
-            </div>
-
-            <MoreHorizontal size={21} className="text-gray-400" />
-          </div>
+        {/* ACTIVE JOBS */}
+        <section className="overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white xl:col-span-2">
+          <SectionHeading
+            title="Active Jobs"
+            description="Your currently published positions"
+          />
 
           {loading ? (
-            <div className="flex min-h-[250px] items-center justify-center text-sm text-gray-400">
-              Loading jobs...
+            <div className="divide-y divide-zinc-100">
+              {[1, 2, 3, 4].map((item) => (
+                <div
+                  key={item}
+                  className="flex animate-pulse items-center gap-4 px-5 py-5 sm:px-6"
+                >
+                  {/* Company Logo */}
+                  <div className="h-12 w-12 shrink-0 rounded-xl bg-zinc-200" />
+
+                  {/* Job Information */}
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <div className="h-4 w-40 max-w-full rounded bg-zinc-200" />
+                    <div className="h-3 w-52 max-w-full rounded bg-zinc-100" />
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      <div className="h-5 w-20 rounded-md bg-zinc-100" />
+                      <div className="h-5 w-24 rounded-md bg-zinc-100" />
+                    </div>
+                  </div>
+
+                  {/* Applications */}
+                  <div className="hidden w-20 space-y-2 md:block">
+                    <div className="h-3 w-16 rounded bg-zinc-100" />
+                    <div className="h-4 w-10 rounded bg-zinc-200" />
+                  </div>
+
+                  {/* Status */}
+                  <div className="hidden w-20 md:block">
+                    <div className="h-6 w-16 rounded-full bg-zinc-200" />
+                  </div>
+
+                  {/* Date */}
+                  <div className="hidden w-24 space-y-2 lg:block">
+                    <div className="h-3 w-14 rounded bg-zinc-100" />
+                    <div className="h-3 w-20 rounded bg-zinc-200" />
+                  </div>
+
+                  {/* Action */}
+                  <div className="h-8 w-8 shrink-0 rounded-lg bg-zinc-100" />
+                </div>
+              ))}
             </div>
           ) : jobs.length === 0 ? (
-            <div className="flex min-h-[250px] items-center justify-center px-6 text-center text-sm text-gray-400">
-              No published jobs found.
-            </div>
+            <EmptyState
+              title="No published jobs"
+              description="Your published job postings will appear here."
+            />
           ) : (
-            <div className="divide-y divide-gray-100">
+            <div className="divide-y divide-[#F0F0F1]">
               {jobs.map((job) => {
                 const applicantCount =
                   job.applications_count ??
@@ -402,34 +547,47 @@ export default function CompanyOverview() {
                 return (
                   <div
                     key={job.id}
-                    className="px-6 py-5 transition hover:bg-gray-50"
+                    className="px-5 py-6 transition-colors hover:bg-[#FAFAFA] sm:px-6"
                   >
-                    <h3 className="font-semibold text-gray-900">
-                      {job.title ?? "Untitled job"}
-                    </h3>
+                    <div className="flex items-start justify-between gap-3">
+                      <h3 className="min-w-0 text-[13px] font-semibold leading-5 text-[#18181B]">
+                        {job.title ?? "Untitled job"}
+                      </h3>
 
-                    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-gray-500">
+                      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                        Published
+                      </span>
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-[11px] text-[#71717A]">
                       {job.location && (
-                        <span className="inline-flex items-center gap-1">
-                          <MapPin size={14} />
+                        <span className="inline-flex items-center gap-1.5">
+                          <MapPin size={13} />
                           {job.location}
                         </span>
                       )}
 
-                      {job.job_type?.name && <span>{job.job_type.name}</span>}
+                      {job.job_type?.name && (
+                        <span className="rounded-md border border-[#E4E4E7] px-2 py-1">
+                          {job.job_type.name}
+                        </span>
+                      )}
 
-                      {job.type && <span>{job.type}</span>}
+                      {job.type && (
+                        <span className="rounded-md border border-[#E4E4E7] px-2 py-1">
+                          {job.type}
+                        </span>
+                      )}
                     </div>
 
-                    <div className="mt-4 flex items-center justify-between">
-                      <span className="text-xs text-gray-500">
-                        <Users size={14} className="mr-1 inline" />
-                        {applicantCount} Applicants
-                      </span>
-
-                      <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600">
-                        <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                        Published
+                    <div className="mt-4 flex items-center justify-between border-t border-[#F0F0F1] pt-3">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] text-[#71717A]">
+                        <Users size={14} />
+                        <span className="font-semibold text-[#3F3F46]">
+                          {applicantCount}
+                        </span>
+                        Applicants
                       </span>
                     </div>
                   </div>
@@ -438,12 +596,14 @@ export default function CompanyOverview() {
             </div>
           )}
 
+          {/* MANAGE JOBS */}
           <button
+            type="button"
             onClick={() => navigate("/company/jobs")}
-            className="flex w-full items-center justify-center gap-2 border-t border-gray-100 px-6 py-5 text-sm font-medium text-gray-600 transition hover:bg-gray-50"
+            className="flex w-full items-center justify-center gap-2 border-t border-[#E4E4E7] bg-[#FAFAFA] px-5 py-4 text-[12px] font-semibold text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#18181B]"
           >
             Manage all jobs
-            <ChevronRight size={17} />
+            <ChevronRight size={15} />
           </button>
         </section>
       </div>

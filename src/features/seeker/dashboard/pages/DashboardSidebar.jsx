@@ -95,7 +95,7 @@ export default function DashboardSidebar({
 
   ${mobileOpen ? "translate-x-0" : "-translate-x-full"}
 
-  lg:sticky lg:top-[100px]
+  lg:sticky lg:top-[120px]
   lg:h-fit
   lg:w-[278px] lg:shrink-0
   lg:rounded-[30px]

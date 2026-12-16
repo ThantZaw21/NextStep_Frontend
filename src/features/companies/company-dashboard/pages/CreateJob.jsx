@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import axiosClient from "../../../../services/axios";
+import Toast from "../../../../components/common/Toast";
 import {
   ArrowLeft,
   BriefcaseBusiness,
@@ -21,6 +22,7 @@ const initialForm = {
   title: "",
   job_type_id: "",
   category_id: "",
+  custom_industry_name: "",
   custom_category_name: "",
   assigned_recruiter_id: "",
   description: "",
@@ -43,24 +45,6 @@ const initialForm = {
   qualifications: "",
 };
 
-const predefinedCategories = [
-  "Web Development",
-  "Mobile App Development",
-  "Software Engineering",
-  "UI/UX & Graphic Design",
-  "Data Science & Analytics",
-  "Artificial Intelligence & Machine Learning",
-  "Cybersecurity",
-  "Networking & System Administration",
-  "Cloud Computing & DevOps",
-  "Database Administration",
-  "Software Testing & Quality Assurance",
-  "IT Support & Helpdesk",
-  "Project Management & Business Analysis",
-  "Digital Marketing & SEO",
-  "Other",
-];
-
 const getRelatedId = (value) => {
   if (value == null) return "";
   return String(typeof value === "object" ? (value.id ?? "") : value);
@@ -76,6 +60,7 @@ const mapJobToForm = (job) => ({
   title: job.title ?? "",
   job_type_id: getRelatedId(job.job_type_id ?? job.job_type),
   category_id: getRelatedId(job.category_id ?? job.category),
+  custom_industry_name: job.custom_industry_name ?? "",
   custom_category_name: job.custom_category_name ?? "",
   assigned_recruiter_id: getRelatedId(
     job.assigned_recruiter_id ?? job.assigned_recruiter,
@@ -106,28 +91,29 @@ const mapJobToForm = (job) => ({
   qualifications: job.qualifications ?? "",
 });
 
+// Shared form styles
 const inputClass =
-  "mt-2 h-11 w-full rounded-xl border border-[#E4E7EF] bg-white px-3.5 text-sm text-[#202033] outline-none transition duration-200 placeholder:text-[#A1A1AA] hover:border-[#B8C5E8] focus:border-[#1936B8] focus:ring-4 focus:ring-[#1936B8]/10 disabled:cursor-not-allowed disabled:bg-[#F7F8FA] disabled:text-zinc-400";
+  "mt-2 h-11 w-full rounded-xl border border-[#E4E4E7] bg-white px-3.5 text-sm text-[#18181B] outline-none transition duration-200 placeholder:text-[#A1A1AA] hover:border-[#D4D4D8] focus:border-[#1936B8] focus:ring-4 focus:ring-[#1936B8]/10 disabled:cursor-not-allowed disabled:bg-[#F4F4F5] disabled:text-zinc-400";
 
 const textareaClass =
-  "mt-2 w-full rounded-xl border border-[#E4E7EF] bg-white px-3.5 py-3 text-sm text-[#202033] outline-none transition duration-200 placeholder:text-[#A1A1AA] hover:border-[#B8C5E8] focus:border-[#1936B8] focus:ring-4 focus:ring-[#1936B8]/10";
+  "mt-2 w-full rounded-xl border border-[#E4E4E7] bg-white px-3.5 py-3 text-sm text-[#18181B] outline-none transition duration-200 placeholder:text-[#A1A1AA] hover:border-[#D4D4D8] focus:border-[#1936B8] focus:ring-4 focus:ring-[#1936B8]/10";
 
-const labelClass = "block text-sm font-semibold text-[#303444]";
+const labelClass = "block text-sm font-semibold text-[#27272A]";
 
 const primaryButtonClass =
-  "inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#1936B8] px-6 text-sm font-bold text-white shadow-sm transition hover:bg-[#142D99] hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#18181B] px-6 text-sm font-bold text-white shadow-sm transition hover:bg-[#27272A] hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50";
 
 const secondaryButtonClass =
-  "inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-[#E4E7EF] px-5 text-sm font-semibold text-[#454B5A] transition hover:border-[#C9D2E8] hover:bg-[#F8FAFF] disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-[#E4E4E7] bg-white px-5 text-sm font-semibold text-[#27272A] transition hover:border-[#D4D4D8] hover:bg-[#F4F4F5] disabled:cursor-not-allowed disabled:opacity-50";
 
 const SectionHeader = ({ icon: Icon, title, description }) => (
   <div className="mb-7 flex items-start gap-3">
-    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#1936B8]">
+    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#F4F4F5] text-[#52525B]">
       <Icon size={20} />
     </div>
 
     <div>
-      <h2 className="text-base font-bold text-[#202033]">{title}</h2>
+      <h2 className="text-base font-bold text-[#18181B]">{title}</h2>
       <p className="mt-1 text-sm leading-5 text-zinc-500">{description}</p>
     </div>
   </div>
@@ -237,14 +223,40 @@ export default function CreateJob() {
 
   const [form, setForm] = useState(initialForm);
   const [recruiters, setRecruiters] = useState([]);
-  const [categories, setCategories] = useState([]);
-  const [isLoadingCategories, setIsLoadingCategories] = useState(true);
+  const [industries, setIndustries] = useState([]);
+  const [isLoadingIndustries, setIsLoadingIndustries] = useState(true);
+  const [selectedIndustryId, setSelectedIndustryId] = useState("");
   const [jobOptions, setJobOptions] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState({});
   const [editingStatus, setEditingStatus] = useState("published");
   const [isLoadingJob, setIsLoadingJob] = useState(Boolean(id));
   const [loadError, setLoadError] = useState("");
+
+  // Reusable toast notification.
+  const [toast, setToast] = useState(null);
+
+  const [shouldNavigate, setShouldNavigate] = useState(false);
+
+  const showToast = (message, type = "success") => {
+    setToast({ message, type });
+  };
+
+  // Automatically dismiss toast and navigate after successful submission.
+  useEffect(() => {
+    if (!toast) return;
+
+    const timer = window.setTimeout(() => {
+      setToast(null);
+
+      if (shouldNavigate) {
+        setShouldNavigate(false);
+        navigate("/company/jobs");
+      }
+    }, 2500);
+
+    return () => window.clearTimeout(timer);
+  }, [toast, shouldNavigate, navigate]);
 
   // Load existing job when editing.
   useEffect(() => {
@@ -295,7 +307,8 @@ export default function CreateJob() {
     const fetchRecruiters = async () => {
       try {
         const companyResponse = await axiosClient.get("/v1/companies");
-        const companies = companyResponse.data?.companies || [];
+        const companies =
+          companyResponse.data?.companies || companyResponse.companies || [];
 
         if (!companies.length) return;
 
@@ -305,7 +318,8 @@ export default function CreateJob() {
           `/v1/companies/${companyId}/recruiters`,
         );
 
-        setRecruiters(Array.isArray(response.data) ? response.data : []);
+        const recruiterData = response.data ?? response;
+        setRecruiters(Array.isArray(recruiterData) ? recruiterData : []);
       } catch (error) {
         console.error("Failed to load recruiters:", error);
       }
@@ -342,31 +356,41 @@ export default function CreateJob() {
     fetchJobOptions();
   }, []);
 
-  // Load categories from the backend.
+  // Load industries and their related job categories.
   useEffect(() => {
-    const fetchCategories = async () => {
+    const fetchIndustries = async () => {
       try {
-        setIsLoadingCategories(true);
+        setIsLoadingIndustries(true);
 
-        const response = await axiosClient.get("/v1/job-categories");
-        const data = response.data?.categories || response.data || [];
+        const response = await axiosClient.get("/v1/industries");
 
-        setCategories(
-          (Array.isArray(data) ? data : []).map((category) => ({
-            value: String(category.id),
-            label: category.name,
-          })),
-        );
+        const data = response?.industries || [];
+        setIndustries(Array.isArray(data) ? data : []);
       } catch (error) {
-        console.error("Failed to load job categories:", error);
-        setCategories([]);
+        console.error("Failed to load industries:", error);
+        setIndustries([]);
       } finally {
-        setIsLoadingCategories(false);
+        setIsLoadingIndustries(false);
       }
     };
 
-    fetchCategories();
+    fetchIndustries();
   }, []);
+
+  // Restore the industry when editing an existing job.
+  useEffect(() => {
+    if (!form.category_id || !industries.length) return;
+
+    const matchingIndustry = industries.find((industry) =>
+      industry.job_categories?.some(
+        (category) => String(category.id) === String(form.category_id),
+      ),
+    );
+
+    if (matchingIndustry) {
+      setSelectedIndustryId(String(matchingIndustry.id));
+    }
+  }, [industries, form.category_id]);
 
   const jobTypes = jobOptions.job_type || [];
   const employmentTypes = jobOptions.employment_type || [];
@@ -375,31 +399,25 @@ export default function CreateJob() {
   const paymentTypes = jobOptions.payment_type || [];
   const paymentPeriods = jobOptions.payment_period || [];
 
-  // Display categories in the recommended order.
-  const orderedCategories = [
-    ...predefinedCategories
-      .filter((name) => name !== "Other")
-      .map((name) => {
-        const match = categories.find(
-          (category) =>
-            normalizeCategory(category.label) === normalizeCategory(name),
-        );
+  // Find the selected industry.
+  const selectedIndustry = industries.find(
+    (industry) => String(industry.id) === selectedIndustryId,
+  );
 
-        return match || null;
-      })
-      .filter(Boolean),
-    ...categories
-      .filter(
-        (category) =>
-          !predefinedCategories.some(
-            (name) =>
-              normalizeCategory(name) === normalizeCategory(category.label),
-          ),
-      )
-      .filter((category) => normalizeCategory(category.label) !== "other"),
-    ...categories.filter(
-      (category) => normalizeCategory(category.label) === "other",
-    ),
+  const isOtherIndustry = normalizeCategory(selectedIndustry?.name) === "other";
+
+  // Show only categories belonging to the selected industry.
+  const categories = [
+    ...(selectedIndustry?.job_categories || [])
+      .filter((category) => normalizeCategory(category.name) !== "other")
+      .map((category) => ({
+        value: String(category.id),
+        label: category.name,
+      })),
+    {
+      value: "other",
+      label: "Other",
+    },
   ];
 
   const selectedCategory = categories.find(
@@ -407,6 +425,7 @@ export default function CreateJob() {
   );
 
   const isOtherCategory =
+    form.category_id === "other" ||
     normalizeCategory(selectedCategory?.label) === "other";
 
   const selectedJobType = jobTypes.find(
@@ -430,7 +449,6 @@ export default function CreateJob() {
 
       if (name === "job_type_id") {
         const selectedType = jobTypes.find((option) => option.value === value);
-
         const internship = selectedType?.key === "internship";
 
         if (internship) {
@@ -483,6 +501,14 @@ export default function CreateJob() {
 
     if (!form.description.trim()) {
       newErrors.description = "Please enter a description.";
+    }
+
+    if (!selectedIndustryId) {
+      newErrors.industry_id = "Please select an industry.";
+    }
+
+    if (isOtherIndustry && !form.custom_industry_name.trim()) {
+      newErrors.custom_industry_name = "Please enter your custom industry.";
     }
 
     if (!form.category_id) {
@@ -554,9 +580,14 @@ export default function CreateJob() {
     const commonFields = {
       title: form.title.trim(),
       job_type_id: form.job_type_id,
-      category_id: form.category_id || null,
 
-      // The backend must explicitly support this field.
+      category_id:
+        isOtherCategory || !form.category_id ? null : form.category_id,
+
+      custom_industry_name: isOtherIndustry
+        ? form.custom_industry_name.trim()
+        : null,
+
       custom_category_name: isOtherCategory
         ? form.custom_category_name.trim()
         : null,
@@ -617,14 +648,18 @@ export default function CreateJob() {
         ? await axiosClient.put(`/v1/company/jobs/${id}`, payload)
         : await axiosClient.post("/v1/jobs", payload);
 
-      alert(
-        response.data?.message ||
-          (isEditing
-            ? "Job posting updated successfully."
-            : "Job posting created successfully."),
-      );
-
-      navigate("/company/jobs");
+      navigate("/company/jobs", {
+        state: {
+          toast: {
+            message:
+              response.data?.message ||
+              response.message ||
+              "Job posting created successfully.",
+            type: "success",
+          },
+        },
+      });
+      setShouldNavigate(true);
     } catch (error) {
       console.error(
         isEditing ? "Posting update failed:" : "Posting creation failed:",
@@ -643,12 +678,13 @@ export default function CreateJob() {
         setErrors(formattedErrors);
       }
 
-      alert(
+      showToast(
         error.response?.data?.message ||
           error.message ||
           (isEditing
             ? "Failed to update posting."
             : "Failed to create posting."),
+        "error",
       );
     } finally {
       setIsSubmitting(false);
@@ -676,7 +712,7 @@ export default function CreateJob() {
         <button
           type="button"
           onClick={() => navigate("/company/jobs")}
-          className="mt-4 text-sm font-semibold text-[#1936B8] hover:text-[#142D99]"
+          className="mt-4 text-sm font-semibold text-[#1936B8] transition hover:text-[#142D99]"
         >
           Back to Job Management
         </button>
@@ -686,6 +722,20 @@ export default function CreateJob() {
 
   return (
     <div className="mx-auto w-full max-w-[1100px] space-y-7 pb-12">
+      {/* Reusable animated toast notification */}
+      <Toast
+        message={toast?.message}
+        type={toast?.type}
+        onClose={() => {
+          setToast(null);
+
+          if (shouldNavigate) {
+            setShouldNavigate(false);
+            navigate("/company/jobs");
+          }
+        }}
+      />
+
       {/* PAGE HEADER */}
       <div>
         <button
@@ -703,7 +753,7 @@ export default function CreateJob() {
               Company workspace / Opportunities
             </p>
 
-            <h1 className="mt-3 text-3xl font-black tracking-tight text-[#202033]">
+            <h1 className="mt-3 text-3xl font-black tracking-tight text-[#18181B]">
               {isEditing ? "Edit opportunity" : "Create an opportunity"}
               <span className="text-[#1936B8]">.</span>
             </h1>
@@ -732,7 +782,7 @@ export default function CreateJob() {
       >
         <div className="space-y-6">
           {/* POSTING TYPE */}
-          <section className="rounded-2xl border border-[#E4E7EF] bg-white p-5 shadow-sm sm:p-7">
+          <section className="rounded-2xl border border-[#E4E4E7] bg-white p-5 shadow-sm sm:p-7">
             <SectionHeader
               icon={BriefcaseBusiness}
               title="What are you posting?"
@@ -758,15 +808,15 @@ export default function CreateJob() {
                     }
                     className={`group flex items-start gap-4 rounded-2xl border p-5 text-left transition-all ${
                       active
-                        ? "border-[#1936B8] bg-[#F3F5FF] ring-2 ring-[#1936B8]/10"
-                        : "border-[#E4E7EF] hover:border-[#B8C5E8] hover:bg-[#FAFBFF]"
+                        ? "border-[#18181B] bg-[#FAFAFA] ring-2 ring-[#18181B]/5"
+                        : "border-[#E4E4E7] hover:border-[#A1A1AA] hover:bg-[#FAFAFA]"
                     }`}
                   >
                     <div
-                      className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${
+                      className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl transition ${
                         active
-                          ? "bg-[#1936B8] text-white"
-                          : "bg-[#F0F2F7] text-zinc-500 group-hover:bg-[#EEF2FF] group-hover:text-[#1936B8]"
+                          ? "bg-[#18181B] text-white"
+                          : "bg-[#F4F4F5] text-[#52525B] group-hover:bg-[#E4E4E7]"
                       }`}
                     >
                       {internship ? (
@@ -777,7 +827,7 @@ export default function CreateJob() {
                     </div>
 
                     <div className="flex-1">
-                      <p className="font-bold text-[#202033]">{option.label}</p>
+                      <p className="font-bold text-[#18181B]">{option.label}</p>
 
                       <p className="mt-1 text-xs leading-5 text-zinc-500">
                         {internship
@@ -789,7 +839,7 @@ export default function CreateJob() {
                     <span
                       className={`mt-1 flex h-5 w-5 items-center justify-center rounded-full border ${
                         active
-                          ? "border-[#1936B8] bg-[#1936B8] text-white"
+                          ? "border-[#18181B] bg-[#18181B] text-white"
                           : "border-zinc-300"
                       }`}
                     >
@@ -804,7 +854,7 @@ export default function CreateJob() {
           </section>
 
           {/* BASIC INFORMATION */}
-          <section className="rounded-2xl border border-[#E4E7EF] bg-white p-5 shadow-sm sm:p-7">
+          <section className="rounded-2xl border border-[#E4E4E7] bg-white p-5 shadow-sm sm:p-7">
             <SectionHeader
               icon={FileText}
               title="Basic Information"
@@ -828,22 +878,97 @@ export default function CreateJob() {
                 />
               </div>
 
+              {/* INDUSTRY */}
+              <div>
+                <SelectField
+                  label="Industry"
+                  name="industry_id"
+                  value={selectedIndustryId}
+                  onChange={(event) => {
+                    setSelectedIndustryId(event.target.value);
+
+                    setForm((current) => ({
+                      ...current,
+                      category_id: "",
+                      custom_industry_name: "",
+                      custom_category_name: "",
+                    }));
+
+                    setErrors((current) => ({
+                      ...current,
+                      industry_id: "",
+                      custom_industry_name: "",
+                      category_id: "",
+                      custom_category_name: "",
+                    }));
+                  }}
+                  options={industries.map((industry) => ({
+                    value: String(industry.id),
+                    label: industry.name,
+                  }))}
+                  placeholder={
+                    isLoadingIndustries
+                      ? "Loading industries..."
+                      : "Select an industry"
+                  }
+                  disabled={isLoadingIndustries}
+                  required
+                  error={errors.industry_id}
+                />
+
+                {/* CUSTOM INDUSTRY */}
+                {isOtherIndustry && (
+                  <div className="mt-4">
+                    <FormField
+                      label="Custom Industry"
+                      name="custom_industry_name"
+                      value={form.custom_industry_name}
+                      onChange={handleChange}
+                      placeholder="e.g. Agriculture, Telecommunications"
+                      required
+                      error={errors.custom_industry_name}
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* JOB CATEGORY */}
               <div>
                 <SelectField
                   label="Job Category"
                   name="category_id"
                   value={form.category_id}
                   onChange={handleChange}
-                  options={orderedCategories}
+                  options={categories}
                   placeholder={
-                    isLoadingCategories
-                      ? "Loading categories..."
+                    !selectedIndustryId
+                      ? "Select an industry first"
                       : "Select a job category"
                   }
-                  disabled={isLoadingCategories}
+                  disabled={!selectedIndustryId || isLoadingIndustries}
                   required
                   error={errors.category_id}
                 />
+
+                {/* CUSTOM JOB CATEGORY */}
+                {isOtherCategory && (
+                  <div className="mt-4">
+                    <FormField
+                      label="Custom Job Category"
+                      name="custom_category_name"
+                      value={form.custom_category_name}
+                      onChange={handleChange}
+                      placeholder="e.g. Technical Writing"
+                      required
+                      error={errors.custom_category_name}
+                    />
+
+                    <p className="mt-1.5 text-xs text-zinc-400">
+                      Enter the professional field that best describes this
+                      opportunity.
+                    </p>
+                  </div>
+                )}
               </div>
 
               <FormField
@@ -873,30 +998,11 @@ export default function CreateJob() {
                   />
                 </div>
               </FormField>
-
-              {isOtherCategory && (
-                <div className="sm:col-span-2">
-                  <FormField
-                    label="Custom Job Category"
-                    name="custom_category_name"
-                    value={form.custom_category_name}
-                    onChange={handleChange}
-                    placeholder="e.g. Technical Writing"
-                    required
-                    error={errors.custom_category_name}
-                  />
-
-                  <p className="mt-1.5 text-xs text-zinc-400">
-                    Enter the professional field that best describes this
-                    opportunity.
-                  </p>
-                </div>
-              )}
             </div>
           </section>
 
           {/* DESCRIPTION */}
-          <section className="rounded-2xl border border-[#E4E7EF] bg-white p-5 shadow-sm sm:p-7">
+          <section className="rounded-2xl border border-[#E4E4E7] bg-white p-5 shadow-sm sm:p-7">
             <SectionHeader
               icon={FileText}
               title={isInternship ? "Internship Overview" : "Job Description"}
@@ -933,7 +1039,7 @@ export default function CreateJob() {
           </section>
 
           {/* WORK INFORMATION */}
-          <section className="rounded-2xl border border-[#E4E7EF] bg-white p-5 shadow-sm sm:p-7">
+          <section className="rounded-2xl border border-[#E4E4E7] bg-white p-5 shadow-sm sm:p-7">
             <SectionHeader
               icon={Building2}
               title="Work Information"
@@ -1003,7 +1109,7 @@ export default function CreateJob() {
 
           {/* INTERNSHIP DETAILS */}
           {isInternship && (
-            <section className="rounded-2xl border border-[#DCE4FA] bg-white p-5 shadow-sm sm:p-7">
+            <section className="rounded-2xl border border-[#E4E4E7] bg-white p-5 shadow-sm sm:p-7">
               <SectionHeader
                 icon={GraduationCap}
                 title="Internship Details"
@@ -1062,7 +1168,7 @@ export default function CreateJob() {
           )}
 
           {/* RESPONSIBILITIES & QUALIFICATIONS */}
-          <section className="rounded-2xl border border-[#E4E7EF] bg-white p-5 shadow-sm sm:p-7">
+          <section className="rounded-2xl border border-[#E4E4E7] bg-white p-5 shadow-sm sm:p-7">
             <SectionHeader
               icon={BookOpen}
               title="Responsibilities & Requirements"
@@ -1104,7 +1210,7 @@ export default function CreateJob() {
 
           {/* COMPENSATION */}
           {isPaidInternship && (
-            <section className="rounded-2xl border border-[#E4E7EF] bg-white p-5 shadow-sm sm:p-7">
+            <section className="rounded-2xl border border-[#E4E4E7] bg-white p-5 shadow-sm sm:p-7">
               <SectionHeader
                 icon={Wallet}
                 title={
@@ -1197,7 +1303,7 @@ export default function CreateJob() {
           )}
 
           {/* APPLICATION DETAILS */}
-          <section className="rounded-2xl border border-[#E4E7EF] bg-white p-5 shadow-sm sm:p-7">
+          <section className="rounded-2xl border border-[#E4E4E7] bg-white p-5 shadow-sm sm:p-7">
             <SectionHeader
               icon={CalendarDays}
               title="Application Details"
@@ -1219,11 +1325,11 @@ export default function CreateJob() {
         </div>
 
         {/* FORM ACTIONS */}
-        <div className="mt-7 flex flex-col-reverse justify-between gap-4 rounded-2xl border border-[#E4E7EF] bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:px-7">
+        <div className="mt-7 flex flex-col-reverse justify-between gap-4 rounded-2xl border border-[#E4E4E7] bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:px-7">
           <button
             type="button"
             onClick={() => navigate("/company/jobs")}
-            className="h-12 rounded-xl px-5 text-sm font-semibold text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900"
+            className="h-12 rounded-xl px-5 text-sm font-semibold text-zinc-500 transition hover:bg-[#F4F4F5] hover:text-[#18181B]"
           >
             Cancel
           </button>
