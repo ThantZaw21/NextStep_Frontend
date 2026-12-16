@@ -1,4 +1,3 @@
-
 import { Link } from "react-router-dom";
 import {
   ArrowUpRight,
@@ -68,38 +67,36 @@ const features = [
 
 export default function AboutUs() {
   return (
-    <main className="min-h-screen bg-[#FAFAFA] pb-20 pt-28 sm:pt-32">
-
+    <main className="min-h-screen bg-[#FAFAFA] pb-20 pt-28 text-[#18181B] sm:pt-32">
       {/* HERO SECTION */}
       <section className="mx-auto max-w-7xl px-5 sm:px-7 lg:px-1">
-        <div className="relative overflow-hidden rounded-[32px] bg-[#18181B] px-6 py-14 sm:px-10 sm:py-16 lg:px-14 lg:py-20">
-
+        <div className="relative overflow-hidden rounded-[32px] border border-[#27272A] bg-[#18181B] px-6 py-14 shadow-[0_12px_35px_rgba(24,24,27,0.10)] sm:px-10 sm:py-16 lg:px-14 lg:py-20">
           {/* Decorative elements */}
           <div className="pointer-events-none absolute -right-24 -top-32 h-80 w-80 rounded-full border border-white/10" />
           <div className="pointer-events-none absolute -right-12 -top-20 h-60 w-60 rounded-full border border-white/10" />
-          <div className="pointer-events-none absolute -bottom-32 right-1/4 h-72 w-72 rounded-full bg-[#F97316]/10 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-32 right-1/4 h-72 w-72 rounded-full bg-[#1936B8]/20 blur-3xl" />
 
           <div className="relative z-10 max-w-3xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs font-medium text-orange-300">
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-4 py-2 text-xs font-medium text-blue-200">
               <Compass size={15} />
               About NextStep
             </div>
 
             <h1 className="mt-6 text-3xl font-semibold leading-tight tracking-tight text-white sm:text-4xl lg:text-6xl">
               Every career journey
-              <span className="text-[#F97316]"> starts somewhere.</span>
+              <span className="text-[#6685F0]"> starts somewhere.</span>
             </h1>
 
             <p className="mt-6 max-w-2xl text-sm leading-7 text-zinc-400 sm:text-base sm:leading-8">
               NextStep is a career platform designed to help job seekers
-              discover opportunities, develop their skills, and connect
-              with organizations that support their professional growth.
+              discover opportunities, develop their skills, and connect with
+              organizations that support their professional growth.
             </p>
 
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
                 to="/jobs"
-                className="inline-flex items-center gap-2 rounded-full bg-[#F97316] px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-[#EA580C]"
+                className="inline-flex items-center gap-2 rounded-full bg-[#1936B8] px-6 py-3.5 text-sm font-semibold text-white shadow-sm shadow-blue-950/20 transition hover:-translate-y-0.5 hover:bg-[#142B91]"
               >
                 Explore Opportunities
                 <ArrowUpRight size={17} />
@@ -107,7 +104,7 @@ export default function AboutUs() {
 
               <Link
                 to="/contact"
-                className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-6 py-3.5 text-sm font-medium text-white transition hover:bg-white/10"
+                className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.05] px-6 py-3.5 text-sm font-medium text-white transition hover:border-white/25 hover:bg-white/10"
               >
                 Contact Us
               </Link>
@@ -119,7 +116,7 @@ export default function AboutUs() {
             <Compass
               size={90}
               strokeWidth={0.8}
-              className="text-[#F97316]/80"
+              className="text-[#6685F0]/80"
             />
           </div>
         </div>
@@ -128,10 +125,9 @@ export default function AboutUs() {
       {/* INTRODUCTION */}
       <section className="mx-auto mt-20 max-w-7xl px-5 sm:px-7 lg:px-1">
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:items-center">
-
           {/* Left */}
           <div>
-            <span className="text-xs font-semibold uppercase tracking-[0.15em] text-[#F97316]">
+            <span className="text-xs font-semibold uppercase tracking-[0.15em] text-[#1936B8]">
               Who we are
             </span>
 
@@ -140,29 +136,28 @@ export default function AboutUs() {
             </h2>
 
             <p className="mt-6 text-sm leading-7 text-zinc-600 sm:text-base sm:leading-8">
-              Finding the right career opportunity can be challenging.
-              Job seekers often struggle to discover suitable positions,
-              understand their career options, and connect with employers.
+              Finding the right career opportunity can be challenging. Job
+              seekers often struggle to discover suitable positions, understand
+              their career options, and connect with employers.
             </p>
 
             <p className="mt-4 text-sm leading-7 text-zinc-600 sm:text-base sm:leading-8">
-              NextStep aims to bring these experiences together in one
-              platform. From finding jobs and internships to exploring
-              companies and developing career profiles, we help users
-              take meaningful steps toward their future.
+              NextStep aims to bring these experiences together in one platform.
+              From finding jobs and internships to exploring companies and
+              developing career profiles, we help users take meaningful steps
+              toward their future.
             </p>
           </div>
 
           {/* Right */}
           <div className="relative">
-            <div className="relative overflow-hidden rounded-[28px] bg-[#18181B] p-7 sm:p-10">
-              <div className="absolute -right-16 -top-16 h-48 w-48 rounded-full bg-[#F97316]/10 blur-3xl" />
+            <div className="relative overflow-hidden rounded-[28px] border border-[#27272A] bg-[#18181B] p-7 shadow-[0_12px_35px_rgba(24,24,27,0.07)] sm:p-10">
+              <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-[#1936B8]/20 blur-3xl" />
 
               <div className="relative space-y-8">
-
                 {/* Mission */}
                 <div className="flex gap-5">
-                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#F97316] text-white">
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#1936B8] text-white">
                     <Target size={24} />
                   </div>
 
@@ -173,8 +168,8 @@ export default function AboutUs() {
 
                     <p className="mt-2 text-sm leading-7 text-zinc-400">
                       To simplify career discovery and create meaningful
-                      connections between job seekers and employers
-                      through an accessible and integrated platform.
+                      connections between job seekers and employers through an
+                      accessible and integrated platform.
                     </p>
                   </div>
                 </div>
@@ -183,7 +178,7 @@ export default function AboutUs() {
 
                 {/* Vision */}
                 <div className="flex gap-5">
-                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-[#F97316]">
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] text-[#6685F0]">
                     <Eye size={24} />
                   </div>
 
@@ -193,9 +188,9 @@ export default function AboutUs() {
                     </h3>
 
                     <p className="mt-2 text-sm leading-7 text-zinc-400">
-                      To become a trusted career development and
-                      recruitment platform that empowers people
-                      to build brighter professional futures.
+                      To become a trusted career development and recruitment
+                      platform that empowers people to build brighter
+                      professional futures.
                     </p>
                   </div>
                 </div>
@@ -208,7 +203,7 @@ export default function AboutUs() {
       {/* WHAT WE DO */}
       <section className="mx-auto mt-24 max-w-7xl px-5 sm:px-7 lg:px-1">
         <div className="max-w-2xl">
-          <span className="text-xs font-semibold uppercase tracking-[0.15em] text-[#F97316]">
+          <span className="text-xs font-semibold uppercase tracking-[0.15em] text-[#1936B8]">
             What we do
           </span>
 
@@ -217,8 +212,8 @@ export default function AboutUs() {
           </h2>
 
           <p className="mt-4 text-sm leading-7 text-zinc-500 sm:text-base">
-            We bring career opportunities, professional development,
-            and employer connections together in one experience.
+            We bring career opportunities, professional development, and
+            employer connections together in one experience.
           </p>
         </div>
 
@@ -229,10 +224,10 @@ export default function AboutUs() {
             return (
               <div
                 key={feature.number}
-                className="group rounded-[24px] border border-zinc-200 bg-white p-6 transition duration-300 hover:-translate-y-1 hover:border-orange-200 hover:shadow-[0_16px_40px_rgba(24,24,27,0.05)] sm:p-8"
+                className="group rounded-[24px] border border-[#E5E5E5] bg-white p-6 transition duration-300 hover:-translate-y-1 hover:border-[#1936B8]/30 hover:shadow-[0_16px_40px_rgba(24,24,27,0.05)] sm:p-8"
               >
                 <div className="flex items-center justify-between">
-                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FFF7ED] text-[#F97316] transition group-hover:bg-[#F97316] group-hover:text-white">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#1936B8]/[0.07] text-[#1936B8] transition duration-300 group-hover:bg-[#1936B8] group-hover:text-white">
                     <Icon size={24} />
                   </div>
 
@@ -256,10 +251,9 @@ export default function AboutUs() {
 
       {/* VALUES */}
       <section className="mx-auto mt-24 max-w-7xl px-5 sm:px-7 lg:px-1">
-        <div className="rounded-[32px] border border-zinc-200 bg-white p-7 sm:p-10 lg:p-14">
-
+        <div className="rounded-[32px] border border-[#E5E5E5] bg-white p-7 shadow-[0_8px_30px_rgba(24,24,27,0.025)] sm:p-10 lg:p-14">
           <div className="max-w-2xl">
-            <span className="text-xs font-semibold uppercase tracking-[0.15em] text-[#F97316]">
+            <span className="text-xs font-semibold uppercase tracking-[0.15em] text-[#1936B8]">
               Our values
             </span>
 
@@ -268,8 +262,8 @@ export default function AboutUs() {
             </h2>
 
             <p className="mt-4 text-sm leading-7 text-zinc-500">
-              Our principles shape how we design our platform,
-              connect people, and approach the future of careers.
+              Our principles shape how we design our platform, connect people,
+              and approach the future of careers.
             </p>
           </div>
 
@@ -279,7 +273,7 @@ export default function AboutUs() {
 
               return (
                 <div key={value.title}>
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FFF7ED] text-[#F97316]">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#1936B8]/[0.07] text-[#1936B8]">
                     <Icon size={21} />
                   </div>
 
@@ -299,13 +293,12 @@ export default function AboutUs() {
 
       {/* FINAL CTA */}
       <section className="mx-auto mt-20 max-w-7xl px-5 sm:px-7 lg:px-1">
-        <div className="relative overflow-hidden rounded-[32px] bg-[#18181B] px-7 py-12 text-center sm:px-12 sm:py-16">
-
+        <div className="relative overflow-hidden rounded-[32px] border border-[#27272A] bg-[#18181B] px-7 py-12 text-center shadow-[0_12px_35px_rgba(24,24,27,0.08)] sm:px-12 sm:py-16">
           <div className="pointer-events-none absolute -right-20 -top-28 h-64 w-64 rounded-full border border-white/10" />
-          <div className="pointer-events-none absolute -bottom-32 -left-20 h-72 w-72 rounded-full bg-[#F97316]/10 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-32 -left-20 h-72 w-72 rounded-full bg-[#1936B8]/20 blur-3xl" />
 
           <div className="relative z-10 mx-auto max-w-2xl">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F97316] text-white">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#1936B8] text-white">
               <Heart size={24} />
             </div>
 
@@ -314,15 +307,14 @@ export default function AboutUs() {
             </h2>
 
             <p className="mt-4 text-sm leading-7 text-zinc-400 sm:text-base">
-              Whether you're starting your career or searching for
-              your next opportunity, NextStep is here to help you
-              move forward.
+              Whether you're starting your career or searching for your next
+              opportunity, NextStep is here to help you move forward.
             </p>
 
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <Link
                 to="/jobs"
-                className="inline-flex items-center gap-2 rounded-full bg-[#F97316] px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-[#EA580C]"
+                className="inline-flex items-center gap-2 rounded-full bg-[#1936B8] px-6 py-3.5 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-[#142B91]"
               >
                 Find Opportunities
                 <ArrowUpRight size={17} />
@@ -330,7 +322,7 @@ export default function AboutUs() {
 
               <Link
                 to="/contact"
-                className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-6 py-3.5 text-sm font-medium text-white transition hover:bg-white/10"
+                className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.05] px-6 py-3.5 text-sm font-medium text-white transition hover:bg-white/10"
               >
                 Get in Touch
               </Link>

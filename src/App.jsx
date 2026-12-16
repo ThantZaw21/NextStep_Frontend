@@ -1,5 +1,6 @@
-import { lazy, Suspense } from "react";
-import { Routes, Route } from "react-router-dom";
+import { lazy, Suspense, useEffect } from "react";
+import { Routes, Route, useLocation } from "react-router-dom";
+import { getAuthenticatedUser } from "./services/api/authApi";
 
 // Auth pages
 const Register = lazy(() => import("./features/auth/pages/Register"));
@@ -127,10 +128,70 @@ const SeekerNotifications = lazy(
   () => import("./features/seeker/notifications/Notifications"),
 );
 
+const CompanySuspended = lazy(
+  () => import("./features/auth/pages/CompanySuspended"),
+);
+const UserSuspended = lazy(
+  () => import("./features/auth/pages/UserSuspended"),
+);
+
+function UserStatusMonitor() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    if (
+      !localStorage.getItem("auth_token") ||
+      pathname === "/user/suspended"
+    ) {
+      return undefined;
+    }
+
+    let checking = false;
+
+    const checkStatus = async () => {
+      if (
+        checking ||
+        !localStorage.getItem("auth_token") ||
+        document.visibilityState !== "visible"
+      ) {
+        return;
+      }
+
+      checking = true;
+
+      try {
+        await getAuthenticatedUser();
+      } catch (error) {
+        if (error.code !== "USER_SUSPENDED") {
+          console.error("Failed to verify account status:", error);
+        }
+      } finally {
+        checking = false;
+      }
+    };
+
+    const intervalId = window.setInterval(checkStatus, 10000);
+    window.addEventListener("focus", checkStatus);
+    document.addEventListener("visibilitychange", checkStatus);
+
+    checkStatus();
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", checkStatus);
+      document.removeEventListener("visibilitychange", checkStatus);
+    };
+  }, [pathname]);
+
+  return null;
+}
+
 function App() {
   return (
-    <Suspense>
-      <Routes>
+    <>
+      <UserStatusMonitor />
+      <Suspense>
+        <Routes>
         {/* Public pages */}
         <Route element={<PublicLayout />}>
           <Route path="/" element={<PublicLandingPage />} />
@@ -149,6 +210,7 @@ function App() {
         <Route path="/company/register" element={<CompanyRegister />} />
         <Route path="/verify-email" element={<VerifyOtp />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/user/suspended" element={<UserSuspended />} />
         {/* Company dashboard */}
         <Route
           path="/company/dashboard"
@@ -166,6 +228,7 @@ function App() {
             </CompanyLayout>
           }
         />
+        <Route path="/company/suspended" element={<CompanySuspended />} />
         <Route
           path="/company/applicants"
           element={
@@ -248,6 +311,14 @@ function App() {
             </CompanyLayout>
           }
         />
+        <Route
+          path="/company/jobs/:id/edit"
+          element={
+            <CompanyLayout>
+              <CreateJob />
+            </CompanyLayout>
+          }
+        />
         <Route path="/invitations/accept" element={<AcceptInvitation />} />
         {/* admin part */}
         {/* Admin Dashboard */}
@@ -309,8 +380,9 @@ function App() {
         />
         {/* //notifications */}
         <Route path="/notifications" element={<SeekerNotifications />} />
-      </Routes>
-    </Suspense>
+        </Routes>
+      </Suspense>
+    </>
   );
 }
 

@@ -54,7 +54,11 @@ const unwrapData = (response) => {
 const formatDate = (date) => {
   if (!date) return "—";
 
-  return new Date(date).toLocaleDateString("en-US", {
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) return "—";
+
+  return parsedDate.toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -78,6 +82,8 @@ const ManageApplicants = () => {
   const [selectedApplicant, setSelectedApplicant] = useState(null);
   const [updatingId, setUpdatingId] = useState(null);
 
+  // Full-page applicant details state.
+  const [viewingApplicantId, setViewingApplicantId] = useState(null);
   const [applicantDetails, setApplicantDetails] = useState(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [detailsError, setDetailsError] = useState("");
@@ -104,6 +110,20 @@ const ManageApplicants = () => {
     } finally {
       setDetailsLoading(false);
     }
+  };
+
+  // Open the full-page applicant details view.
+  const openApplicantDetails = async (applicationId) => {
+    setViewingApplicantId(applicationId);
+    await fetchApplicantDetails(applicationId);
+  };
+
+  // Return to the applicants list.
+  const closeApplicantDetails = () => {
+    setViewingApplicantId(null);
+    setApplicantDetails(null);
+    setDetailsError("");
+    setDownloadingResume(false);
   };
 
   // Download applicant resume.
@@ -133,7 +153,7 @@ const ManageApplicants = () => {
       link.click();
       link.remove();
 
-      window.URL.revokeObjectURL(fileUrl);
+      window.setTimeout(() => window.URL.revokeObjectURL(fileUrl), 1000);
     } catch (err) {
       alert(
         err.response?.data?.message ||
@@ -229,7 +249,14 @@ const ManageApplicants = () => {
       }
 
       setSelectedApplicant(null);
+
+      // Refresh the applicants table.
       await fetchApplicants(currentPage);
+
+      // Refresh details without leaving the details page.
+      if (viewingApplicantId) {
+        await fetchApplicantDetails(viewingApplicantId);
+      }
     } catch (err) {
       alert(
         err.response?.data?.message || "Failed to update application status.",
@@ -323,6 +350,14 @@ const ManageApplicants = () => {
     );
   };
 
+  const getJobCompany = (applicant) => {
+    return (
+      applicant.job?.company?.name ||
+      applicant.job_posting?.company?.name ||
+      "Company not specified"
+    );
+  };
+
   const getInitials = (name = "") => {
     return name
       .split(" ")
@@ -335,6 +370,177 @@ const ManageApplicants = () => {
 
   const totalPages = pagination?.last_page || 1;
 
+  // Full-page applicant details view.
+  if (viewingApplicantId !== null) {
+    const currentStatus = normalizeStatus(applicantDetails?.status);
+
+    const isUpdating = updatingId === viewingApplicantId;
+
+    return (
+      <div className="min-h-screen bg-[#F8F9FB] px-4 py-6 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl space-y-6">
+          {/* Back button */}
+          <button
+            onClick={closeApplicantDetails}
+            className="inline-flex items-center gap-2 text-sm font-medium text-gray-600 transition hover:text-[#2563EB]"
+          >
+            <ChevronLeft size={18} />
+            Back to Applicants
+          </button>
+
+          {/* Loading */}
+          {detailsLoading ? (
+            <div className="flex min-h-96 flex-col items-center justify-center gap-3 rounded-xl border border-gray-200 bg-white">
+              <LoaderCircle size={30} className="animate-spin text-[#2563EB]" />
+              <p className="text-sm text-gray-500">
+                Loading applicant profile...
+              </p>
+            </div>
+          ) : detailsError ? (
+            /* Error */
+            <div className="rounded-xl border border-red-200 bg-white p-8 text-center">
+              <p className="text-sm font-medium text-red-600">{detailsError}</p>
+
+              <button
+                onClick={() => fetchApplicantDetails(viewingApplicantId)}
+                className="mt-4 rounded-lg bg-[#18181B] px-4 py-2 text-sm font-medium text-white transition hover:bg-black"
+              >
+                Try Again
+              </button>
+            </div>
+          ) : applicantDetails ? (
+            <>
+              {/* Page heading */}
+              <div>
+                <p className="text-sm font-medium text-[#2563EB]">
+                  Recruitment Management
+                </p>
+
+                <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#18181B]">
+                  Applicant Details
+                </h1>
+
+                <p className="mt-1 text-sm text-gray-500">
+                  Review the candidate's profile and manage their application.
+                </p>
+              </div>
+
+              {/* Applicant profile and actions */}
+              <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+                {/* Profile information */}
+                <div className="min-w-0 rounded-xl border border-gray-200 bg-white p-5 sm:p-7">
+                  <ApplicantProfile
+                    applicantDetails={applicantDetails}
+                    getInitials={getInitials}
+                    handleDownloadResume={handleDownloadResume}
+                    downloadingResume={downloadingResume}
+                  />
+                </div>
+
+                {/* Application actions */}
+                <aside className="rounded-xl border border-gray-200 bg-white p-5 lg:sticky lg:top-6">
+                  <h2 className="text-base font-bold text-[#18181B]">
+                    Application Actions
+                  </h2>
+
+                  <p className="mt-1 text-sm text-gray-500">
+                    Manage this candidate's application status.
+                  </p>
+
+                  {/* Current status */}
+                  <div className="mt-5 rounded-lg bg-gray-50 p-4">
+                    <p className="text-xs font-semibold tracking-wide text-gray-500">
+                      CURRENT STATUS
+                    </p>
+
+                    <span
+                      className={`mt-2 inline-flex rounded-full px-3 py-1 text-xs font-semibold capitalize ring-1 ring-inset ${
+                        statusStyles[currentStatus] ||
+                        "bg-gray-100 text-gray-600 ring-gray-200"
+                      }`}
+                    >
+                      {currentStatus.replaceAll("_", " ")}
+                    </span>
+                  </div>
+
+                  {/* Status action buttons */}
+                  <div className="mt-5 space-y-3">
+                    <button
+                      disabled={
+                        isUpdating ||
+                        currentStatus === "under_review" ||
+                        currentStatus === "rejected" ||
+                        currentStatus === "hired"
+                      }
+                      onClick={() =>
+                        handleStatusChange(viewingApplicantId, "under_review")
+                      }
+                      className="flex w-full items-center justify-center gap-2 rounded-lg border border-blue-200 px-4 py-3 text-sm font-semibold text-blue-700 transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      {isUpdating ? (
+                        <LoaderCircle size={16} className="animate-spin" />
+                      ) : null}
+                      Mark as Under Review
+                    </button>
+
+                    <button
+                      disabled={
+                        isUpdating ||
+                        currentStatus === "shortlisted" ||
+                        currentStatus === "rejected" ||
+                        currentStatus === "hired"
+                      }
+                      onClick={() =>
+                        handleStatusChange(viewingApplicantId, "shortlisted")
+                      }
+                      className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      {isUpdating ? (
+                        <LoaderCircle size={16} className="animate-spin" />
+                      ) : null}
+                      Shortlist Applicant
+                    </button>
+
+                    <button
+                      disabled={
+                        isUpdating ||
+                        currentStatus === "rejected" ||
+                        currentStatus === "hired"
+                      }
+                      onClick={() =>
+                        handleStatusChange(viewingApplicantId, "rejected")
+                      }
+                      className="flex w-full items-center justify-center gap-2 rounded-lg border border-red-200 px-4 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      {isUpdating ? (
+                        <LoaderCircle size={16} className="animate-spin" />
+                      ) : null}
+                      Reject Applicant
+                    </button>
+                  </div>
+
+                  {isUpdating && (
+                    <p className="mt-4 text-center text-xs text-gray-500">
+                      Updating application status...
+                    </p>
+                  )}
+
+                  <div className="mt-5 border-t border-gray-100 pt-4">
+                    <p className="text-xs leading-5 text-gray-400">
+                      Application status changes are recorded for this
+                      application.
+                    </p>
+                  </div>
+                </aside>
+              </div>
+            </>
+          ) : null}
+        </div>
+      </div>
+    );
+  }
+
+  // Applicants list view.
   return (
     <div className="min-h-screen bg-[#F8F9FB] px-4 py-6 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl space-y-7">
@@ -534,6 +740,9 @@ const ManageApplicants = () => {
                                 {getJobTitle(applicant)}
                               </span>
                             </div>
+                            <p className="mt-1 pl-6 text-xs text-gray-500">
+                              {getJobCompany(applicant)}
+                            </p>
                           </td>
 
                           <td className="px-6 py-4">
@@ -560,7 +769,7 @@ const ManageApplicants = () => {
                             <div className="flex items-center justify-end gap-2">
                               <button
                                 onClick={() =>
-                                  fetchApplicantDetails(applicant.id)
+                                  openApplicantDetails(applicant.id)
                                 }
                                 disabled={detailsLoading}
                                 className="inline-flex h-9 items-center gap-2 rounded-lg border border-gray-200 px-3 text-sm font-medium text-gray-700 transition hover:border-[#2563EB] hover:text-[#2563EB] disabled:opacity-50"
@@ -569,13 +778,13 @@ const ManageApplicants = () => {
                                 View
                               </button>
 
-                              <button
+                              {/* <button
                                 onClick={() => setSelectedApplicant(applicant)}
                                 title="Manage application status"
                                 className="flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 text-gray-500 transition hover:bg-gray-100 hover:text-[#18181B]"
                               >
                                 <MoreHorizontal size={18} />
-                              </button>
+                              </button> */}
                             </div>
                           </td>
                         </tr>
@@ -624,82 +833,6 @@ const ManageApplicants = () => {
           )}
         </div>
       </div>
-
-      {/* Applicant details modal */}
-      {(detailsLoading || detailsError || applicantDetails) && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-          onClick={() => {
-            setApplicantDetails(null);
-            setDetailsError("");
-          }}
-        >
-          <div
-            className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-gray-100 px-6 py-5">
-              <div>
-                <h2 className="text-lg font-bold text-[#18181B]">
-                  Applicant Profile
-                </h2>
-                <p className="mt-1 text-sm text-gray-500">
-                  Review the applicant's professional information.
-                </p>
-              </div>
-
-              <button
-                onClick={() => {
-                  setApplicantDetails(null);
-                  setDetailsError("");
-                }}
-                className="rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            <div className="overflow-y-auto p-6">
-              {detailsLoading ? (
-                <div className="flex min-h-72 flex-col items-center justify-center gap-3">
-                  <LoaderCircle
-                    size={30}
-                    className="animate-spin text-[#2563EB]"
-                  />
-                  <p className="text-sm text-gray-500">
-                    Loading applicant profile...
-                  </p>
-                </div>
-              ) : detailsError ? (
-                <div className="flex min-h-60 flex-col items-center justify-center text-center">
-                  <p className="text-sm font-medium text-red-600">
-                    {detailsError}
-                  </p>
-                </div>
-              ) : applicantDetails ? (
-                <ApplicantProfile
-                  applicantDetails={applicantDetails}
-                  getInitials={getInitials}
-                  handleDownloadResume={handleDownloadResume}
-                  downloadingResume={downloadingResume}
-                />
-              ) : null}
-            </div>
-
-            <div className="border-t border-gray-100 px-6 py-4 text-right">
-              <button
-                onClick={() => {
-                  setApplicantDetails(null);
-                  setDetailsError("");
-                }}
-                className="rounded-lg bg-[#18181B] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-black"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Application status modal */}
       {selectedApplicant && (
@@ -817,7 +950,10 @@ const ApplicantProfile = ({
   const experiences = user.experiences || [];
   const skills = user.skills || [];
   const certifications = user.certifications || [];
-  const resume = applicantDetails.resume;
+
+  const resume =
+    applicantDetails.resume ||
+    (Array.isArray(user.resumes) ? user.resumes[0] : null);
 
   return (
     <div className="space-y-7">
@@ -1052,6 +1188,7 @@ const ApplicantProfile = ({
                 <p className="truncate text-sm font-semibold text-gray-800">
                   {resume.file_name || "Applicant Resume"}
                 </p>
+
                 <p className="mt-1 text-xs text-gray-400">
                   Resume attached to this application
                 </p>

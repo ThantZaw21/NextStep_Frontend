@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Search,
   Users as UsersIcon,
@@ -66,15 +66,18 @@ const transformUser = (user) => {
       .filter(Boolean)
       .join(" ") || "Unnamed User";
 
-  const roles = (user.roles || []).map((role) => role.name);
+  const displayRole = user.display_role || "No Role";
+  const isActive =
+    user.is_active === true || user.is_active === 1 || user.is_active === "1";
 
   return {
     id: user.id,
     name,
     email: user.email,
-    roles,
+    displayRole,
     joined: user.created_at,
-    status: user.is_active ? "Active" : "Suspended",
+    is_active: isActive,
+    status: isActive ? "Active" : "Suspended",
   };
 };
 
@@ -103,20 +106,24 @@ function StatCard({ label, value, icon: Icon, description, accent }) {
 }
 
 function RoleBadge({ role }) {
-  const isRecruiter = role === "recruiter";
-  const isAdmin = role.includes("admin");
+  const normalizedRole = role.toLowerCase();
+  const isRecruiter = normalizedRole.includes("recruiter");
+  const isAdmin = normalizedRole.includes("admin");
+  const isOwner = normalizedRole.includes("owner");
 
   return (
     <span
       className={`inline-flex items-center rounded-full px-3 py-1.5 text-[11px] font-semibold ${
         isAdmin
           ? "bg-violet-50 text-violet-600"
-          : isRecruiter
-            ? "bg-indigo-50 text-indigo-600"
-            : "bg-[#F1F1F6] text-[#66677A]"
+          : isOwner
+            ? "bg-amber-50 text-amber-700"
+            : isRecruiter
+              ? "bg-indigo-50 text-indigo-600"
+              : "bg-[#F1F1F6] text-[#66677A]"
       }`}
     >
-      {formatRole(role)}
+      {role}
     </span>
   );
 }
@@ -151,6 +158,8 @@ export default function Users() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [updatingUserId, setUpdatingUserId] = useState(null);
 
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("All");
@@ -158,36 +167,176 @@ export default function Users() {
   const [selectedUser, setSelectedUser] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
 
+  const profilePhotoUrls = useRef([]);
+  const isMounted = useRef(false);
   const itemsPerPage = 5;
 
   // Retrieve users from the Laravel API.
-  const fetchUsers = async () => {
+  const fetchUsers = useCallback(async () => {
+    const response = await axiosClient.get("/v1/admin/users");
+
+    const userRecords = response.data?.users || [];
+    const userStatistics = response.data?.statistics || {};
+    const photoUrls = [];
+
+    const usersWithPhotos = await Promise.all(
+      userRecords.map(async (record) => {
+        const user = transformUser(record);
+
+        try {
+          const response = await axiosClient.get(
+            `/v1/admin/users/${user.id}/photo`,
+            { responseType: "blob" },
+          );
+          const photoBlob =
+            response instanceof Blob ? response : response?.data;
+
+          if (!photoBlob?.type?.startsWith("image/")) {
+            return user;
+          }
+
+          const profilePhoto = URL.createObjectURL(photoBlob);
+          photoUrls.push(profilePhoto);
+
+          return { ...user, profilePhoto };
+        } catch {
+          return user;
+        }
+      }),
+    );
+
+    return { users: usersWithPhotos, statistics: userStatistics, photoUrls };
+  }, []);
+
+  const handleFetchedUsers = useCallback(({ users, statistics, photoUrls }) => {
+    profilePhotoUrls.current.forEach(URL.revokeObjectURL);
+    profilePhotoUrls.current = photoUrls;
+    setUsers(users);
+    setStatistics(statistics);
+  }, []);
+
+  const handleUserFetchError = useCallback((err) => {
+    console.error("Failed to retrieve users:", err);
+    setError(err.message || "Unable to load users. Please try again.");
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    isMounted.current = true;
+
+    fetchUsers()
+      .then((result) => {
+        if (active) {
+          handleFetchedUsers(result);
+        } else {
+          result.photoUrls.forEach(URL.revokeObjectURL);
+        }
+      })
+      .catch((err) => {
+        if (active) {
+          handleUserFetchError(err);
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+      isMounted.current = false;
+      profilePhotoUrls.current.forEach(URL.revokeObjectURL);
+      profilePhotoUrls.current = [];
+    };
+  }, [fetchUsers, handleFetchedUsers, handleUserFetchError]);
+
+  const retryFetchUsers = () => {
+    setLoading(true);
+    setError("");
+    fetchUsers()
+      .then((result) => {
+        if (isMounted.current) {
+          handleFetchedUsers(result);
+        } else {
+          result.photoUrls.forEach(URL.revokeObjectURL);
+        }
+      })
+      .catch((err) => {
+        if (isMounted.current) {
+          handleUserFetchError(err);
+        }
+      })
+      .finally(() => {
+        if (isMounted.current) {
+          setLoading(false);
+        }
+      });
+  };
+
+  const handleToggleUserStatus = async (user) => {
+    const nextIsActive = !user.is_active;
+    const action = nextIsActive ? "activate" : "suspend";
+
+    if (
+      !window.confirm(
+        `Are you sure you want to ${action} ${user.name}'s account?`,
+      )
+    ) {
+      return;
+    }
+
     try {
-      setLoading(true);
-      setError("");
+      setUpdatingUserId(user.id);
+      setActionError("");
 
-      const response = await axiosClient.get("/v1/admin/users");
+      const response = await axiosClient.patch(
+        `/v1/admin/users/${user.id}/status`,
+        { is_active: nextIsActive },
+      );
 
-      const userRecords = response.data?.users || [];
-      const userStatistics = response.data?.statistics || {};
+      if (!response?.success) {
+        throw new Error(response?.message || "Failed to update user status.");
+      }
 
-      setUsers(userRecords.map(transformUser));
-      setStatistics(userStatistics);
+      const responseUser = response.data?.user;
+      const isActive =
+        responseUser?.is_active === undefined
+          ? nextIsActive
+          : responseUser.is_active === true ||
+            responseUser.is_active === 1 ||
+            responseUser.is_active === "1";
+      const status = isActive ? "Active" : "Suspended";
+
+      setUsers((previous) =>
+        previous.map((item) =>
+          item.id === user.id ? { ...item, is_active: isActive, status } : item,
+        ),
+      );
+      setSelectedUser((previous) =>
+        previous?.id === user.id
+          ? { ...previous, is_active: isActive, status }
+          : previous,
+      );
+      setStatistics((previous) => ({
+        ...previous,
+        suspended_users: Math.max(
+          0,
+          previous.suspended_users +
+            (user.is_active === isActive ? 0 : isActive ? -1 : 1),
+        ),
+      }));
     } catch (err) {
-      console.error("Failed to retrieve users:", err);
-      setError(err.message || "Unable to load users. Please try again.");
+      console.error("Failed to update user status:", err);
+      setActionError(err.message || `Failed to ${action} the user account.`);
     } finally {
-      setLoading(false);
+      setUpdatingUserId(null);
     }
   };
 
-  useEffect(() => {
-    fetchUsers();
-  }, []);
-
   // Get all available roles from the returned user records.
   const availableRoles = useMemo(() => {
-    return [...new Set(users.flatMap((user) => user.roles))].sort();
+    return [...new Set(users.map((user) => user.displayRole))].sort();
   }, [users]);
 
   // Filter users.
@@ -200,7 +349,7 @@ export default function Users() {
         user.email.toLowerCase().includes(query);
 
       const matchesRole =
-        roleFilter === "All" || user.roles.includes(roleFilter);
+        roleFilter === "All" || user.displayRole === roleFilter;
 
       const matchesStatus =
         statusFilter === "All" || user.status === statusFilter;
@@ -252,6 +401,15 @@ export default function Users() {
           </span>
         </div>
       </div>
+
+      {actionError && !selectedUser && (
+        <p
+          role="alert"
+          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+        >
+          {actionError}
+        </p>
+      )}
 
       {/* Statistics */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -375,7 +533,7 @@ export default function Users() {
 
             <button
               type="button"
-              onClick={fetchUsers}
+              onClick={retryFetchUsers}
               className="mt-5 rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-indigo-700"
             >
               Try Again
@@ -414,8 +572,16 @@ export default function Users() {
                       {/* User information */}
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-3">
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-[12px] font-bold text-indigo-600">
+                          <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-indigo-50 text-[12px] font-bold text-indigo-600">
                             {getInitials(user.name)}
+                            {user.profilePhoto && (
+                              <img
+                                src={user.profilePhoto}
+                                alt={`${user.name}'s profile`}
+                                onError={(event) => event.currentTarget.remove()}
+                                className="absolute inset-0 h-full w-full object-cover"
+                              />
+                            )}
                           </div>
 
                           <div>
@@ -433,15 +599,7 @@ export default function Users() {
                       {/* User roles */}
                       <td className="px-6 py-4">
                         <div className="flex max-w-[250px] flex-wrap gap-1.5">
-                          {user.roles.length > 0 ? (
-                            user.roles.map((role) => (
-                              <RoleBadge key={role} role={role} />
-                            ))
-                          ) : (
-                            <span className="text-xs text-[#999AA8]">
-                              No role assigned
-                            </span>
-                          )}
+                          <RoleBadge role={user.displayRole} />
                         </div>
                       </td>
 
@@ -465,6 +623,42 @@ export default function Users() {
                             className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#EAEAF2] text-[#858698] transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600"
                           >
                             <Eye size={16} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleUserStatus(user)}
+                            disabled={updatingUserId === user.id}
+                            title={
+                              user.is_active
+                                ? "Suspend user account"
+                                : "Activate user account"
+                            }
+                            aria-label={`${user.is_active ? "Suspend" : "Activate"} ${user.name}`}
+                            className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                              user.is_active
+                                ? "border-red-100 text-red-500 hover:bg-red-50"
+                                : "border-emerald-100 text-emerald-600 hover:bg-emerald-50"
+                            }`}
+                          >
+                            {updatingUserId === user.id ? (
+                              <>
+                                <RefreshCw
+                                  size={15}
+                                  className="animate-spin"
+                                />
+                                Updating...
+                              </>
+                            ) : user.is_active ? (
+                              <>
+                                <Ban size={15} />
+                                Suspend
+                              </>
+                            ) : (
+                              <>
+                                <ShieldCheck size={15} />
+                                Activate
+                              </>
+                            )}
                           </button>
                         </div>
                       </td>
@@ -579,8 +773,16 @@ export default function Users() {
             {/* User information */}
             <div className="px-6 py-6">
               <div className="flex items-center gap-4">
-                <div className="flex h-[58px] w-[58px] items-center justify-center rounded-2xl bg-indigo-50 text-lg font-bold text-indigo-600">
+                <div className="relative flex h-[58px] w-[58px] shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-indigo-50 text-lg font-bold text-indigo-600">
                   {getInitials(selectedUser.name)}
+                  {selectedUser.profilePhoto && (
+                    <img
+                      src={selectedUser.profilePhoto}
+                      alt={`${selectedUser.name}'s profile`}
+                      onError={(event) => event.currentTarget.remove()}
+                      className="absolute inset-0 h-full w-full object-cover"
+                    />
+                  )}
                 </div>
 
                 <div className="min-w-0">
@@ -593,9 +795,7 @@ export default function Users() {
                   </p>
 
                   <div className="mt-2 flex flex-wrap gap-2">
-                    {selectedUser.roles.map((role) => (
-                      <RoleBadge key={role} role={role} />
-                    ))}
+                    <RoleBadge role={selectedUser.displayRole} />
 
                     <StatusBadge status={selectedUser.status} />
                   </div>
@@ -649,14 +849,46 @@ export default function Users() {
             </div>
 
             {/* Modal footer */}
-            <div className="flex justify-end border-t border-[#F0F0F5] bg-[#FCFCFE] px-6 py-4">
-              <button
-                type="button"
-                onClick={() => setSelectedUser(null)}
-                className="rounded-xl border border-[#E8E8F0] bg-white px-5 py-2.5 text-[13px] font-semibold text-[#696A7C] transition hover:bg-[#F7F7FA]"
-              >
-                Close
-              </button>
+            <div className="border-t border-[#F0F0F5] bg-[#FCFCFE] px-6 py-4">
+              {actionError && (
+                <p role="alert" className="mb-3 text-sm text-red-600">
+                  {actionError}
+                </p>
+              )}
+
+              <div className="flex justify-end gap-3">
+                <button
+                  type="button"
+                  disabled={updatingUserId === selectedUser.id}
+                  onClick={() => handleToggleUserStatus(selectedUser)}
+                  className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-[13px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                    selectedUser.is_active
+                      ? "border border-red-200 bg-white text-red-600 hover:bg-red-50"
+                      : "bg-emerald-600 text-white hover:bg-emerald-700"
+                  }`}
+                >
+                  {updatingUserId === selectedUser.id ? (
+                    <RefreshCw size={15} className="animate-spin" />
+                  ) : selectedUser.is_active ? (
+                    <Ban size={15} />
+                  ) : (
+                    <ShieldCheck size={15} />
+                  )}
+                  {updatingUserId === selectedUser.id
+                    ? "Updating..."
+                    : selectedUser.is_active
+                      ? "Suspend Account"
+                      : "Activate Account"}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedUser(null)}
+                  className="rounded-xl border border-[#E8E8F0] bg-white px-5 py-2.5 text-[13px] font-semibold text-[#696A7C] transition hover:bg-[#F7F7FA]"
+                >
+                  Close
+                </button>
+              </div>
             </div>
           </div>
         </div>

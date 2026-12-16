@@ -1,74 +1,79 @@
 import { motion } from "framer-motion";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, CheckCircle2 } from "lucide-react";
 
 const steps = [
   {
     number: "01",
-    title: "Build your profile and showcase your skills",
-    description:
-      "Create your professional profile, add your education, experience, skills and certificates. Let employers discover what makes you a great candidate.",
+    title: "Create Your Profile",
+    description: "Showcase your skills, education and experience.",
     image:
       "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1000&q=85",
     imageAlt: "Professional working on a laptop",
+    label: "Build your foundation",
   },
   {
     number: "02",
-    title: "Discover opportunities that match your goals",
-    description:
-      "Explore jobs and internships that match your interests and qualifications. Find opportunities that bring you closer to your career ambitions.",
+    title: "Explore Opportunities",
+    description: "Discover jobs and internships that match your goals.",
     image:
       "https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1000&q=85",
     imageAlt: "Team collaborating in a modern workspace",
+    label: "Find your direction",
   },
   {
     number: "03",
-    title: "Apply, connect and move your career forward",
-    description:
-      "Apply for opportunities, connect with recruiters and track your applications. Your next career opportunity could be just one application away.",
+    title: "Take Your Next Step",
+    description: "Apply for opportunities and grow your career.",
     image:
       "https://images.unsplash.com/photo-1521791136064-7986c2920216?auto=format&fit=crop&w=1000&q=85",
     imageAlt: "Professionals discussing an opportunity",
+    label: "Move forward",
   },
 ];
 
 export default function HowItWorks() {
   return (
-    <section className="relative overflow-hidden bg-white px-4 py-20 sm:px-6 sm:py-24 lg:px-8">
-      {/* Subtle Background Glow */}
-      <div className="pointer-events-none absolute -left-40 top-20 h-80 w-80 rounded-full bg-[#CBE9FD]/30 blur-[100px]" />
-      <div className="pointer-events-none absolute -right-40 bottom-10 h-96 w-96 rounded-full bg-[#77C6FA]/15 blur-[120px]" />
-
-      <div className="relative mx-auto max-w-7xl">
-        {/* Section Heading */}
+    <section className="relative overflow-hidden bg-[#FAFAFA] px-5 py-20 sm:px-7 sm:py-24 lg:px-8 lg:py-20">
+      <div className="mx-auto max-w-7xl">
+        {/* SECTION HEADER */}
         <motion.div
           initial={{ opacity: 0, y: 25 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.3 }}
           transition={{ duration: 0.6 }}
-          className="mb-14 max-w-3xl sm:mb-16"
+          className="mb-12 flex flex-col justify-between gap-6 lg:mb-16 lg:flex-row lg:items-end"
         >
-          <p className="mb-4 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.22em] text-[#1951FC]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#3781FC]" />
-            How it works
-          </p>
+          <div className="max-w-2xl">
+            <div className="mb-5 inline-flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-[#1936B8]" />
+              <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[#1936B8]">
+                How it works
+              </span>
+            </div>
 
-          <h2 className="text-4xl font-semibold leading-[1.12] tracking-[-0.045em] text-[#03195B] sm:text-5xl lg:text-6xl">
-            From profile to
-            <span className="bg-gradient-to-r from-[#0B2CB1] via-[#1951FC] to-[#77C6FA] bg-clip-text text-transparent">
-              {" "}opportunity{" "}
-            </span>
-            in three simple steps.
-          </h2>
+            <h2 className="text-3xl font-semibold leading-[1.15] tracking-[-0.045em] text-[#18181B] sm:text-4xl lg:text-[52px]">
+              A clearer path to
+              <br className="hidden sm:block" />
+              <span className="text-[#1936B8]"> your next opportunity.</span>
+            </h2>
+          </div>
 
-          <p className="mt-5 max-w-xl text-sm leading-7 text-zinc-500 sm:text-base">
-            Your career journey doesn't have to be complicated.
-            NextStep brings everything together to help you discover
-            opportunities and connect with the right people.
-          </p>
+          <div className="max-w-sm lg:pb-1">
+            <p className="text-sm leading-7 text-[#71717A] sm:text-base">
+              Your career journey doesn't have to be complicated. Start with a
+              profile, discover opportunities, and take the next step with
+              confidence.
+            </p>
+
+            <div className="mt-5 flex items-center gap-2 text-xs font-medium text-[#52525B]">
+              <CheckCircle2 size={16} className="text-[#1936B8]" />
+              <span>Three simple steps. One brighter future.</span>
+            </div>
+          </div>
         </motion.div>
 
-        {/* Steps */}
-        <div className="grid grid-cols-1 gap-x-8 gap-y-12 md:grid-cols-3 lg:gap-x-10">
+        {/* STEP CARDS */}
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-3 lg:gap-7">
           {steps.map((step, index) => (
             <motion.article
               key={step.number}
@@ -79,48 +84,76 @@ export default function HowItWorks() {
                 duration: 0.65,
                 delay: index * 0.15,
               }}
-              className="group"
+              className="group relative flex min-w-0 flex-col overflow-hidden rounded-[26px] border border-[#E5E5E5] bg-white transition-all duration-500 hover:-translate-y-2 hover:border-[#1936B8]/30 hover:shadow-[0_24px_55px_rgba(24,24,27,0.08)]"
             >
-              {/* Step Number */}
-              <div className="mb-5 flex items-center gap-3">
-                <span className="bg-gradient-to-br from-[#0B2CB1] via-[#1951FC] to-[#77C6FA] bg-clip-text text-4xl font-semibold tracking-tight text-transparent">
-                  {step.number}
-                </span>
-
-                <span className="h-px flex-1 bg-gradient-to-r from-[#CBE9FD] to-zinc-100 transition-all duration-500 group-hover:from-[#1951FC] group-hover:to-[#77C6FA]" />
-              </div>
-
-              {/* Step Content */}
-              <div className="mb-6 min-h-[145px]">
-                <h3 className="max-w-sm text-xl font-semibold leading-snug tracking-tight text-[#03195B] sm:text-2xl">
-                  {step.title}
-                </h3>
-
-                <p className="mt-3 text-sm leading-7 text-zinc-500">
-                  {step.description}
-                </p>
-              </div>
-
-              {/* Image */}
-              <div className="relative aspect-[4/3] overflow-hidden rounded-[22px] bg-[#F4F8FF]">
+              {/* IMAGE */}
+              <div className="relative aspect-[5/4] overflow-hidden bg-[#F4F4F5]">
                 <img
                   src={step.image}
                   alt={step.imageAlt}
                   loading="lazy"
-                  className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                 />
 
-                {/* Image Overlay */}
-                <div className="absolute inset-0 bg-gradient-to-t from-[#03195B]/70 via-[#03195B]/10 to-transparent opacity-60 transition-opacity duration-500 group-hover:opacity-90" />
+                {/* Image overlay */}
+                <div className="absolute inset-0 bg-gradient-to-t from-[#18181B]/45 via-transparent to-transparent opacity-80" />
 
-                {/* Action Button */}
-                <span className="absolute bottom-4 right-4 flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#03195B] shadow-sm transition-all duration-300 group-hover:scale-110 group-hover:bg-gradient-to-r group-hover:from-[#0B2CB1] group-hover:to-[#3781FC] group-hover:text-white">
+                {/* Step Number */}
+                <div className="absolute left-5 top-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#1936B8] text-sm font-semibold tracking-wide text-white shadow-lg shadow-blue-950/20">
+                  {step.number}
+                </div>
+
+                {/* Image Label */}
+                <div className="absolute bottom-5 left-5">
+                  <span className="rounded-full border border-white/25 bg-[#18181B]/40 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur-md">
+                    {step.label}
+                  </span>
+                </div>
+
+                {/* Floating Arrow */}
+                <div className="absolute bottom-5 right-5 flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#1936B8] shadow-lg transition-all duration-300 group-hover:rotate-45 group-hover:bg-[#1936B8] group-hover:text-white">
                   <ArrowUpRight size={19} />
-                </span>
+                </div>
+              </div>
+
+              {/* CONTENT */}
+              <div className="flex flex-1 flex-col p-6 sm:p-7">
+                <div className="mb-4 flex items-center gap-2">
+                  <span className="h-px w-7 bg-[#1936B8]" />
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#1936B8]">
+                    Step {step.number}
+                  </span>
+                </div>
+
+                <h3 className="text-xl font-semibold tracking-tight text-[#18181B] transition-colors duration-300 group-hover:text-[#1936B8] sm:text-[22px]">
+                  {step.title}
+                </h3>
+
+                <p className="mt-3 text-sm leading-7 text-[#71717A]">
+                  {step.description}
+                </p>
               </div>
             </motion.article>
           ))}
         </div>
+
+        {/* BOTTOM ACCENT */}
+        <motion.div
+          initial={{ opacity: 0, y: 15 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.6, delay: 0.2 }}
+          className="mt-10 flex flex-col items-start justify-between gap-4 border-b border-[#E5E5E5] pt-2 pb-3 sm:flex-row sm:items-center"
+        >
+          <p className="text-xs text-[#71717A]">
+            Every great career begins with a single step.
+          </p>
+
+          <div className="flex items-center gap-2 text-xs font-semibold text-[#1936B8]">
+            <span>Start your journey</span>
+            <ArrowUpRight size={15} />
+          </div>
+        </motion.div>
       </div>
     </section>
   );

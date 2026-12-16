@@ -29,7 +29,7 @@ const navigationGroups = [
     title: "MANAGEMENT",
     items: [
       { name: "Reports & Moderation", path: "/admin/reports", icon: Flag },
-      { name: "Notifications", path: "/admin/notifications", icon: Bell },
+      // { name: "Notifications", path: "/admin/notifications", icon: Bell },
       // { name: "Audit Logs", path: "/admin/audit-logs", icon: History },
     ],
   },

@@ -119,7 +119,8 @@ export default function CompanyRegister() {
   const [districts, setDistricts] = useState([]);
   const [townships, setTownships] = useState([]);
   const [wards, setWards] = useState([]);
-  const usesMyanmarLocations = company.country_name.trim().toLowerCase() === "myanmar";
+  const usesMyanmarLocations =
+    company.country_name.trim().toLowerCase() === "myanmar";
 
   // Location loading states
   const [locationLoading, setLocationLoading] = useState({
@@ -173,8 +174,14 @@ export default function CompanyRegister() {
   }, []);
 
   useEffect(() => {
-    if (company.country_name.trim().toLowerCase() !== "myanmar" || company.country_id) return;
-    const myanmar = countries.find((country) => country.name.toLowerCase() === "myanmar");
+    if (
+      company.country_name.trim().toLowerCase() !== "myanmar" ||
+      company.country_id
+    )
+      return;
+    const myanmar = countries.find(
+      (country) => country.name.toLowerCase() === "myanmar",
+    );
     if (myanmar) {
       setCompany((prev) => ({ ...prev, country_id: String(myanmar.id) }));
     }
@@ -383,7 +390,9 @@ export default function CompanyRegister() {
 
       if (name === "country_name") {
         const isMyanmar = value.trim().toLowerCase() === "myanmar";
-        const myanmar = countries.find((country) => country.name.toLowerCase() === "myanmar");
+        const myanmar = countries.find(
+          (country) => country.name.toLowerCase() === "myanmar",
+        );
         updated.country_id = isMyanmar ? String(myanmar?.id || "") : "";
         updated.state_name = "";
         updated.district_name = "";
@@ -453,6 +462,7 @@ export default function CompanyRegister() {
         email: form.get("email"),
         password: form.get("password"),
         password_confirmation: form.get("password_confirmation"),
+        account_type: "company",
       });
 
       setMessage(result.message || "Verification code sent.");
@@ -1408,41 +1418,47 @@ export default function CompanyRegister() {
                         Region / State
                       </label>
 
-                      {usesMyanmarLocations ? <Select
-                        name="state_id"
-                        value={company.state_id}
-                        onChange={updateCompany}
-                        disabled={
-                          !company.country_id ||
-                          locationLoading.states ||
-                          states.length === 0
-                        }
-                        className={inputClass("state_id")}
-                      >
-                        <option value="">
-                          {!company.country_id
-                            ? "Select country first"
-                            : locationLoading.states
-                              ? "Loading states..."
-                              : states.length === 0
-                                ? "No states available"
-                                : "Select region / state"}
-                        </option>
-
-                        {states.map((state) => (
-                          <option key={state.id} value={state.id}>
-                            {state.name}
+                      {usesMyanmarLocations ? (
+                        <Select
+                          name="state_id"
+                          value={company.state_id}
+                          onChange={updateCompany}
+                          disabled={
+                            !company.country_id ||
+                            locationLoading.states ||
+                            states.length === 0
+                          }
+                          className={inputClass("state_id")}
+                        >
+                          <option value="">
+                            {!company.country_id
+                              ? "Select country first"
+                              : locationLoading.states
+                                ? "Loading states..."
+                                : states.length === 0
+                                  ? "No states available"
+                                  : "Select region / state"}
                           </option>
-                        ))}
-                      </Select> : <Input
-                        name="state_name"
-                        value={company.state_name}
-                        onChange={updateCompany}
-                        placeholder="Enter region or state"
-                        className={inputClass("state_name")}
-                      />}
 
-                      {renderError(usesMyanmarLocations ? "state_id" : "state_name")}
+                          {states.map((state) => (
+                            <option key={state.id} value={state.id}>
+                              {state.name}
+                            </option>
+                          ))}
+                        </Select>
+                      ) : (
+                        <Input
+                          name="state_name"
+                          value={company.state_name}
+                          onChange={updateCompany}
+                          placeholder="Enter region or state"
+                          className={inputClass("state_name")}
+                        />
+                      )}
+
+                      {renderError(
+                        usesMyanmarLocations ? "state_id" : "state_name",
+                      )}
                     </div>
                   </div>
 
@@ -1452,41 +1468,47 @@ export default function CompanyRegister() {
                       District
                     </label>
 
-                    {usesMyanmarLocations ? <Select
-                      name="district_id"
-                      value={company.district_id}
-                      onChange={updateCompany}
-                      disabled={
-                        !company.state_id ||
-                        locationLoading.districts ||
-                        districts.length === 0
-                      }
-                      className={inputClass("district_id")}
-                    >
-                      <option value="">
-                        {!company.state_id
-                          ? "Select state first"
-                          : locationLoading.districts
-                            ? "Loading districts..."
-                            : districts.length === 0
-                              ? "No districts available"
-                              : "Select district"}
-                      </option>
-
-                      {districts.map((district) => (
-                        <option key={district.id} value={district.id}>
-                          {district.name}
+                    {usesMyanmarLocations ? (
+                      <Select
+                        name="district_id"
+                        value={company.district_id}
+                        onChange={updateCompany}
+                        disabled={
+                          !company.state_id ||
+                          locationLoading.districts ||
+                          districts.length === 0
+                        }
+                        className={inputClass("district_id")}
+                      >
+                        <option value="">
+                          {!company.state_id
+                            ? "Select state first"
+                            : locationLoading.districts
+                              ? "Loading districts..."
+                              : districts.length === 0
+                                ? "No districts available"
+                                : "Select district"}
                         </option>
-                      ))}
-                    </Select> : <Input
-                      name="district_name"
-                      value={company.district_name}
-                      onChange={updateCompany}
-                      placeholder="Enter district"
-                      className={inputClass("district_name")}
-                    />}
 
-                    {renderError(usesMyanmarLocations ? "district_id" : "district_name")}
+                        {districts.map((district) => (
+                          <option key={district.id} value={district.id}>
+                            {district.name}
+                          </option>
+                        ))}
+                      </Select>
+                    ) : (
+                      <Input
+                        name="district_name"
+                        value={company.district_name}
+                        onChange={updateCompany}
+                        placeholder="Enter district"
+                        className={inputClass("district_name")}
+                      />
+                    )}
+
+                    {renderError(
+                      usesMyanmarLocations ? "district_id" : "district_name",
+                    )}
                   </div>
 
                   {/* Township and Ward */}
@@ -1497,41 +1519,47 @@ export default function CompanyRegister() {
                         Township
                       </label>
 
-                      {usesMyanmarLocations ? <Select
-                        name="township_id"
-                        value={company.township_id}
-                        onChange={updateCompany}
-                        disabled={
-                          !company.district_id ||
-                          locationLoading.townships ||
-                          townships.length === 0
-                        }
-                        className={inputClass("township_id")}
-                      >
-                        <option value="">
-                          {!company.district_id
-                            ? "Select district first"
-                            : locationLoading.townships
-                              ? "Loading townships..."
-                              : townships.length === 0
-                                ? "No townships available"
-                                : "Select township"}
-                        </option>
-
-                        {townships.map((township) => (
-                          <option key={township.id} value={township.id}>
-                            {township.name}
+                      {usesMyanmarLocations ? (
+                        <Select
+                          name="township_id"
+                          value={company.township_id}
+                          onChange={updateCompany}
+                          disabled={
+                            !company.district_id ||
+                            locationLoading.townships ||
+                            townships.length === 0
+                          }
+                          className={inputClass("township_id")}
+                        >
+                          <option value="">
+                            {!company.district_id
+                              ? "Select district first"
+                              : locationLoading.townships
+                                ? "Loading townships..."
+                                : townships.length === 0
+                                  ? "No townships available"
+                                  : "Select township"}
                           </option>
-                        ))}
-                      </Select> : <Input
-                        name="township_name"
-                        value={company.township_name}
-                        onChange={updateCompany}
-                        placeholder="Enter township"
-                        className={inputClass("township_name")}
-                      />}
 
-                      {renderError(usesMyanmarLocations ? "township_id" : "township_name")}
+                          {townships.map((township) => (
+                            <option key={township.id} value={township.id}>
+                              {township.name}
+                            </option>
+                          ))}
+                        </Select>
+                      ) : (
+                        <Input
+                          name="township_name"
+                          value={company.township_name}
+                          onChange={updateCompany}
+                          placeholder="Enter township"
+                          className={inputClass("township_name")}
+                        />
+                      )}
+
+                      {renderError(
+                        usesMyanmarLocations ? "township_id" : "township_name",
+                      )}
                     </div>
 
                     {/* Ward */}
@@ -1540,41 +1568,47 @@ export default function CompanyRegister() {
                         Ward
                       </label>
 
-                      {usesMyanmarLocations ? <Select
-                        name="ward_id"
-                        value={company.ward_id}
-                        onChange={updateCompany}
-                        disabled={
-                          !company.township_id ||
-                          locationLoading.wards ||
-                          wards.length === 0
-                        }
-                        className={inputClass("ward_id")}
-                      >
-                        <option value="">
-                          {!company.township_id
-                            ? "Select township first"
-                            : locationLoading.wards
-                              ? "Loading wards..."
-                              : wards.length === 0
-                                ? "No wards available"
-                                : "Select ward"}
-                        </option>
-
-                        {wards.map((ward) => (
-                          <option key={ward.id} value={ward.id}>
-                            {ward.name}
+                      {usesMyanmarLocations ? (
+                        <Select
+                          name="ward_id"
+                          value={company.ward_id}
+                          onChange={updateCompany}
+                          disabled={
+                            !company.township_id ||
+                            locationLoading.wards ||
+                            wards.length === 0
+                          }
+                          className={inputClass("ward_id")}
+                        >
+                          <option value="">
+                            {!company.township_id
+                              ? "Select township first"
+                              : locationLoading.wards
+                                ? "Loading wards..."
+                                : wards.length === 0
+                                  ? "No wards available"
+                                  : "Select ward"}
                           </option>
-                        ))}
-                      </Select> : <Input
-                        name="ward_name"
-                        value={company.ward_name}
-                        onChange={updateCompany}
-                        placeholder="Enter ward"
-                        className={inputClass("ward_name")}
-                      />}
 
-                      {renderError(usesMyanmarLocations ? "ward_id" : "ward_name")}
+                          {wards.map((ward) => (
+                            <option key={ward.id} value={ward.id}>
+                              {ward.name}
+                            </option>
+                          ))}
+                        </Select>
+                      ) : (
+                        <Input
+                          name="ward_name"
+                          value={company.ward_name}
+                          onChange={updateCompany}
+                          placeholder="Enter ward"
+                          className={inputClass("ward_name")}
+                        />
+                      )}
+
+                      {renderError(
+                        usesMyanmarLocations ? "ward_id" : "ward_name",
+                      )}
                     </div>
                   </div>
 

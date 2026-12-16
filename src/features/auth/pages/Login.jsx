@@ -20,7 +20,13 @@ export default function Login() {
   const [errorMessage, setErrorMessage] = useState("");
 
   const location = useLocation();
-  const [message] = useState(location.state?.message || "");
+  const [message] = useState(
+    location.state?.message ||
+      (new URLSearchParams(location.search).get("reason") ===
+      "session-expired"
+        ? "Your session expired. Please sign in again."
+        : ""),
+  );
   const verifiedEmail = location.state?.email;
 
   const navigate = useNavigate();
@@ -78,7 +84,15 @@ export default function Login() {
       ];
 
       // 7. Preserve the original destination if login started from another page
-      const redirectTo = location.state?.from;
+      const requestedRedirect = new URLSearchParams(location.search).get(
+        "redirect",
+      );
+      const safeRedirect =
+        requestedRedirect?.startsWith("/") &&
+        !requestedRedirect.startsWith("//")
+          ? requestedRedirect
+          : null;
+      const redirectTo = location.state?.from || safeRedirect;
 
       if (redirectTo) {
         // Return to the invitation acceptance page or original destination.

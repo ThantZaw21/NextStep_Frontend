@@ -1,20 +1,20 @@
-
 import { useEffect, useState, cloneElement, isValidElement } from "react";
-import { Outlet } from "react-router-dom";
-import { Search, Bell, Menu, ChevronDown, Building2 } from "lucide-react";
+import { Outlet, useNavigate } from "react-router-dom";
+import { Menu, ChevronDown, Building2, LogOut } from "lucide-react";
 
 import axiosClient from "../../../../services/axios";
+import { logout } from "../../../../services/api/authApi";
 import CompanySidebar from "./CompanySidebar";
 
 export default function CompanyLayout({ children }) {
-  const [search, setSearch] = useState("");
+  const navigate = useNavigate();
 
-  // Store the authenticated user's company information.
   const [company, setCompany] = useState(null);
   const [companyLoading, setCompanyLoading] = useState(true);
   const [companyError, setCompanyError] = useState("");
+  const [profileOpen, setProfileOpen] = useState(false);
 
-  // Load the company when the dashboard layout mounts.
+  // Load the authenticated user's company information.
   useEffect(() => {
     let isMounted = true;
 
@@ -22,20 +22,19 @@ export default function CompanyLayout({ children }) {
       try {
         setCompanyLoading(true);
 
-        // Retrieve companies belonging to the authenticated user.
         const response = await axiosClient.get("/v1/companies");
-
         const companies = response.data?.companies || [];
 
         if (isMounted) {
-          // Each account owns only one company.
           setCompany(companies[0] || null);
         }
       } catch (error) {
         console.error("Failed to load company:", error);
 
         if (isMounted) {
-          setCompanyError(error.message || "Failed to load company information.");
+          setCompanyError(
+            error.message || "Failed to load company information.",
+          );
         }
       } finally {
         if (isMounted) {
@@ -46,21 +45,34 @@ export default function CompanyLayout({ children }) {
 
     fetchCompany();
 
-    // Prevent state updates if the layout unmounts.
     return () => {
       isMounted = false;
     };
   }, []);
 
+  // Handle logout using the Laravel authentication API.
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } catch (error) {
+      console.error("Logout API failed:", error);
+    } finally {
+      localStorage.removeItem("auth_token");
+      navigate("/login", { replace: true });
+    }
+  };
+
   // Share company information with the current dashboard page.
-  const pageContent = isValidElement(children)
-    ? cloneElement(children, {
-        company,
-        companyId: company?.id,
-        companyLoading,
-        companyError,
-      })
-    : <Outlet context={{ company, companyLoading, companyError }} />;
+  const pageContent = isValidElement(children) ? (
+    cloneElement(children, {
+      company,
+      companyId: company?.id,
+      companyLoading,
+      companyError,
+    })
+  ) : (
+    <Outlet context={{ company, companyLoading, companyError }} />
+  );
 
   return (
     <div className="flex min-h-screen bg-[#F8F8FC] text-[#202033]">
@@ -70,55 +82,34 @@ export default function CompanyLayout({ children }) {
       {/* Main Workspace */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Topbar */}
-        <header className="sticky top-0 z-20 flex h-[76px] shrink-0 items-center justify-between border-b border-[#EAEAF2] bg-white/90 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-40 flex h-[76px] shrink-0 items-center justify-between border-b border-[#EAEAF2] bg-white/90 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
           {/* Mobile Brand */}
           <div className="flex items-center gap-3 lg:hidden">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white">
               <Building2 size={19} />
             </div>
 
-            <span className="text-base font-bold text-[#202033]">
-              NextStep
-            </span>
+            <span className="text-base font-bold text-[#202033]">NextStep</span>
           </div>
 
-          {/* Search */}
-          <div className="hidden w-full max-w-md lg:block">
-            <div className="relative">
-              <Search
-                size={18}
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A1A1AA]"
-              />
+          {/* Workspace Title */}
+          <div className="hidden lg:block">
+            <h1 className="text-[15px] font-bold tracking-tight text-[#202033]">
+              Company Workspace
+            </h1>
 
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search jobs, applicants..."
-                className="h-10 w-full rounded-xl border border-[#EAEAF2] bg-[#FAFAFC] pl-10 pr-4 text-sm text-[#27272A] outline-none transition placeholder:text-[#A1A1AA] focus:border-indigo-300 focus:bg-white focus:ring-4 focus:ring-indigo-50"
-              />
-            </div>
+            <p className="mt-0.5 text-xs text-[#A1A1AA]">
+              Manage your company and recruitment activities
+            </p>
           </div>
 
-          {/* Right Actions */}
-          <div className="ml-auto flex items-center gap-3 sm:gap-4">
-            {/* Notifications */}
+          {/* Company Profile */}
+          <div className="relative ml-auto">
             <button
               type="button"
-              aria-label="Notifications"
-              className="relative flex h-10 w-10 items-center justify-center rounded-xl text-[#71717A] transition hover:bg-[#F4F4F8] hover:text-[#4F46E5]"
-            >
-              <Bell size={19} strokeWidth={1.8} />
-
-              <span className="absolute right-[9px] top-[8px] h-2 w-2 rounded-full border-2 border-white bg-red-500" />
-            </button>
-
-            {/* Divider */}
-            <div className="hidden h-8 w-px bg-[#EAEAF2] sm:block" />
-
-            {/* Company Profile */}
-            <button
-              type="button"
+              onClick={() => setProfileOpen((prev) => !prev)}
+              aria-expanded={profileOpen}
+              aria-label="Open company profile menu"
               className="flex items-center gap-2.5 rounded-xl p-1.5 transition hover:bg-[#F8F8FC] sm:pr-2"
             >
               <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-indigo-100 bg-indigo-50 text-indigo-600">
@@ -126,7 +117,7 @@ export default function CompanyLayout({ children }) {
               </div>
 
               <div className="hidden text-left sm:block">
-                <p className="text-[13px] font-semibold text-[#27272A]">
+                <p className="max-w-[180px] truncate text-[13px] font-semibold text-[#27272A]">
                   {company?.name || "Company Admin"}
                 </p>
 
@@ -137,9 +128,55 @@ export default function CompanyLayout({ children }) {
 
               <ChevronDown
                 size={15}
-                className="hidden text-[#A1A1AA] sm:block"
+                className={`hidden text-[#A1A1AA] transition-transform duration-200 sm:block ${
+                  profileOpen ? "rotate-180" : ""
+                }`}
               />
             </button>
+
+            {/* Dropdown Overlay */}
+            {profileOpen && (
+              <button
+                type="button"
+                aria-label="Close profile menu"
+                onClick={() => setProfileOpen(false)}
+                className="fixed inset-0 z-30 cursor-default"
+              />
+            )}
+
+            {/* Profile Dropdown */}
+            {profileOpen && (
+              <div className="absolute right-0 top-[calc(100%+12px)] z-50 w-64 overflow-hidden rounded-2xl border border-[#EAEAF2] bg-white p-2 shadow-[0_12px_40px_rgba(15,23,42,0.12)]">
+                {/* Company Information */}
+                <div className="flex items-center gap-3 rounded-xl bg-[#F8F8FC] p-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600">
+                    <Building2 size={19} />
+                  </div>
+
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-[#202033]">
+                      {company?.name || "Company Admin"}
+                    </p>
+
+                    <p className="mt-0.5 text-xs text-[#A1A1AA]">
+                      Company Account
+                    </p>
+                  </div>
+                </div>
+
+                <div className="my-2 border-t border-[#EAEAF2]" />
+
+                {/* Logout */}
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-red-500 transition hover:bg-red-50"
+                >
+                  <LogOut size={17} />
+                  Logout
+                </button>
+              </div>
+            )}
           </div>
         </header>
 

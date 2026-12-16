@@ -1,358 +1,452 @@
-
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   BriefcaseBusiness,
   Users,
   CalendarDays,
-  UserCheck,
+  UserRoundCheck,
   Plus,
-  TrendingUp,
   MoreHorizontal,
+  TrendingUp,
+  ArrowUpRight,
+  ChevronRight,
   MapPin,
   Clock,
-  ChevronRight,
-  ArrowUpRight,
-  Building2,
+  RefreshCw,
 } from "lucide-react";
 
-const stats = [
-  {
-    title: "Active Jobs",
-    value: "12",
-    change: "+2 this month",
-    icon: BriefcaseBusiness,
-    iconColor: "text-indigo-600",
-    iconBg: "bg-indigo-50",
-  },
-  {
-    title: "Total Applicants",
-    value: "284",
-    change: "+18.5% this month",
-    icon: Users,
-    iconColor: "text-violet-600",
-    iconBg: "bg-violet-50",
-  },
-  {
-    title: "Interviews",
-    value: "24",
-    change: "8 upcoming",
-    icon: CalendarDays,
-    iconColor: "text-blue-600",
-    iconBg: "bg-blue-50",
-  },
-  {
-    title: "Shortlisted",
-    value: "36",
-    change: "12 awaiting review",
-    icon: UserCheck,
-    iconColor: "text-emerald-600",
-    iconBg: "bg-emerald-50",
-  },
-];
+import axiosClient from "../../../../services/axios";
 
-const applications = [
-  {
-    name: "Aung Kyaw",
-    position: "Frontend Developer",
-    date: "Nov 30, 2026",
-    status: "Under Review",
-    initials: "AK",
-  },
-  {
-    name: "Su Myat",
-    position: "UI/UX Designer",
-    date: "Nov 29, 2026",
-    status: "Shortlisted",
-    initials: "SM",
-  },
-  {
-    name: "Min Thu",
-    position: "Backend Developer",
-    date: "Nov 29, 2026",
-    status: "Interview",
-    initials: "MT",
-  },
-  {
-    name: "Ei Phyu",
-    position: "Frontend Developer",
-    date: "Nov 28, 2026",
-    status: "Under Review",
-    initials: "EP",
-  },
-];
+// API endpoints
+const OVERVIEW_ENDPOINT = "/v1/company/overview";
+const APPLICANTS_ENDPOINT = "/v1/company/applicants";
+const JOBS_ENDPOINT = "/v1/company/jobs";
 
-const jobs = [
-  {
-    title: "Frontend Developer",
-    department: "Engineering",
-    location: "Yangon, Myanmar",
-    applicants: 48,
-    type: "Full-time",
-  },
-  {
-    title: "UI/UX Designer",
-    department: "Design",
-    location: "Yangon, Myanmar",
-    applicants: 32,
-    type: "Full-time",
-  },
-  {
-    title: "Backend Developer",
-    department: "Engineering",
-    location: "Remote",
-    applicants: 67,
-    type: "Full-time",
-  },
-];
+// Handles both normal Laravel responses and Axios-interceptor responses.
+const getResponseData = (response) => {
+  let result = response?.data ?? response;
 
-function StatCard({ item }) {
-  const Icon = item.icon;
+  if (result?.success !== undefined && result?.data !== undefined) {
+    result = result.data;
+  } else if (result?.data !== undefined) {
+    result = result.data;
+  }
 
+  return result;
+};
+
+// Supports Laravel paginated resources and normal resource collections.
+const getList = (response) => {
+  const result = getResponseData(response);
+
+  if (Array.isArray(result)) return result;
+  if (Array.isArray(result?.data)) return result.data;
+  if (Array.isArray(result?.items)) return result.items;
+
+  return [];
+};
+
+const formatDate = (date) => {
+  if (!date) return "Date unavailable";
+
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) return "Date unavailable";
+
+  return parsedDate.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+};
+
+const getInitials = (name) => {
+  if (!name) return "NA";
+
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
+};
+
+const getStatusLabel = (status) => {
+  if (!status) return "Pending";
+
+  return String(status)
+    .replaceAll("_", " ")
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+};
+
+const getStatusStyle = (status) => {
+  const value = String(status || "").toLowerCase();
+
+  if (value === "shortlisted") {
+    return "bg-emerald-50 text-emerald-700";
+  }
+
+  if (value === "rejected") {
+    return "bg-red-50 text-red-600";
+  }
+
+  if (value === "interview" || value === "interview_scheduled") {
+    return "bg-blue-50 text-blue-700";
+  }
+
+  if (value === "reviewed") {
+    return "bg-violet-50 text-violet-700";
+  }
+
+  return "bg-amber-50 text-amber-700";
+};
+
+function StatCard({ title, value, icon: Icon, iconStyle }) {
   return (
-    <div className="group rounded-2xl border border-[#EAEAF2] bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-[0_8px_25px_rgba(79,70,229,0.06)]">
+    <div className="rounded-2xl border border-gray-200 bg-white p-6">
       <div className="flex items-center justify-between">
-        <div
-          className={`flex h-11 w-11 items-center justify-center rounded-xl ${item.iconBg} ${item.iconColor}`}
-        >
-          <Icon size={21} strokeWidth={1.9} />
+        <div className={`rounded-xl p-3 ${iconStyle}`}>
+          <Icon size={24} />
         </div>
 
-        <button
-          type="button"
-          aria-label={`More options for ${item.title}`}
-          className="rounded-lg p-1.5 text-[#A1A1AA] transition hover:bg-[#F5F5FA] hover:text-[#52525B]"
-        >
-          <MoreHorizontal size={19} />
-        </button>
+        <MoreHorizontal size={21} className="text-gray-400" />
       </div>
 
-      <div className="mt-5">
-        <p className="text-[13px] font-medium text-[#71717A]">
-          {item.title}
-        </p>
-
-        <h2 className="mt-1.5 text-[30px] font-bold tracking-tight text-[#202033]">
-          {item.value}
-        </h2>
+      <div className="mt-6">
+        <p className="text-sm text-gray-500">{title}</p>
+        <h2 className="mt-2 text-3xl font-bold text-gray-900">{value ?? 0}</h2>
       </div>
 
-      <div className="mt-3 flex items-center gap-1.5">
-        <TrendingUp size={14} className="text-emerald-600" />
-        <span className="text-xs font-medium text-[#71717A]">
-          {item.change}
-        </span>
+      <div className="mt-5 flex items-center gap-2 text-sm text-gray-500">
+        <TrendingUp size={16} className="text-emerald-600" />
+        <span>Updated dashboard data</span>
       </div>
     </div>
-  );
-}
-
-function StatusBadge({ status }) {
-  const styles = {
-    "Under Review": "bg-blue-50 text-blue-700",
-    Shortlisted: "bg-emerald-50 text-emerald-700",
-    Interview: "bg-amber-50 text-amber-700",
-  };
-
-  return (
-    <span
-      className={`inline-flex whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] font-semibold ${
-        styles[status] || "bg-zinc-100 text-zinc-600"
-      }`}
-    >
-      {status}
-    </span>
   );
 }
 
 export default function CompanyOverview() {
   const navigate = useNavigate();
 
+  const [stats, setStats] = useState({
+    active_jobs: 0,
+    total_applicants: 0,
+    scheduled_interviews: 0,
+    shortlisted_applicants: 0,
+  });
+
+  const [applications, setApplications] = useState([]);
+  const [jobs, setJobs] = useState([]);
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const fetchDashboardData = useCallback(async () => {
+    setLoading(true);
+    setError("");
+
+    try {
+      // Load all dashboard sections together.
+      const results = await Promise.allSettled([
+        axiosClient.get(OVERVIEW_ENDPOINT),
+        axiosClient.get(APPLICANTS_ENDPOINT),
+        axiosClient.get(JOBS_ENDPOINT),
+      ]);
+
+      // 1. Dashboard statistics
+      if (results[0].status === "fulfilled") {
+        const overview = getResponseData(results[0].value);
+
+        setStats((previous) => ({
+          ...previous,
+          ...(overview?.stats ?? {}),
+        }));
+      }
+
+      // 2. Recent applications
+      if (results[1].status === "fulfilled") {
+        const applicantList = getList(results[1].value);
+        setApplications(applicantList.slice(0, 5));
+      } else {
+        console.error(
+          "Failed to load company applications:",
+          results[1].reason,
+        );
+        setApplications([]);
+      }
+
+      // 3. Active jobs
+      if (results[2].status === "fulfilled") {
+        const jobList = getList(results[2].value);
+
+        // Only show published/active jobs.
+        const activeJobs = jobList.filter((job) => {
+          const status =
+            job?.status?.value ?? job?.status ?? job?.job_status?.value;
+
+          // If the endpoint already returns only active jobs,
+          // don't remove records that have no status field.
+          return !status || String(status).toLowerCase() === "published";
+        });
+
+        setJobs(activeJobs.slice(0, 5));
+      } else {
+        console.error("Failed to load company jobs:", results[2].reason);
+        setJobs([]);
+      }
+
+      // Show an error only if every request failed.
+      if (results.every((result) => result.status === "rejected")) {
+        setError("Unable to load dashboard data. Please try again.");
+      }
+    } catch (err) {
+      console.error("Dashboard loading error:", err);
+      setError("Unable to load dashboard data. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchDashboardData();
+  }, [fetchDashboardData]);
+
   return (
-    <div className="space-y-7">
-
+    <div className="min-h-screen bg-[#F8F8FC] px-6 py-6 lg:px-10">
       {/* Page Header */}
-      <section className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mb-9 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
         <div>
-          <div className="mb-2 flex items-center gap-2 text-xs font-medium text-[#A1A1AA]">
-            <Building2 size={14} />
-            <span>Company</span>
-            <ChevronRight size={13} />
-            <span className="text-indigo-600">Overview</span>
-          </div>
-
-          <h1 className="text-2xl font-bold tracking-tight text-[#202033] sm:text-[28px]">
+          <h1 className="text-3xl font-bold tracking-tight text-gray-900">
             Company Overview
           </h1>
 
-          <p className="mt-1.5 text-sm text-[#71717A]">
+          <p className="mt-2 text-gray-500">
             Monitor your hiring performance and manage recruitment activities.
           </p>
         </div>
 
         <button
-          type="button"
           onClick={() => navigate("/company/jobs/create")}
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#4F46E5] px-5 text-sm font-semibold text-white shadow-sm shadow-indigo-200 transition hover:bg-[#4338CA] active:scale-[0.98]"
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 font-medium text-white shadow-sm transition hover:bg-indigo-700"
         >
-          <Plus size={18} />
+          <Plus size={20} />
           Post a Job
         </button>
-      </section>
+      </div>
+
+      {/* Error Message */}
+      {error && (
+        <div className="mb-6 flex items-center justify-between rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <span>{error}</span>
+
+          <button
+            onClick={fetchDashboardData}
+            className="inline-flex items-center gap-2 font-medium"
+          >
+            <RefreshCw size={15} />
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* Statistics */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {stats.map((item) => (
-          <StatCard key={item.title} item={item} />
-        ))}
-      </section>
+      <div className="mb-9 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard
+          title="Active Jobs"
+          value={stats.active_jobs}
+          icon={BriefcaseBusiness}
+          iconStyle="bg-indigo-50 text-indigo-600"
+        />
 
-      {/* Dashboard Content */}
-      <section className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+        <StatCard
+          title="Total Applicants"
+          value={stats.total_applicants}
+          icon={Users}
+          iconStyle="bg-purple-50 text-purple-600"
+        />
 
+        <StatCard
+          title="Interviews"
+          value={stats.scheduled_interviews}
+          icon={CalendarDays}
+          iconStyle="bg-blue-50 text-blue-600"
+        />
+
+        <StatCard
+          title="Shortlisted"
+          value={stats.shortlisted_applicants}
+          icon={UserRoundCheck}
+          iconStyle="bg-emerald-50 text-emerald-600"
+        />
+      </div>
+
+      {/* Dashboard Lists */}
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         {/* Recent Applications */}
-        <div className="overflow-hidden rounded-2xl border border-[#EAEAF2] bg-white xl:col-span-2">
-
-          <div className="flex items-center justify-between border-b border-[#F0F0F5] px-5 py-5 sm:px-6">
+        <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white xl:col-span-2">
+          <div className="flex items-center justify-between border-b border-gray-100 px-6 py-6">
             <div>
-              <h2 className="text-[15px] font-bold text-[#202033]">
+              <h2 className="font-semibold text-gray-900">
                 Recent Applications
               </h2>
-              <p className="mt-1 text-xs text-[#A1A1AA]">
+              <p className="mt-1 text-sm text-gray-400">
                 Latest candidates applying to your jobs
               </p>
             </div>
 
             <button
-              type="button"
               onClick={() => navigate("/company/applicants")}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 transition hover:text-indigo-800"
+              className="inline-flex items-center gap-1 text-sm font-medium text-indigo-600 hover:text-indigo-700"
             >
-              View all
-              <ArrowUpRight size={15} />
+              View all <ArrowUpRight size={16} />
             </button>
           </div>
 
-          {/* Application List */}
-          <div className="divide-y divide-[#F3F3F7]">
-            {applications.map((applicant) => (
-              <div
-                key={applicant.name}
-                className="flex items-center justify-between gap-3 px-5 py-4 transition-colors hover:bg-[#FAFAFD] sm:px-6"
-              >
-                <div className="flex min-w-0 items-center gap-3.5">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-indigo-100 bg-indigo-50 text-xs font-bold text-indigo-600">
-                    {applicant.initials}
+          {loading ? (
+            <div className="flex min-h-[250px] items-center justify-center text-sm text-gray-400">
+              Loading applications...
+            </div>
+          ) : applications.length === 0 ? (
+            <div className="flex min-h-[250px] items-center justify-center px-6 text-center text-sm text-gray-400">
+              No applications found yet.
+            </div>
+          ) : (
+            <div className="divide-y divide-gray-100">
+              {applications.map((application) => {
+                const applicantName =
+                  application?.user?.name ??
+                  application?.applicant?.name ??
+                  "Unknown applicant";
+
+                const jobTitle =
+                  application?.job?.title ??
+                  application?.job_title ??
+                  "Job title unavailable";
+
+                const status =
+                  application?.status?.value ??
+                  application?.status?.label ??
+                  application?.status ??
+                  "pending";
+
+                return (
+                  <div
+                    key={application.id}
+                    className="flex flex-col gap-4 px-6 py-5 transition hover:bg-gray-50 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="flex min-w-0 items-center gap-4">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-sm font-semibold text-indigo-600">
+                        {getInitials(applicantName)}
+                      </div>
+
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-gray-900">
+                          {applicantName}
+                        </p>
+
+                        <p className="mt-1 truncate text-sm text-gray-500">
+                          {jobTitle}
+                        </p>
+
+                        <p className="mt-1 text-xs text-gray-400">
+                          Applied {formatDate(application.applied_at)}
+                        </p>
+                      </div>
+                    </div>
+
+                    <span
+                      className={`w-fit shrink-0 rounded-full px-3 py-1.5 text-xs font-medium ${getStatusStyle(
+                        status,
+                      )}`}
+                    >
+                      {getStatusLabel(status)}
+                    </span>
                   </div>
-
-                  <div className="min-w-0">
-                    <h3 className="truncate text-[13px] font-semibold text-[#27272A]">
-                      {applicant.name}
-                    </h3>
-
-                    <p className="mt-1 truncate text-xs text-[#71717A]">
-                      {applicant.position}
-                    </p>
-
-                    <p className="mt-1 text-[11px] text-[#A1A1AA]">
-                      Applied {applicant.date}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="shrink-0">
-                  <StatusBadge status={applicant.status} />
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => navigate("/company/applicants")}
-            className="flex w-full items-center justify-center gap-2 border-t border-[#F0F0F5] py-3.5 text-xs font-semibold text-[#71717A] transition hover:bg-[#FAFAFD] hover:text-indigo-600"
-          >
-            View all applications
-            <ChevronRight size={15} />
-          </button>
-        </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
 
         {/* Active Jobs */}
-        <div className="overflow-hidden rounded-2xl border border-[#EAEAF2] bg-white">
-
-          <div className="flex items-center justify-between border-b border-[#F0F0F5] px-5 py-5">
+        <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
+          <div className="flex items-center justify-between border-b border-gray-100 px-6 py-6">
             <div>
-              <h2 className="text-[15px] font-bold text-[#202033]">
-                Active Jobs
-              </h2>
-              <p className="mt-1 text-xs text-[#A1A1AA]">
+              <h2 className="font-semibold text-gray-900">Active Jobs</h2>
+              <p className="mt-1 text-sm text-gray-400">
                 Currently published positions
               </p>
             </div>
 
-            <button
-              type="button"
-              aria-label="More active job options"
-              className="rounded-lg p-1.5 text-[#A1A1AA] transition hover:bg-[#F5F5FA] hover:text-[#52525B]"
-            >
-              <MoreHorizontal size={19} />
-            </button>
+            <MoreHorizontal size={21} className="text-gray-400" />
           </div>
 
-          <div className="divide-y divide-[#F3F3F7]">
-            {jobs.map((job) => (
-              <div
-                key={job.title}
-                className="p-5 transition-colors hover:bg-[#FAFAFD]"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <h3 className="truncate text-[13px] font-semibold text-[#27272A]">
-                      {job.title}
+          {loading ? (
+            <div className="flex min-h-[250px] items-center justify-center text-sm text-gray-400">
+              Loading jobs...
+            </div>
+          ) : jobs.length === 0 ? (
+            <div className="flex min-h-[250px] items-center justify-center px-6 text-center text-sm text-gray-400">
+              No published jobs found.
+            </div>
+          ) : (
+            <div className="divide-y divide-gray-100">
+              {jobs.map((job) => {
+                const applicantCount =
+                  job.applications_count ??
+                  job.applicants_count ??
+                  job.applications?.length ??
+                  0;
+
+                return (
+                  <div
+                    key={job.id}
+                    className="px-6 py-5 transition hover:bg-gray-50"
+                  >
+                    <h3 className="font-semibold text-gray-900">
+                      {job.title ?? "Untitled job"}
                     </h3>
-                    <p className="mt-1 text-xs text-[#A1A1AA]">
-                      {job.department}
-                    </p>
+
+                    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-gray-500">
+                      {job.location && (
+                        <span className="inline-flex items-center gap-1">
+                          <MapPin size={14} />
+                          {job.location}
+                        </span>
+                      )}
+
+                      {job.job_type?.name && <span>{job.job_type.name}</span>}
+
+                      {job.type && <span>{job.type}</span>}
+                    </div>
+
+                    <div className="mt-4 flex items-center justify-between">
+                      <span className="text-xs text-gray-500">
+                        <Users size={14} className="mr-1 inline" />
+                        {applicantCount} Applicants
+                      </span>
+
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600">
+                        <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                        Published
+                      </span>
+                    </div>
                   </div>
-
-                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                    Active
-                  </span>
-                </div>
-
-                <div className="mt-4 flex items-center gap-2 text-xs text-[#71717A]">
-                  <MapPin size={14} className="shrink-0 text-[#A1A1AA]" />
-                  <span className="truncate">{job.location}</span>
-                </div>
-
-                <div className="mt-3 flex items-center justify-between border-t border-[#F3F3F7] pt-3">
-                  <div className="flex items-center gap-1.5 text-xs text-[#71717A]">
-                    <Users size={14} className="text-[#A1A1AA]" />
-                    <span className="font-semibold text-[#27272A]">
-                      {job.applicants}
-                    </span>
-                    applicants
-                  </div>
-
-                  <div className="flex items-center gap-1.5 text-xs text-[#71717A]">
-                    <Clock size={14} className="text-[#A1A1AA]" />
-                    {job.type}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
+                );
+              })}
+            </div>
+          )}
 
           <button
-            type="button"
             onClick={() => navigate("/company/jobs")}
-            className="flex w-full items-center justify-center gap-2 border-t border-[#F0F0F5] py-3.5 text-xs font-semibold text-[#71717A] transition hover:bg-[#FAFAFD] hover:text-indigo-600"
+            className="flex w-full items-center justify-center gap-2 border-t border-gray-100 px-6 py-5 text-sm font-medium text-gray-600 transition hover:bg-gray-50"
           >
             Manage all jobs
-            <ChevronRight size={15} />
+            <ChevronRight size={17} />
           </button>
-        </div>
-      </section>
+        </section>
+      </div>
     </div>
   );
 }

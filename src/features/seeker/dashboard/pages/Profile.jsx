@@ -23,7 +23,7 @@ import {
 // ============================================================
 
 const inputClass =
-  "w-full rounded-xl border border-[#E4E4E7] bg-white px-4 py-3 text-sm text-[#18181B] outline-none transition focus:border-[#2563EB] focus:ring-2 focus:ring-blue-100";
+  "w-full rounded-xl border border-[#E4E4E7] bg-white px-4 py-3 text-sm text-[#18181B] outline-none transition focus:border-[#F97316] focus:ring-2 focus:ring-orange-100";
 
 const labelClass = "mb-2 block text-sm font-medium text-[#3F3F46]";
 
@@ -36,13 +36,13 @@ function Section({ title, subtitle, icon: Icon, children, action }) {
     <section className="rounded-[22px] border border-[#E4E4E7] bg-white p-5 sm:p-7">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="rounded-xl bg-[#EFF6FF] p-3">
-            <Icon size={20} className="text-[#2563EB]" />
+          <div className="rounded-xl bg-orange-50 p-3">
+            <Icon size={20} className="text-[#F97316]" />
           </div>
 
           <div>
             <h2 className="font-semibold text-[#18181B]">{title}</h2>
-            <p className="mt-1 text-xs text-[#A1A1AA]">{subtitle}</p>
+            <p className="mt-1 text-xs text-[#71717A]">{subtitle}</p>
           </div>
         </div>
 
@@ -66,7 +66,7 @@ function Field({ label, children }) {
 function Info({ label, value }) {
   return (
     <div>
-      <p className="mb-1 text-xs font-medium text-[#A1A1AA]">{label}</p>
+      <p className="mb-1 text-xs font-medium text-[#71717A]">{label}</p>
       <p className="break-words text-sm font-medium text-[#18181B]">
         {value || "Not added yet"}
       </p>
@@ -79,7 +79,7 @@ function AddButton({ onClick, children }) {
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex items-center gap-2 rounded-full border border-blue-200 px-4 py-2 text-sm font-medium text-[#2563EB] transition hover:bg-blue-50"
+      className="inline-flex items-center gap-2 rounded-full border border-orange-200 px-4 py-2 text-sm font-medium text-[#F97316] transition hover:bg-orange-50"
     >
       <Plus size={16} />
       {children}
@@ -89,8 +89,8 @@ function AddButton({ onClick, children }) {
 
 function EmptyMessage({ children }) {
   return (
-    <div className="rounded-xl bg-[#FAFAFA] p-6 text-center">
-      <p className="text-sm text-[#A1A1AA]">{children}</p>
+    <div className="rounded-xl bg-[#F8FAFC] p-6 text-center">
+      <p className="text-sm text-[#71717A]">{children}</p>
     </div>
   );
 }
@@ -122,11 +122,12 @@ export default function Profile() {
   const [educations, setEducations] = useState([]);
   const [experiences, setExperiences] = useState([]);
   const [skills, setSkills] = useState([]);
-  const [proficiencyLevels, setProficiencyLevels] = useState([]);
 
   // Career interests
   const [careerInterestOptions, setCareerInterestOptions] = useState([]);
   const [careerInterests, setCareerInterests] = useState([]);
+  const [customCareerInterests, setCustomCareerInterests] = useState([]);
+  const [newCareerInterest, setNewCareerInterest] = useState("");
 
   // Certifications
   const [certifications, setCertifications] = useState([]);
@@ -189,15 +190,6 @@ export default function Profile() {
     );
   };
 
-  const formatEducationData = (item) => ({
-    institution: item.institution.trim(),
-    degree: item.degree || null,
-    major: item.major || null,
-    academic_year: item.academicYear || null,
-    start_year: item.startYear || null,
-    graduation_year: item.graduationYear || null,
-  });
-
   const saveEducations = async () => {
     for (const id of deletedEducationIds) {
       await profileService.deleteEducation(id);
@@ -219,7 +211,14 @@ export default function Profile() {
         throw new Error("Institution is required for each education record.");
       }
 
-      const data = formatEducationData(item);
+      const data = {
+        institution: item.institution.trim(),
+        degree: item.degree || null,
+        major: item.major || null,
+        academic_year: item.academicYear || null,
+        start_year: item.startYear || null,
+        graduation_year: item.graduationYear || null,
+      };
 
       if (item.id) {
         await profileService.updateEducation(item.id, data);
@@ -372,6 +371,7 @@ export default function Profile() {
 
   // ----------------------------------------------------------
   // 3.5 Skills API functions
+  // Category and proficiency have been removed.
   // ----------------------------------------------------------
 
   const fetchSkills = async () => {
@@ -386,18 +386,9 @@ export default function Profile() {
       records.map((item) => ({
         id: item.id,
         name: item.name ?? "",
-        category: item.category ?? "",
-        proficiencyLevelId: item.pivot?.proficiency_level_id ?? null,
         tempId: null,
       })),
     );
-  };
-
-  const fetchProficiencyLevels = async () => {
-    const response = await profileService.getProficiencyLevels();
-    const records = response?.data?.data ?? response?.data ?? response;
-
-    setProficiencyLevels(Array.isArray(records) ? records : []);
   };
 
   const saveSkills = async () => {
@@ -406,17 +397,14 @@ export default function Profile() {
     }
 
     for (const item of skills) {
-      if (!item.name?.trim()) continue;
+      if (!item.name?.trim()) {
+        throw new Error("Skill name is required.");
+      }
 
+      // Only newly added skills need to be created.
       if (!item.id) {
         await profileService.createSkill({
           name: item.name.trim(),
-          category: item.category?.trim() || null,
-          proficiency_level_id: item.proficiencyLevelId,
-        });
-      } else {
-        await profileService.updateSkill(item.id, {
-          proficiency_level_id: item.proficiencyLevelId,
         });
       }
     }
@@ -431,8 +419,6 @@ export default function Profile() {
       {
         tempId: `skill-${Date.now()}`,
         name: "",
-        category: "",
-        proficiencyLevelId: null,
       },
     ]);
   };
@@ -449,6 +435,7 @@ export default function Profile() {
 
   // ----------------------------------------------------------
   // 3.6 Career Interests API functions
+  // Supports predefined and user-defined interests.
   // ----------------------------------------------------------
 
   const fetchCareerInterests = async () => {
@@ -460,15 +447,34 @@ export default function Profile() {
     const options =
       optionsResponse?.data?.data ?? optionsResponse?.data ?? optionsResponse;
 
-    const selected =
+    const selectedData =
       selectedResponse?.data?.data ??
       selectedResponse?.data ??
       selectedResponse;
 
     setCareerInterestOptions(Array.isArray(options) ? options : []);
 
+    // Support the existing array response and the expanded object response.
+    const selectedOptions = Array.isArray(selectedData)
+      ? selectedData
+      : (selectedData?.interests ?? selectedData?.predefined_interests ?? []);
+
     setCareerInterests(
-      Array.isArray(selected) ? selected.map((item) => Number(item.id)) : [],
+      Array.isArray(selectedOptions)
+        ? selectedOptions.map((item) => Number(item.id))
+        : [],
+    );
+
+    const customOptions = Array.isArray(selectedData)
+      ? []
+      : (selectedData?.custom_interests ?? []);
+
+    setCustomCareerInterests(
+      Array.isArray(customOptions)
+        ? customOptions
+            .map((item) => (typeof item === "string" ? item : item.name))
+            .filter(Boolean)
+        : [],
     );
   };
 
@@ -482,9 +488,39 @@ export default function Profile() {
     );
   };
 
+  const addCustomCareerInterest = () => {
+    const value = newCareerInterest.trim();
+
+    if (!value) return;
+
+    const alreadyExists = customCareerInterests.some(
+      (item) => item.toLowerCase() === value.toLowerCase(),
+    );
+
+    const matchesPredefined = careerInterestOptions.some(
+      (item) =>
+        (item.label || item.value || "").toLowerCase() === value.toLowerCase(),
+    );
+
+    if (alreadyExists || matchesPredefined) {
+      setNewCareerInterest("");
+      return;
+    }
+
+    setCustomCareerInterests((previous) => [...previous, value]);
+    setNewCareerInterest("");
+  };
+
+  const removeCustomCareerInterest = (interest) => {
+    setCustomCareerInterests((previous) =>
+      previous.filter((item) => item !== interest),
+    );
+  };
+
   const saveCareerInterests = async () => {
     await profileService.updateCareerInterests({
       interest_ids: careerInterests,
+      custom_interests: customCareerInterests,
     });
 
     await fetchCareerInterests();
@@ -569,10 +605,8 @@ export default function Profile() {
   // 3.8 Resume API functions
   // ----------------------------------------------------------
 
-  // Fetch every resume belonging to the authenticated user.
   const fetchResume = async () => {
     const response = await profileService.getResume();
-
     const records = response?.data?.data ?? response?.data ?? response;
 
     if (!Array.isArray(records)) {
@@ -582,7 +616,6 @@ export default function Profile() {
     setResumes(records);
   };
 
-  // Upload the newly selected resume.
   const uploadResume = async () => {
     if (!selectedResumeFile) return;
 
@@ -590,17 +623,14 @@ export default function Profile() {
     formData.append("resume", selectedResumeFile);
 
     await profileService.uploadResume(formData);
-
     setSelectedResumeFile(null);
   };
 
-  // Download one particular resume using its ID.
   const downloadResume = async (resume) => {
     try {
       setDownloadingResumeId(resume.id);
 
       const response = await profileService.downloadResume(resume.id);
-
       const blob = response instanceof Blob ? response : response?.data;
 
       if (!(blob instanceof Blob)) {
@@ -620,37 +650,29 @@ export default function Profile() {
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (error) {
       console.error("Resume download failed:", error);
-
       alert(error.response?.data?.message || "Failed to download resume.");
     } finally {
       setDownloadingResumeId(null);
     }
   };
 
-  // Mark a resume for deletion.
-  // Actual deletion happens only after Save Changes.
   const markResumeForDeletion = (resumeId) => {
     setDeletedResumeIds((previous) =>
       previous.includes(resumeId) ? previous : [...previous, resumeId],
     );
   };
 
-  // Save all resume changes.
   const saveResumeChanges = async () => {
-    // 1. Delete resumes marked for deletion.
     for (const id of deletedResumeIds) {
       await profileService.deleteResume(id);
     }
 
-    // 2. Upload the newly selected resume.
     if (selectedResumeFile) {
       await uploadResume();
     }
 
-    // 3. Reload the latest resume list.
     await fetchResume();
 
-    // 4. Reset temporary changes.
     setDeletedResumeIds([]);
     setSelectedResumeFile(null);
   };
@@ -662,7 +684,6 @@ export default function Profile() {
   const loadProfilePhoto = async () => {
     try {
       const response = await profileService.getProfilePhoto();
-
       const imageBlob = response instanceof Blob ? response : response?.data;
 
       if (!(imageBlob instanceof Blob)) {
@@ -697,7 +718,6 @@ export default function Profile() {
         fetchEducations(),
         fetchExperiences(),
         fetchSkills(),
-        fetchProficiencyLevels(),
         fetchCareerInterests(),
         fetchCertifications(),
         fetchResume(),
@@ -804,6 +824,7 @@ export default function Profile() {
       skills: skills.map((item) => ({ ...item })),
       certifications: certifications.map((item) => ({ ...item })),
       careerInterests: [...careerInterests],
+      customCareerInterests: [...customCareerInterests],
       resumes: resumes.map((item) => ({ ...item })),
       profilePhoto,
     });
@@ -816,6 +837,7 @@ export default function Profile() {
 
     setSelectedResumeFile(null);
     setSelectedProfilePhoto(null);
+    setNewCareerInterest("");
 
     setIsEditing(true);
   };
@@ -828,6 +850,7 @@ export default function Profile() {
       setSkills(savedProfile.skills);
       setCertifications(savedProfile.certifications);
       setCareerInterests(savedProfile.careerInterests);
+      setCustomCareerInterests(savedProfile.customCareerInterests);
       setResumes(savedProfile.resumes);
       setProfilePhoto(savedProfile.profilePhoto);
     }
@@ -840,6 +863,7 @@ export default function Profile() {
 
     setSelectedProfilePhoto(null);
     setSelectedResumeFile(null);
+    setNewCareerInterest("");
 
     setIsEditing(false);
     setSavedProfile(null);
@@ -857,7 +881,6 @@ export default function Profile() {
     try {
       setIsSaving(true);
 
-      // 1. Update personal information.
       await profileService.updateProfile({
         name: personal.name,
         phone: personal.phone || null,
@@ -866,25 +889,13 @@ export default function Profile() {
         bio: personal.bio || null,
       });
 
-      // 2. Save education records.
       await saveEducations();
-
-      // 3. Save work experience records.
       await saveExperiences();
-
-      // 4. Save skills.
       await saveSkills();
-
-      // 5. Save career interests.
       await saveCareerInterests();
-
-      // 6. Save certifications.
       await saveCertifications();
-
-      // 7. Save resume changes.
       await saveResumeChanges();
 
-      // 8. Upload profile photo if selected.
       if (selectedProfilePhoto) {
         const formData = new FormData();
         formData.append("image", selectedProfilePhoto);
@@ -984,7 +995,7 @@ export default function Profile() {
           icon={UserRound}
         >
           <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
-            <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#E4E4E7] bg-blue-50 text-[#2563EB]">
+            <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#E4E4E7] bg-orange-50 text-[#F97316]">
               {photoUrl ? (
                 <img
                   src={photoUrl}
@@ -999,7 +1010,7 @@ export default function Profile() {
             <div>
               {isEditing ? (
                 <>
-                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#E4E4E7] px-4 py-2 text-sm font-medium transition hover:bg-[#FAFAFA]">
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#E4E4E7] px-4 py-2 text-sm font-medium transition hover:bg-[#F8FAFC]">
                     <Upload size={15} />
                     Upload photo
                     <input
@@ -1012,7 +1023,7 @@ export default function Profile() {
                     />
                   </label>
 
-                  <p className="mt-2 text-xs text-[#A1A1AA]">
+                  <p className="mt-2 text-xs text-[#71717A]">
                     JPG, PNG, or WEBP. Maximum file size: 2 MB.
                   </p>
                 </>
@@ -1054,8 +1065,7 @@ export default function Profile() {
                     readOnly
                     placeholder="Your registered email"
                   />
-
-                  <p className="mt-1 text-xs text-[#A1A1AA]">
+                  <p className="mt-1 text-xs text-[#71717A]">
                     Your registered email cannot be changed here.
                   </p>
                 </Field>
@@ -1099,7 +1109,7 @@ export default function Profile() {
                 <Field label="Career status">
                   <input
                     type="text"
-                    className={inputClass}
+                    className={`${inputClass} bg-[#F4F4F5]`}
                     value={personal.careerStatus}
                     readOnly
                     placeholder="Career status not configured"
@@ -1147,15 +1157,11 @@ export default function Profile() {
           {isEditing ? (
             <>
               <p className="mb-5 text-sm text-[#71717A]">
-                Select one or more career fields that match your interests.
-                These preferences will help us recommend relevant opportunities.
+                Select predefined career fields or add your own interests. These
+                preferences will help us recommend relevant opportunities.
               </p>
 
-              {careerInterestOptions.length === 0 ? (
-                <EmptyMessage>
-                  No career interest options are currently available.
-                </EmptyMessage>
-              ) : (
+              {careerInterestOptions.length > 0 ? (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {careerInterestOptions.map((option) => {
                     const selected = careerInterests.includes(
@@ -1167,20 +1173,20 @@ export default function Profile() {
                         key={option.id}
                         className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition ${
                           selected
-                            ? "border-[#2563EB] bg-blue-50"
-                            : "border-[#E4E4E7] bg-white hover:border-blue-200 hover:bg-[#FAFAFA]"
+                            ? "border-[#F97316] bg-orange-50"
+                            : "border-[#E4E4E7] bg-white hover:border-orange-200 hover:bg-[#F8FAFC]"
                         }`}
                       >
                         <input
                           type="checkbox"
                           checked={selected}
                           onChange={() => toggleCareerInterest(option.id)}
-                          className="h-4 w-4 accent-[#2563EB]"
+                          className="h-4 w-4 accent-[#F97316]"
                         />
 
                         <span
                           className={`text-sm font-medium ${
-                            selected ? "text-[#2563EB]" : "text-[#3F3F46]"
+                            selected ? "text-[#F97316]" : "text-[#3F3F46]"
                           }`}
                         >
                           {option.label || option.value}
@@ -1189,22 +1195,98 @@ export default function Profile() {
                     );
                   })}
                 </div>
+              ) : (
+                <EmptyMessage>
+                  No predefined career interest options are currently available.
+                </EmptyMessage>
               )}
 
-              <p className="mt-4 text-xs text-[#A1A1AA]">
-                {careerInterests.length} career field(s) selected
+              <div className="mt-6 border-t border-[#E4E4E7] pt-5">
+                <h3 className="mb-2 text-sm font-semibold text-[#18181B]">
+                  Add your own interests
+                </h3>
+
+                <p className="mb-4 text-xs text-[#71717A]">
+                  Add career fields that are not available in the predefined
+                  options.
+                </p>
+
+                <div className="flex flex-col gap-3 sm:flex-row">
+                  <input
+                    type="text"
+                    className={inputClass}
+                    value={newCareerInterest}
+                    onChange={(event) =>
+                      setNewCareerInterest(event.target.value)
+                    }
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        addCustomCareerInterest();
+                      }
+                    }}
+                    placeholder="e.g. Blockchain Development"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={addCustomCareerInterest}
+                    disabled={!newCareerInterest.trim()}
+                    className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#F97316] px-5 py-3 text-sm font-semibold text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <Plus size={16} />
+                    Add interest
+                  </button>
+                </div>
+
+                {customCareerInterests.length > 0 && (
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {customCareerInterests.map((interest) => (
+                      <span
+                        key={interest}
+                        className="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-orange-50 px-3 py-2 text-sm font-medium text-[#F97316]"
+                      >
+                        {interest}
+
+                        <button
+                          type="button"
+                          onClick={() => removeCustomCareerInterest(interest)}
+                          className="rounded-full p-0.5 transition hover:bg-orange-100"
+                          title={`Remove ${interest}`}
+                        >
+                          <X size={14} />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <p className="mt-4 text-xs text-[#71717A]">
+                {careerInterests.length + customCareerInterests.length} career
+                interest(s) selected
               </p>
             </>
-          ) : selectedCareerInterestOptions.length === 0 ? (
+          ) : selectedCareerInterestOptions.length === 0 &&
+            customCareerInterests.length === 0 ? (
             <EmptyMessage>No career interests added yet.</EmptyMessage>
           ) : (
             <div className="flex flex-wrap gap-3">
               {selectedCareerInterestOptions.map((option) => (
                 <span
                   key={option.id}
-                  className="rounded-full border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-medium text-[#2563EB]"
+                  className="rounded-full border border-orange-200 bg-orange-50 px-4 py-2 text-sm font-medium text-[#F97316]"
                 >
                   {option.label || option.value}
+                </span>
+              ))}
+
+              {customCareerInterests.map((interest) => (
+                <span
+                  key={interest}
+                  className="rounded-full border border-[#E4E4E7] bg-[#F8FAFC] px-4 py-2 text-sm font-medium text-[#18181B]"
+                >
+                  {interest}
                 </span>
               ))}
             </div>
@@ -1461,7 +1543,7 @@ export default function Profile() {
                               ),
                             );
                           }}
-                          className="accent-[#2563EB]"
+                          className="accent-[#F97316]"
                         />
                         I currently work here
                       </label>
@@ -1504,10 +1586,9 @@ export default function Profile() {
 
                       {item.description && (
                         <div>
-                          <p className="mb-1 text-xs font-medium text-[#A1A1AA]">
+                          <p className="mb-1 text-xs font-medium text-[#71717A]">
                             Description
                           </p>
-
                           <p className="whitespace-pre-line text-sm leading-6 text-[#52525B]">
                             {item.description}
                           </p>
@@ -1533,113 +1614,44 @@ export default function Profile() {
         >
           {skills.length === 0 ? (
             <EmptyMessage>No skills added yet.</EmptyMessage>
-          ) : (
-            <div className="space-y-4">
-              {isEditing ? (
-                skills.map((item, index) => (
-                  <div
-                    key={item.id ?? item.tempId ?? index}
-                    className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_1fr_auto]"
+          ) : isEditing ? (
+            <div className="space-y-3">
+              {skills.map((item, index) => (
+                <div
+                  key={item.id ?? item.tempId ?? index}
+                  className="flex items-center gap-3"
+                >
+                  <input
+                    className={`${inputClass} ${item.id ? "bg-[#F4F4F5]" : ""}`}
+                    value={item.name}
+                    readOnly={Boolean(item.id)}
+                    onChange={(event) =>
+                      updateItem(setSkills, index, "name", event.target.value)
+                    }
+                    placeholder="e.g. Laravel"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => removeSkill(index)}
+                    className="shrink-0 rounded-xl p-3 transition hover:bg-red-50"
+                    title="Remove skill"
                   >
-                    <Field label="Skill name">
-                      <input
-                        className={`${inputClass} ${
-                          item.id ? "bg-[#F4F4F5]" : ""
-                        }`}
-                        value={item.name}
-                        readOnly={Boolean(item.id)}
-                        onChange={(event) =>
-                          updateItem(
-                            setSkills,
-                            index,
-                            "name",
-                            event.target.value,
-                          )
-                        }
-                        placeholder="e.g. Laravel"
-                      />
-                    </Field>
-
-                    <Field label="Category">
-                      <input
-                        className={`${inputClass} ${
-                          item.id ? "bg-[#F4F4F5]" : ""
-                        }`}
-                        value={item.category}
-                        readOnly={Boolean(item.id)}
-                        onChange={(event) =>
-                          updateItem(
-                            setSkills,
-                            index,
-                            "category",
-                            event.target.value,
-                          )
-                        }
-                        placeholder="e.g. Backend"
-                      />
-                    </Field>
-
-                    <Field label="Proficiency">
-                      <select
-                        className={inputClass}
-                        value={item.proficiencyLevelId ?? ""}
-                        onChange={(event) =>
-                          updateItem(
-                            setSkills,
-                            index,
-                            "proficiencyLevelId",
-                            event.target.value
-                              ? Number(event.target.value)
-                              : null,
-                          )
-                        }
-                      >
-                        <option value="">Select proficiency</option>
-
-                        {proficiencyLevels.map((level) => (
-                          <option key={level.id} value={level.id}>
-                            {level.label}
-                          </option>
-                        ))}
-                      </select>
-                    </Field>
-
-                    <button
-                      type="button"
-                      onClick={() => removeSkill(index)}
-                      className="mb-1 rounded-lg p-3 hover:bg-red-50"
-                      title="Remove skill"
-                    >
-                      <Trash2 size={18} className="text-red-500" />
-                    </button>
-                  </div>
-                ))
-              ) : (
-                <div className="flex flex-wrap gap-3">
-                  {skills.map((item, index) => (
-                    <div
-                      key={item.id ?? item.tempId ?? index}
-                      className="rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] px-4 py-3"
-                    >
-                      <p className="text-sm font-semibold text-[#18181B]">
-                        {item.name || "Unnamed skill"}
-                      </p>
-
-                      <p className="mt-1 text-xs text-[#71717A]">
-                        {item.category || "No category"}
-                      </p>
-
-                      <p className="mt-1 text-xs font-medium text-[#2563EB]">
-                        {proficiencyLevels.find(
-                          (level) =>
-                            Number(level.id) ===
-                            Number(item.proficiencyLevelId),
-                        )?.label || "Not specified"}
-                      </p>
-                    </div>
-                  ))}
+                    <Trash2 size={18} className="text-red-500" />
+                  </button>
                 </div>
-              )}
+              ))}
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-3">
+              {skills.map((item, index) => (
+                <span
+                  key={item.id ?? item.tempId ?? index}
+                  className="rounded-full border border-orange-200 bg-orange-50 px-4 py-2 text-sm font-medium text-[#F97316]"
+                >
+                  {item.name || "Unnamed skill"}
+                </span>
+              ))}
             </div>
           )}
         </Section>
@@ -1677,7 +1689,7 @@ export default function Profile() {
                         <button
                           type="button"
                           onClick={() => removeCertification(index)}
-                          className="rounded-lg p-2 hover:bg-red-50"
+                          className="rounded-lg p-2 transition hover:bg-red-50"
                           title="Remove certification"
                         >
                           <Trash2 size={17} className="text-red-500" />
@@ -1702,7 +1714,7 @@ export default function Profile() {
                       </Field>
 
                       <div className="flex flex-wrap items-center gap-3">
-                        <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#E4E4E7] px-4 py-2 text-xs font-medium transition hover:bg-[#FAFAFA]">
+                        <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#E4E4E7] px-4 py-2 text-xs font-medium transition hover:bg-[#F8FAFC]">
                           <Upload size={14} />
                           Upload certificate image
                           <input
@@ -1720,21 +1732,21 @@ export default function Profile() {
                           />
                         </label>
 
-                        <p className="text-xs text-[#A1A1AA]">
+                        <p className="text-xs text-[#71717A]">
                           {item.file?.name ||
                             item.fileName ||
                             "No certificate image"}
                         </p>
                       </div>
 
-                      <p className="text-xs text-[#A1A1AA]">
+                      <p className="text-xs text-[#71717A]">
                         JPG, PNG, or WEBP. Maximum file size: 2 MB.
                       </p>
                     </div>
                   ) : (
                     <div className="flex items-center gap-3">
-                      <div className="rounded-xl bg-blue-50 p-3">
-                        <Award size={22} className="text-[#2563EB]" />
+                      <div className="rounded-xl bg-orange-50 p-3">
+                        <Award size={22} className="text-[#F97316]" />
                       </div>
 
                       <div>
@@ -1742,7 +1754,7 @@ export default function Profile() {
                           {item.title || "Untitled certification"}
                         </h3>
 
-                        <p className="mt-1 text-xs text-[#A1A1AA]">
+                        <p className="mt-1 text-xs text-[#71717A]">
                           {item.fileName || "Certificate image not uploaded"}
                         </p>
                       </div>
@@ -1768,19 +1780,18 @@ export default function Profile() {
               visibleResumes.map((resume) => (
                 <div
                   key={resume.id}
-                  className="flex flex-col justify-between gap-4 rounded-2xl border border-[#E4E4E7] bg-[#FAFAFA] p-5 sm:flex-row sm:items-center"
+                  className="flex flex-col justify-between gap-4 rounded-2xl border border-[#E4E4E7] bg-[#F8FAFC] p-5 sm:flex-row sm:items-center"
                 >
                   <div className="flex min-w-0 items-center gap-4">
-                    <div className="shrink-0 rounded-xl bg-blue-50 p-3">
-                      <FileText size={25} className="text-[#2563EB]" />
+                    <div className="shrink-0 rounded-xl bg-orange-50 p-3">
+                      <FileText size={25} className="text-[#F97316]" />
                     </div>
 
                     <div className="min-w-0">
                       <h3 className="break-all text-sm font-semibold text-[#18181B]">
                         {resume.file_name || "Resume.pdf"}
                       </h3>
-
-                      <p className="mt-1 text-xs text-[#A1A1AA]">
+                      <p className="mt-1 text-xs text-[#71717A]">
                         PDF document
                       </p>
                     </div>
@@ -1831,7 +1842,6 @@ export default function Profile() {
                         <p className="break-all text-sm font-medium text-[#71717A] line-through">
                           {resume.file_name || "Resume.pdf"}
                         </p>
-
                         <p className="mt-1 text-xs text-red-500">
                           Will be removed when you save changes
                         </p>
@@ -1845,7 +1855,7 @@ export default function Profile() {
                           previous.filter((id) => id !== resume.id),
                         )
                       }
-                      className="text-sm font-medium text-[#2563EB] hover:underline"
+                      className="text-sm font-medium text-[#F97316] hover:underline"
                     >
                       Undo
                     </button>
@@ -1855,16 +1865,15 @@ export default function Profile() {
             {/* Newly selected resume */}
 
             {selectedResumeFile && (
-              <div className="flex items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50/50 p-4">
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-orange-200 bg-orange-50/50 p-4">
                 <div className="flex min-w-0 items-center gap-3">
-                  <FileText size={22} className="shrink-0 text-[#2563EB]" />
+                  <FileText size={22} className="shrink-0 text-[#F97316]" />
 
                   <div className="min-w-0">
                     <p className="break-all text-sm font-medium text-[#18181B]">
                       {selectedResumeFile.name}
                     </p>
-
-                    <p className="mt-1 text-xs text-[#2563EB]">
+                    <p className="mt-1 text-xs text-[#F97316]">
                       New resume selected
                     </p>
                   </div>
@@ -1913,7 +1922,7 @@ export default function Profile() {
                   />
                 </label>
 
-                <p className="mt-3 text-xs text-[#A1A1AA]">
+                <p className="mt-3 text-xs text-[#71717A]">
                   PDF format only. Maximum file size: 10 MB. Resume changes will
                   be applied when you click Save Changes.
                 </p>
@@ -1932,8 +1941,7 @@ export default function Profile() {
               <p className="text-sm font-semibold text-[#18181B]">
                 Unsaved profile changes
               </p>
-
-              <p className="mt-1 text-xs text-[#A1A1AA]">
+              <p className="mt-1 text-xs text-[#71717A]">
                 Save your changes when you're finished.
               </p>
             </div>
@@ -1943,7 +1951,7 @@ export default function Profile() {
                 type="button"
                 onClick={handleCancel}
                 disabled={isSaving}
-                className="rounded-full border border-[#E4E4E7] px-5 py-3 text-sm font-medium text-[#52525B] transition hover:bg-[#FAFAFA] disabled:opacity-50"
+                className="rounded-full border border-[#E4E4E7] px-5 py-3 text-sm font-medium text-[#52525B] transition hover:bg-[#F8FAFC] disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -1952,7 +1960,7 @@ export default function Profile() {
                 type="submit"
                 form="profile-form"
                 disabled={isSaving}
-                className="inline-flex items-center gap-2 rounded-full bg-[#2563EB] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-full bg-[#F97316] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <Save size={16} />
                 {isSaving ? "Saving..." : "Save Changes"}

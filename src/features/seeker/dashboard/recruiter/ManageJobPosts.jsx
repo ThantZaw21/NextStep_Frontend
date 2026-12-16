@@ -8,6 +8,7 @@ import {
   Plus,
   Trash2,
   Pencil,
+  Building2,
   MapPin,
   CalendarDays,
   ChevronLeft,
@@ -460,6 +461,11 @@ export default function ManageJobPosts({ onCreateJob, onEditJob }) {
                           <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-[#71717A]">
                             <span className="font-medium text-[#52525B]">
                               {job.category?.name || "Uncategorized"}
+                            </span>
+
+                            <span className="flex items-center gap-1.5">
+                              <Building2 size={14} className="text-[#A1A1AA]" />
+                              {job.company?.name || "Company not specified"}
                             </span>
 
                             <span className="flex items-center gap-1.5">

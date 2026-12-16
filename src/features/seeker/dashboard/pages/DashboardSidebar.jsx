@@ -8,7 +8,7 @@ const seekerNavItems = [
   { id: "offers", label: "Offers" },
   { id: "applications", label: "Applications" },
   { id: "saved", label: "Saved jobs" },
-  { id: "browse", label: "Browse jobs" },
+  // { id: "browse", label: "Browse jobs" },
 ];
 
 const recruiterNavItems = [
@@ -87,20 +87,20 @@ export default function DashboardSidebar({
       {/* Sidebar */}
       <aside
         className={`
-    fixed top-0 left-0 z-50
-    w-[278px] h-screen
-    bg-white rounded-r-[28px]
-    p-[10px]
-    transition-transform duration-300
+  fixed top-0 left-0 z-50
+  w-[278px] h-screen
+  bg-white rounded-r-[28px]
+  p-[10px]
+  transition-transform duration-300
 
-    ${mobileOpen ? "translate-x-0" : "-translate-x-full"}
+  ${mobileOpen ? "translate-x-0" : "-translate-x-full"}
 
-    lg:sticky lg:top-[100px]
-    lg:h-fit lg:min-h-[462px]
-    lg:w-[278px] lg:shrink-0
-    lg:rounded-[30px]
-    lg:translate-x-0
-  `}
+  lg:sticky lg:top-[100px]
+  lg:h-fit
+  lg:w-[278px] lg:shrink-0
+  lg:rounded-[30px]
+  lg:translate-x-0
+`}
       >
         {/* Mobile Header */}
         <div className="flex items-center justify-between px-3 pt-3 pb-2 lg:hidden">

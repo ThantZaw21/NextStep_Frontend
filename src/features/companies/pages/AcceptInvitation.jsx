@@ -1,11 +1,18 @@
 
 import { useState } from "react";
-import { Link, useLocation, useSearchParams } from "react-router-dom";
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from "react-router-dom";
 import companyInvitationService from "../../../services/api/companyInvitationService";
+import { clearAuth, getAuthUser } from "../../../services/api/authStorage";
 
 export default function AcceptInvitation() {
   const [searchParams] = useSearchParams();
   const location = useLocation();
+  const navigate = useNavigate();
 
   const token = searchParams.get("token");
 
@@ -17,6 +24,8 @@ export default function AcceptInvitation() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
   const [companyName, setCompanyName] = useState("");
+  const [emailMismatch, setEmailMismatch] = useState(false);
+  const signedInEmail = getAuthUser()?.email;
 
   // Accept the invitation through the Laravel API.
   const handleAcceptInvitation = async () => {
@@ -25,6 +34,7 @@ export default function AcceptInvitation() {
     try {
       setLoading(true);
       setError("");
+      setEmailMismatch(false);
 
       const response =
         await companyInvitationService.acceptInvitation(token);
@@ -34,6 +44,9 @@ export default function AcceptInvitation() {
     } catch (err) {
       setError(
         err.message || "Unable to accept the invitation. Please try again."
+      );
+      setEmailMismatch(
+        err.message === "This invitation was sent to a different email address."
       );
     } finally {
       setLoading(false);
@@ -139,14 +152,40 @@ export default function AcceptInvitation() {
               </div>
             )}
 
-            <button
-              type="button"
-              onClick={handleAcceptInvitation}
-              disabled={loading}
-              className="mt-5 flex w-full items-center justify-center rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {loading ? "Accepting Invitation..." : "Accept Invitation"}
-            </button>
+            {emailMismatch && (
+              <div className="mt-4 text-center">
+                <p className="text-sm leading-6 text-slate-600">
+                  {signedInEmail
+                    ? `You are signed in as ${signedInEmail}.`
+                    : "You are signed in to a different account."}{" "}
+                  Sign in with the email address that received this invitation.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearAuth();
+                    navigate("/login", {
+                      replace: true,
+                      state: { from: invitationUrl },
+                    });
+                  }}
+                  className="mt-3 text-sm font-semibold text-blue-600 hover:text-blue-700"
+                >
+                  Switch account
+                </button>
+              </div>
+            )}
+
+            {!emailMismatch && (
+              <button
+                type="button"
+                onClick={handleAcceptInvitation}
+                disabled={loading}
+                className="mt-5 flex w-full items-center justify-center rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {loading ? "Accepting Invitation..." : "Accept Invitation"}
+              </button>
+            )}
           </div>
         )}
 

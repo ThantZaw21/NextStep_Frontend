@@ -17,11 +17,13 @@ import NotificationBell from "../../features/seeker/dashboard/components/notific
 
 function normalizeUser(user) {
   if (!user) return null;
+
   const name =
     user.name ||
     [user.first_name, user.middle_name, user.last_name]
       .filter(Boolean)
       .join(" ");
+
   return { ...user, name: name || user.email };
 }
 
@@ -30,7 +32,10 @@ export default function PublicNavbar() {
   const [moreOpen, setMoreOpen] = useState(false);
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+
   const navigate = useNavigate();
+  const location = useLocation();
+
   const [user, setUser] = useState(() => {
     try {
       return normalizeUser(
@@ -40,17 +45,55 @@ export default function PublicNavbar() {
       return null;
     }
   });
+
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+
   const moreRef = useRef(null);
   const profileRef = useRef(null);
 
-  const location = useLocation();
+  // Check whether a navigation link matches the current route.
+  const isActiveLink = (href) => {
+    if (href === "/") return location.pathname === "/";
+
+    return (
+      location.pathname === href || location.pathname.startsWith(`${href}/`)
+    );
+  };
+
+  const mainLinkClass = (href) =>
+    `relative rounded-full px-5 py-3 text-sm font-medium transition-all duration-200 ${
+      isActiveLink(href)
+        ? "bg-[#1936B8]/[0.06] text-[#1936B8] shadow-[inset_0_0_0_1px_rgba(25,54,184,0.12)]"
+        : "text-zinc-600 hover:bg-[#F4F4F5] hover:text-[#18181B]"
+    }`;
+
+  const dropdownLinkClass = (href) =>
+    `flex items-center justify-between rounded-xl px-4 py-3 text-sm transition ${
+      isActiveLink(href)
+        ? "bg-[#1936B8]/[0.06] font-semibold text-[#1936B8]"
+        : "text-zinc-600 hover:bg-[#1936B8]/[0.05] hover:text-[#1936B8]"
+    }`;
+
+  const mobileLinkClass = (href) =>
+    `flex items-center justify-between border-b border-zinc-100 py-4 text-sm transition ${
+      isActiveLink(href)
+        ? "font-semibold text-[#1936B8]"
+        : "font-medium text-[#18181B] hover:text-[#1936B8]"
+    }`;
+
+  const mobileDropdownLinkClass = (href) =>
+    `flex items-center justify-between rounded-xl px-3 py-3 text-sm transition ${
+      isActiveLink(href)
+        ? "bg-[#1936B8]/[0.06] font-semibold text-[#1936B8]"
+        : "text-zinc-600 hover:bg-[#1936B8]/[0.05] hover:text-[#1936B8]"
+    }`;
 
   useEffect(() => {
     let active = true;
 
     const loadUser = async () => {
       const token = localStorage.getItem("auth_token");
+
       if (!token) {
         if (active) setUser(null);
         return;
@@ -58,12 +101,16 @@ export default function PublicNavbar() {
 
       try {
         const result = await getAuthenticatedUser();
+
         if (!active) return;
+
         const currentUser = normalizeUser(result.user);
+
         setUser(currentUser);
         localStorage.setItem("auth_user", JSON.stringify(currentUser));
       } catch (error) {
         if (!active) return;
+
         if (error.status === 401) {
           clearAuth();
           setUser(null);
@@ -73,7 +120,9 @@ export default function PublicNavbar() {
 
     const handleAuthChanged = (event) => {
       const currentUser = normalizeUser(event.detail);
+
       setUser(currentUser);
+
       if (currentUser) loadUser();
     };
 
@@ -86,20 +135,21 @@ export default function PublicNavbar() {
     };
   }, []);
 
-  // Close all menus
+  // Close all menus.
   const closeMenu = useCallback(() => {
     setMobileOpen(false);
     setMoreOpen(false);
     setMobileMoreOpen(false);
     setProfileOpen(false);
+    setIsProfileOpen(false);
   }, []);
 
-  // Close menus when route changes
+  // Close menus when route changes.
   useEffect(() => {
     closeMenu();
   }, [location.pathname, location.search, closeMenu]);
 
-  // Close dropdowns when clicking outside or pressing Escape
+  // Close dropdowns when clicking outside or pressing Escape.
   useEffect(() => {
     const handleOutsideClick = (event) => {
       if (moreRef.current && !moreRef.current.contains(event.target)) {
@@ -108,6 +158,7 @@ export default function PublicNavbar() {
 
       if (profileRef.current && !profileRef.current.contains(event.target)) {
         setProfileOpen(false);
+        setIsProfileOpen(false);
       }
     };
 
@@ -126,7 +177,7 @@ export default function PublicNavbar() {
     };
   }, [closeMenu]);
 
-  // Logout
+  // Logout.
   const handleLogout = async () => {
     try {
       await logout();
@@ -136,8 +187,6 @@ export default function PublicNavbar() {
       clearAuth();
       setUser(null);
       closeMenu();
-
-      // Redirect to PublicLandingPage
       navigate("/", { replace: true });
     }
   };
@@ -153,6 +202,8 @@ export default function PublicNavbar() {
     { label: "About Us", href: "/about" },
     { label: "How It Works", href: "/howitworks" },
   ];
+
+  const isMoreActive = moreLinks.some((link) => isActiveLink(link.href));
 
   return (
     <header className="fixed inset-x-0 top-0 z-50 px-4 pt-4 sm:px-6 lg:px-8">
@@ -180,14 +231,19 @@ export default function PublicNavbar() {
           className="hidden items-center gap-1 lg:flex"
           aria-label="Main navigation"
         >
-          {/* Find Jobs, Find Internships, Companies */}
           {mainLinks.map((link) => (
             <Link
               key={link.label}
               to={link.href}
-              className="rounded-full px-5 py-3 text-sm text-zinc-600 transition hover:bg-[#F4F4F5] hover:text-[#18181B]"
+              onClick={closeMenu}
+              aria-current={isActiveLink(link.href) ? "page" : undefined}
+              className={mainLinkClass(link.href)}
             >
               {link.label}
+
+              {isActiveLink(link.href) && (
+                <span className="absolute bottom-1 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-[#1936B8]" />
+              )}
             </Link>
           ))}
 
@@ -211,9 +267,9 @@ export default function PublicNavbar() {
             <button
               type="button"
               onClick={() => setMoreOpen((prev) => !prev)}
-              className={`flex items-center gap-2 rounded-full px-5 py-3 text-sm transition ${
-                moreOpen
-                  ? "bg-[#F4F4F5] text-[#18181B]"
+              className={`flex items-center gap-2 rounded-full px-5 py-3 text-sm font-medium transition ${
+                moreOpen || isMoreActive
+                  ? "bg-[#1936B8]/[0.06] text-[#1936B8]"
                   : "text-zinc-600 hover:bg-[#F4F4F5] hover:text-[#18181B]"
               }`}
               aria-expanded={moreOpen}
@@ -241,7 +297,8 @@ export default function PublicNavbar() {
                     key={link.label}
                     to={link.href}
                     onClick={closeMenu}
-                    className="flex items-center justify-between rounded-xl px-4 py-3 text-sm text-zinc-600 transition hover:bg-[#FFF7ED] hover:text-[#EA580C]"
+                    aria-current={isActiveLink(link.href) ? "page" : undefined}
+                    className={dropdownLinkClass(link.href)}
                   >
                     {link.label}
                     <ArrowUpRight size={15} />
@@ -254,10 +311,8 @@ export default function PublicNavbar() {
 
         {/* Desktop Actions */}
         <div className="hidden items-center gap-2 lg:flex">
-          {/* Notifications */}
           {user && <NotificationBell />}
 
-          {/* Logged-in User */}
           {user ? (
             <div ref={profileRef} className="relative ml-1">
               <button
@@ -267,10 +322,10 @@ export default function PublicNavbar() {
                   setProfileOpen(nextOpen);
                   setIsProfileOpen(nextOpen);
                 }}
-                className="group flex items-center gap-2 rounded-full border border-zinc-200 bg-white p-1.5 pr-3 transition-all duration-200 hover:border-orange-200 hover:bg-orange-50/50"
+                className="group flex items-center gap-2 rounded-full border border-zinc-200 bg-white p-1.5 pr-3 transition-all duration-200 hover:border-[#1936B8]/30 hover:bg-[#1936B8]/[0.03]"
                 aria-expanded={profileOpen}
               >
-                <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-[#FFF7ED] text-[#F97316]">
+                <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-[#1936B8]/[0.07] text-[#1936B8]">
                   <UserRound size={20} />
                 </span>
 
@@ -301,7 +356,7 @@ export default function PublicNavbar() {
                   <Link
                     to="/dashboard"
                     onClick={closeMenu}
-                    className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-zinc-600 transition hover:bg-[#FFF7ED] hover:text-[#EA580C]"
+                    className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-zinc-600 transition hover:bg-[#1936B8]/[0.05] hover:text-[#1936B8]"
                   >
                     <BriefcaseBusiness size={17} />
                     Dashboard
@@ -323,7 +378,7 @@ export default function PublicNavbar() {
           ) : (
             <Link
               to="/login"
-              className="ml-2 flex h-[48px] items-center justify-center rounded-full bg-[#18181B] px-6 text-sm font-semibold text-white transition hover:bg-[#F97316]"
+              className="ml-2 flex h-[48px] items-center justify-center rounded-full bg-[#18181B] px-6 text-sm font-semibold text-white transition hover:bg-[#142B91]"
             >
               Sign In
             </Link>
@@ -334,7 +389,7 @@ export default function PublicNavbar() {
         <button
           type="button"
           onClick={() => setMobileOpen((prev) => !prev)}
-          className="flex h-11 w-11 items-center justify-center rounded-full bg-[#F8FAFC] text-[#18181B] transition hover:bg-[#FFF7ED] hover:text-[#F97316] lg:hidden"
+          className="flex h-11 w-11 items-center justify-center rounded-full bg-[#F8FAFC] text-[#18181B] transition hover:bg-[#1936B8]/[0.06] hover:text-[#1936B8] lg:hidden"
           aria-label="Toggle navigation"
           aria-expanded={mobileOpen}
         >
@@ -352,10 +407,17 @@ export default function PublicNavbar() {
                 key={link.label}
                 to={link.href}
                 onClick={closeMenu}
-                className="flex items-center justify-between border-b border-zinc-100 py-4 text-sm font-medium text-[#18181B] transition hover:text-[#F97316]"
+                aria-current={isActiveLink(link.href) ? "page" : undefined}
+                className={mobileLinkClass(link.href)}
               >
                 {link.label}
-                <ArrowUpRight size={16} className="text-zinc-400" />
+
+                <span className="flex items-center gap-2">
+                  {isActiveLink(link.href) && (
+                    <span className="h-2 w-2 rounded-full bg-[#1936B8]" />
+                  )}
+                  <ArrowUpRight size={16} className="text-zinc-400" />
+                </span>
               </Link>
             ))}
           </div>
@@ -365,7 +427,9 @@ export default function PublicNavbar() {
             <button
               type="button"
               onClick={() => setMobileMoreOpen((prev) => !prev)}
-              className="flex w-full items-center justify-between py-4 text-sm font-medium text-[#18181B]"
+              className={`flex w-full items-center justify-between py-4 text-sm font-medium transition ${
+                isMoreActive ? "text-[#1936B8]" : "text-[#18181B]"
+              }`}
               aria-expanded={mobileMoreOpen}
             >
               More
@@ -384,7 +448,8 @@ export default function PublicNavbar() {
                     key={link.label}
                     to={link.href}
                     onClick={closeMenu}
-                    className="flex items-center justify-between rounded-xl px-3 py-3 text-sm text-zinc-600 transition hover:bg-[#FFF7ED] hover:text-[#EA580C]"
+                    aria-current={isActiveLink(link.href) ? "page" : undefined}
+                    className={mobileDropdownLinkClass(link.href)}
                   >
                     {link.label}
                     <ArrowUpRight size={15} />
@@ -399,7 +464,7 @@ export default function PublicNavbar() {
             {user ? (
               <>
                 <div className="mb-3 flex items-center gap-3 rounded-2xl bg-[#FAFAFA] p-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FFF7ED] text-[#F97316]">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#1936B8]/[0.07] text-[#1936B8]">
                     <UserRound size={20} />
                   </div>
 
@@ -416,7 +481,11 @@ export default function PublicNavbar() {
                 <Link
                   to="/profile"
                   onClick={closeMenu}
-                  className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-zinc-600 transition hover:bg-[#FFF7ED] hover:text-[#EA580C]"
+                  className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition ${
+                    isActiveLink("/profile")
+                      ? "bg-[#1936B8]/[0.06] font-semibold text-[#1936B8]"
+                      : "text-zinc-600 hover:bg-[#1936B8]/[0.05] hover:text-[#1936B8]"
+                  }`}
                 >
                   <UserRound size={17} />
                   My Profile
@@ -425,7 +494,11 @@ export default function PublicNavbar() {
                 <Link
                   to="/dashboard"
                   onClick={closeMenu}
-                  className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-zinc-600 transition hover:bg-[#FFF7ED] hover:text-[#EA580C]"
+                  className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition ${
+                    isActiveLink("/dashboard")
+                      ? "bg-[#1936B8]/[0.06] font-semibold text-[#1936B8]"
+                      : "text-zinc-600 hover:bg-[#1936B8]/[0.05] hover:text-[#1936B8]"
+                  }`}
                 >
                   <BriefcaseBusiness size={17} />
                   Dashboard
@@ -434,7 +507,11 @@ export default function PublicNavbar() {
                 <Link
                   to="/messages"
                   onClick={closeMenu}
-                  className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-zinc-600 transition hover:bg-[#FFF7ED] hover:text-[#EA580C]"
+                  className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition ${
+                    isActiveLink("/messages")
+                      ? "bg-[#1936B8]/[0.06] font-semibold text-[#1936B8]"
+                      : "text-zinc-600 hover:bg-[#1936B8]/[0.05] hover:text-[#1936B8]"
+                  }`}
                 >
                   <MessageSquare size={17} />
                   Messages
@@ -455,7 +532,7 @@ export default function PublicNavbar() {
               <Link
                 to="/login"
                 onClick={closeMenu}
-                className="flex h-12 w-full items-center justify-center rounded-full bg-[#18181B] text-sm font-semibold text-white transition hover:bg-[#F97316]"
+                className="flex h-12 w-full items-center justify-center rounded-full bg-[#1936B8] text-sm font-semibold text-white transition hover:bg-[#142B91]"
               >
                 Sign In
               </Link>
@@ -464,7 +541,11 @@ export default function PublicNavbar() {
             <Link
               to="/about"
               onClick={closeMenu}
-              className="flex items-center justify-center gap-2 rounded-full border border-zinc-200 py-3 text-sm font-medium text-zinc-600 transition hover:bg-[#FFF7ED] hover:text-[#EA580C]"
+              className={`flex items-center justify-center gap-2 rounded-full border py-3 text-sm font-medium transition ${
+                isActiveLink("/about")
+                  ? "border-[#1936B8]/20 bg-[#1936B8]/[0.05] text-[#1936B8]"
+                  : "border-zinc-200 text-zinc-600 hover:bg-[#1936B8]/[0.05] hover:text-[#1936B8]"
+              }`}
             >
               <CircleHelp size={17} />
               Help & Support

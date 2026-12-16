@@ -188,7 +188,7 @@ function AdminOverview() {
                 p-5 transition-all duration-300
                 ${
                   stat.featured
-                    ? "bg-[#0B1F3A] text-white shadow-[0_12px_30px_rgba(11,31,58,0.16)]"
+                    ? "bg-[#4F46E5] text-white shadow-[0_12px_30px_rgba(11,31,58,0.16)]"
                     : "border border-[#EDEDF4] bg-white text-[#20212B] shadow-[0_3px_12px_rgba(30,30,60,0.025)] hover:-translate-y-1 hover:shadow-lg"
                 }
               `}

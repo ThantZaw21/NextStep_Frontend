@@ -12,6 +12,8 @@ import {
   UserRound,
   FileText,
   SlidersHorizontal,
+  CheckCircle2,
+  LoaderCircle,
 } from "lucide-react";
 
 import axiosClient from "../../../../services/axios";
@@ -54,6 +56,7 @@ const transformPost = (post) => ({
       .join(" ") || "Unknown User",
   postedDate: post.created_at,
   status: post.status?.label || "Unknown",
+  statusValue: post.status?.value || "",
   description: post.description || "No description provided.",
 });
 
@@ -119,6 +122,8 @@ export default function Posts() {
   const [statistics, setStatistics] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [updatingPostId, setUpdatingPostId] = useState(null);
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
@@ -150,6 +155,73 @@ export default function Posts() {
 
     fetchPosts();
   }, []);
+
+  const handleTogglePostStatus = async (post) => {
+    if (!["draft", "published"].includes(post.statusValue)) return;
+
+    const nextStatus =
+      post.statusValue === "published" ? "draft" : "published";
+    const action =
+      nextStatus === "published" ? "publish" : "move back to draft";
+
+    if (
+      !window.confirm(
+        `Are you sure you want to ${action} "${post.title}"?`,
+      )
+    ) {
+      return;
+    }
+
+    try {
+      setUpdatingPostId(post.id);
+      setActionError("");
+
+      const response = await axiosClient.patch(
+        `/v1/admin/posts/${post.id}/status`,
+        { status: nextStatus },
+      );
+
+      if (!response?.success) {
+        throw new Error(response?.message || "Failed to update post status.");
+      }
+
+      const updatedStatus = response.data?.post?.status;
+      const statusValue = updatedStatus?.value || nextStatus;
+      const status =
+        updatedStatus?.label ||
+        (statusValue === "published" ? "Published" : "Draft");
+      const updatePost = (item) =>
+        item.id === post.id ? { ...item, status, statusValue } : item;
+
+      setPosts((previous) => previous.map(updatePost));
+      setSelectedPost((previous) =>
+        previous?.id === post.id
+          ? { ...previous, status, statusValue }
+          : previous,
+      );
+
+      if (post.statusValue !== statusValue) {
+        setStatistics((previous) => ({
+          ...previous,
+          published_posts: Math.max(
+            0,
+            (previous.published_posts || 0) +
+              (statusValue === "published" ? 1 : -1),
+          ),
+          draft_posts: Math.max(
+            0,
+            (previous.draft_posts || 0) +
+              (statusValue === "draft" ? 1 : -1),
+          ),
+        }));
+      }
+    } catch (err) {
+      console.error("Failed to update post status:", err);
+      setActionError(err.message || "Failed to update post status.");
+    } finally {
+      setUpdatingPostId(null);
+    }
+  };
 
   // Statistics from backend
   const stats = {
@@ -224,6 +296,15 @@ export default function Posts() {
           </span>
         </div>
       </div>
+
+      {actionError && !selectedPost && (
+        <p
+          role="alert"
+          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+        >
+          {actionError}
+        </p>
+      )}
 
       {/* Statistics */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -454,6 +535,43 @@ export default function Posts() {
                         >
                           <Eye size={16} />
                         </button>
+                        {["draft", "published"].includes(post.statusValue) && (
+                          <button
+                            type="button"
+                            onClick={() => handleTogglePostStatus(post)}
+                            disabled={updatingPostId === post.id}
+                            aria-label={`${
+                              post.statusValue === "published"
+                                ? "Move to draft"
+                                : "Publish"
+                            } ${post.title}`}
+                            className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                              post.statusValue === "published"
+                                ? "border-amber-100 text-amber-700 hover:bg-amber-50"
+                                : "border-emerald-100 text-emerald-700 hover:bg-emerald-50"
+                            }`}
+                          >
+                            {updatingPostId === post.id ? (
+                              <>
+                                <LoaderCircle
+                                  size={15}
+                                  className="animate-spin"
+                                />
+                                Updating...
+                              </>
+                            ) : post.statusValue === "published" ? (
+                              <>
+                                <FileText size={15} />
+                                Move to Draft
+                              </>
+                            ) : (
+                              <>
+                                <CheckCircle2 size={15} />
+                                Publish
+                              </>
+                            )}
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -659,7 +777,40 @@ export default function Posts() {
             </div>
 
             {/* Modal Footer */}
-            <div className="flex justify-end border-t border-[#F0F0F5] bg-[#FCFCFE] px-6 py-4">
+            <div className="border-t border-[#F0F0F5] bg-[#FCFCFE] px-6 py-4">
+              {actionError && (
+                <p role="alert" className="mb-3 text-sm text-red-600">
+                  {actionError}
+                </p>
+              )}
+
+              <div className="flex justify-end gap-3">
+                {["draft", "published"].includes(selectedPost.statusValue) && (
+                  <button
+                    type="button"
+                    onClick={() => handleTogglePostStatus(selectedPost)}
+                    disabled={updatingPostId === selectedPost.id}
+                    className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-[13px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                      selectedPost.statusValue === "published"
+                        ? "border border-amber-200 bg-white text-amber-700 hover:bg-amber-50"
+                        : "bg-emerald-600 text-white hover:bg-emerald-700"
+                    }`}
+                  >
+                    {updatingPostId === selectedPost.id ? (
+                      <LoaderCircle size={15} className="animate-spin" />
+                    ) : selectedPost.statusValue === "published" ? (
+                      <FileText size={15} />
+                    ) : (
+                      <CheckCircle2 size={15} />
+                    )}
+                    {updatingPostId === selectedPost.id
+                      ? "Updating..."
+                      : selectedPost.statusValue === "published"
+                        ? "Move to Draft"
+                        : "Publish Post"}
+                  </button>
+                )}
+
               <button
                 type="button"
                 onClick={() => setSelectedPost(null)}
@@ -667,6 +818,7 @@ export default function Posts() {
               >
                 Close
               </button>
+              </div>
             </div>
           </div>
         </div>

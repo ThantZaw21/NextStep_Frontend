@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import axiosClient from "../../../../services/axios";
 import {
   ArrowLeft,
@@ -13,17 +13,15 @@ import {
   Send,
   Info,
   GraduationCap,
-  Clock3,
-  MapPin,
-  Users,
-  Sparkles,
   BookOpen,
+  CheckCircle2,
 } from "lucide-react";
 
 const initialForm = {
   title: "",
   job_type_id: "",
   category_id: "",
+  custom_category_name: "",
   assigned_recruiter_id: "",
   description: "",
   location: "",
@@ -38,8 +36,6 @@ const initialForm = {
   currency: "MMK",
   internship_duration: "",
   application_deadline: "",
-
-  // Internship-specific fields
   internship_payment_status: "paid",
   student_eligibility: "",
   learning_objectives: "",
@@ -47,22 +43,92 @@ const initialForm = {
   qualifications: "",
 };
 
+const predefinedCategories = [
+  "Web Development",
+  "Mobile App Development",
+  "Software Engineering",
+  "UI/UX & Graphic Design",
+  "Data Science & Analytics",
+  "Artificial Intelligence & Machine Learning",
+  "Cybersecurity",
+  "Networking & System Administration",
+  "Cloud Computing & DevOps",
+  "Database Administration",
+  "Software Testing & Quality Assurance",
+  "IT Support & Helpdesk",
+  "Project Management & Business Analysis",
+  "Digital Marketing & SEO",
+  "Other",
+];
+
+const getRelatedId = (value) => {
+  if (value == null) return "";
+  return String(typeof value === "object" ? (value.id ?? "") : value);
+};
+
+const normalizeCategory = (value) =>
+  String(value || "")
+    .trim()
+    .toLowerCase();
+
+const mapJobToForm = (job) => ({
+  ...initialForm,
+  title: job.title ?? "",
+  job_type_id: getRelatedId(job.job_type_id ?? job.job_type),
+  category_id: getRelatedId(job.category_id ?? job.category),
+  custom_category_name: job.custom_category_name ?? "",
+  assigned_recruiter_id: getRelatedId(
+    job.assigned_recruiter_id ?? job.assigned_recruiter,
+  ),
+  description: job.description ?? "",
+  location: job.location ?? "",
+  employment_type_id: getRelatedId(
+    job.employment_type_id ?? job.employment_type,
+  ),
+  work_type_id: getRelatedId(job.work_type_id ?? job.work_type),
+  experience_level_id: getRelatedId(
+    job.experience_level_id ?? job.experience_level,
+  ),
+  vacancies: job.vacancies ?? 1,
+  payment_min: job.payment_min ?? "",
+  payment_max: job.payment_max ?? "",
+  payment_type_id: getRelatedId(job.payment_type_id ?? job.payment_type),
+  payment_period_id: getRelatedId(job.payment_period_id ?? job.payment_period),
+  currency: job.currency ?? "MMK",
+  internship_duration: job.internship_duration ?? "",
+  application_deadline: job.application_deadline
+    ? String(job.application_deadline).slice(0, 10)
+    : "",
+  internship_payment_status: job.internship_payment_status ?? "paid",
+  student_eligibility: job.student_eligibility ?? "",
+  learning_objectives: job.learning_objectives ?? "",
+  responsibilities: job.responsibilities ?? "",
+  qualifications: job.qualifications ?? "",
+});
+
 const inputClass =
-  "mt-2 h-11 w-full rounded-xl border border-zinc-200 bg-white px-3.5 text-sm text-zinc-800 outline-none transition placeholder:text-zinc-400 hover:border-zinc-300 focus:border-orange-400 focus:ring-4 focus:ring-orange-50";
+  "mt-2 h-11 w-full rounded-xl border border-[#E4E7EF] bg-white px-3.5 text-sm text-[#202033] outline-none transition duration-200 placeholder:text-[#A1A1AA] hover:border-[#B8C5E8] focus:border-[#1936B8] focus:ring-4 focus:ring-[#1936B8]/10 disabled:cursor-not-allowed disabled:bg-[#F7F8FA] disabled:text-zinc-400";
 
 const textareaClass =
-  "mt-2 w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-3 text-sm text-zinc-800 outline-none transition placeholder:text-zinc-400 hover:border-zinc-300 focus:border-orange-400 focus:ring-4 focus:ring-orange-50";
+  "mt-2 w-full rounded-xl border border-[#E4E7EF] bg-white px-3.5 py-3 text-sm text-[#202033] outline-none transition duration-200 placeholder:text-[#A1A1AA] hover:border-[#B8C5E8] focus:border-[#1936B8] focus:ring-4 focus:ring-[#1936B8]/10";
 
-const labelClass = "block text-sm font-semibold text-zinc-700";
+const labelClass = "block text-sm font-semibold text-[#303444]";
+
+const primaryButtonClass =
+  "inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#1936B8] px-6 text-sm font-bold text-white shadow-sm transition hover:bg-[#142D99] hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50";
+
+const secondaryButtonClass =
+  "inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-[#E4E7EF] px-5 text-sm font-semibold text-[#454B5A] transition hover:border-[#C9D2E8] hover:bg-[#F8FAFF] disabled:cursor-not-allowed disabled:opacity-50";
 
 const SectionHeader = ({ icon: Icon, title, description }) => (
   <div className="mb-7 flex items-start gap-3">
-    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-orange-600">
+    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#1936B8]">
       <Icon size={20} />
     </div>
+
     <div>
-      <h2 className="text-base font-bold text-zinc-900">{title}</h2>
-      <p className="mt-1 text-sm text-zinc-500">{description}</p>
+      <h2 className="text-base font-bold text-[#202033]">{title}</h2>
+      <p className="mt-1 text-sm leading-5 text-zinc-500">{description}</p>
     </div>
   </div>
 );
@@ -125,9 +191,11 @@ const SelectField = ({
         onChange={onChange}
         required={required}
         disabled={disabled}
-        className={`${inputClass} appearance-none pr-10 disabled:cursor-not-allowed disabled:bg-zinc-50`}
+        className={`${inputClass} cursor-pointer appearance-none pr-10`}
       >
-        <option value="">{placeholder}</option>
+        <option value="" disabled>
+          {placeholder}
+        </option>
 
         {options.map((option) => (
           <option key={option.value} value={option.value}>
@@ -151,8 +219,21 @@ const currencies = [
   { value: "THB", label: "THB - Thai Baht" },
 ];
 
+const durationOptions = [
+  { value: "1 month", label: "1 Month" },
+  { value: "2 months", label: "2 Months" },
+  { value: "3 months", label: "3 Months" },
+  { value: "4 months", label: "4 Months" },
+  { value: "5 months", label: "5 Months" },
+  { value: "6 months", label: "6 Months" },
+  { value: "9 months", label: "9 Months" },
+  { value: "12 months", label: "12 Months" },
+];
+
 export default function CreateJob() {
   const navigate = useNavigate();
+  const { id } = useParams();
+  const isEditing = Boolean(id);
 
   const [form, setForm] = useState(initialForm);
   const [recruiters, setRecruiters] = useState([]);
@@ -161,8 +242,55 @@ export default function CreateJob() {
   const [jobOptions, setJobOptions] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState({});
+  const [editingStatus, setEditingStatus] = useState("published");
+  const [isLoadingJob, setIsLoadingJob] = useState(Boolean(id));
+  const [loadError, setLoadError] = useState("");
 
-  // Load recruiters
+  // Load existing job when editing.
+  useEffect(() => {
+    if (!id) return;
+
+    let active = true;
+
+    const fetchJob = async () => {
+      setIsLoadingJob(true);
+      setLoadError("");
+
+      try {
+        const response = await axiosClient.get(`/v1/company/jobs/${id}`);
+        const job = response.data;
+
+        if (!job) {
+          throw new Error("Job posting was not found.");
+        }
+
+        if (active) {
+          setForm(mapJobToForm(job));
+          setEditingStatus(job.status?.value ?? "published");
+        }
+      } catch (error) {
+        console.error("Failed to load job posting:", error);
+
+        if (active) {
+          setLoadError(
+            error.response?.data?.message ||
+              error.message ||
+              "Failed to load this job posting.",
+          );
+        }
+      } finally {
+        if (active) setIsLoadingJob(false);
+      }
+    };
+
+    fetchJob();
+
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
+  // Load recruiters.
   useEffect(() => {
     const fetchRecruiters = async () => {
       try {
@@ -177,7 +305,7 @@ export default function CreateJob() {
           `/v1/companies/${companyId}/recruiters`,
         );
 
-        setRecruiters(response.data);
+        setRecruiters(Array.isArray(response.data) ? response.data : []);
       } catch (error) {
         console.error("Failed to load recruiters:", error);
       }
@@ -186,18 +314,18 @@ export default function CreateJob() {
     fetchRecruiters();
   }, []);
 
-  // Load job options
+  // Load job options.
   useEffect(() => {
     const fetchJobOptions = async () => {
       try {
         const response = await axiosClient.get("/v1/job-options");
-        const options = response.options || {};
+        const options = response.data?.options || response.options || {};
 
         setJobOptions(
           Object.fromEntries(
             Object.entries(options).map(([category, values]) => [
               category,
-              values.map((option) => ({
+              (values || []).map((option) => ({
                 value: String(option.id),
                 label: option.label,
                 key: option.value,
@@ -214,16 +342,17 @@ export default function CreateJob() {
     fetchJobOptions();
   }, []);
 
-  // Load job categories
+  // Load categories from the backend.
   useEffect(() => {
     const fetchCategories = async () => {
       try {
         setIsLoadingCategories(true);
 
         const response = await axiosClient.get("/v1/job-categories");
+        const data = response.data?.categories || response.data || [];
 
         setCategories(
-          (response.data || []).map((category) => ({
+          (Array.isArray(data) ? data : []).map((category) => ({
             value: String(category.id),
             label: category.name,
           })),
@@ -246,13 +375,50 @@ export default function CreateJob() {
   const paymentTypes = jobOptions.payment_type || [];
   const paymentPeriods = jobOptions.payment_period || [];
 
+  // Display categories in the recommended order.
+  const orderedCategories = [
+    ...predefinedCategories
+      .filter((name) => name !== "Other")
+      .map((name) => {
+        const match = categories.find(
+          (category) =>
+            normalizeCategory(category.label) === normalizeCategory(name),
+        );
+
+        return match || null;
+      })
+      .filter(Boolean),
+    ...categories
+      .filter(
+        (category) =>
+          !predefinedCategories.some(
+            (name) =>
+              normalizeCategory(name) === normalizeCategory(category.label),
+          ),
+      )
+      .filter((category) => normalizeCategory(category.label) !== "other"),
+    ...categories.filter(
+      (category) => normalizeCategory(category.label) === "other",
+    ),
+  ];
+
+  const selectedCategory = categories.find(
+    (category) => category.value === form.category_id,
+  );
+
+  const isOtherCategory =
+    normalizeCategory(selectedCategory?.label) === "other";
+
   const selectedJobType = jobTypes.find(
     (option) => option.value === form.job_type_id,
   );
 
   const isInternship = selectedJobType?.key === "internship";
 
-  // Clear fields that do not belong to the selected posting type.
+  const isPaidInternship =
+    !isInternship || form.internship_payment_status === "paid";
+
+  // Handle form changes.
   const handleChange = (event) => {
     const { name, value } = event.target;
 
@@ -278,6 +444,14 @@ export default function CreateJob() {
         }
       }
 
+      if (name === "category_id") {
+        const category = categories.find((item) => item.value === value);
+
+        if (normalizeCategory(category?.label) !== "other") {
+          updated.custom_category_name = "";
+        }
+      }
+
       if (name === "internship_payment_status" && value === "unpaid") {
         updated.payment_min = "";
         updated.payment_max = "";
@@ -291,14 +465,16 @@ export default function CreateJob() {
     setErrors((current) => ({
       ...current,
       [name]: "",
+      ...(name === "category_id" ? { custom_category_name: "" } : {}),
     }));
   };
 
+  // Validate form before submission.
   const validateForm = () => {
     const newErrors = {};
 
     if (!form.title.trim()) {
-      newErrors.title = "Job title is required.";
+      newErrors.title = "Please enter a job title.";
     }
 
     if (!form.job_type_id) {
@@ -306,14 +482,26 @@ export default function CreateJob() {
     }
 
     if (!form.description.trim()) {
-      newErrors.description = "Description is required.";
+      newErrors.description = "Please enter a description.";
     }
 
     if (!form.category_id) {
       newErrors.category_id = "Please select a job category.";
     }
 
-    if (form.vacancies < 1) {
+    if (isOtherCategory && !form.custom_category_name.trim()) {
+      newErrors.custom_category_name = "Please enter your custom job category.";
+    }
+
+    if (!form.location.trim()) {
+      newErrors.location = "Please enter the job location.";
+    }
+
+    if (!form.work_type_id) {
+      newErrors.work_type_id = "Please select a work arrangement.";
+    }
+
+    if (!form.vacancies || form.vacancies < 1) {
       newErrors.vacancies = "At least one vacancy is required.";
     }
 
@@ -331,11 +519,22 @@ export default function CreateJob() {
       Number(form.payment_min) > Number(form.payment_max)
     ) {
       newErrors.payment_max =
-        "Maximum payment must be greater than minimum payment.";
+        "Maximum payment must be greater than or equal to minimum payment.";
+    }
+
+    if (
+      isPaidInternship &&
+      form.payment_min !== "" &&
+      form.payment_max !== "" &&
+      Number(form.payment_min) === 0 &&
+      Number(form.payment_max) === 0
+    ) {
+      newErrors.payment_max =
+        "For a paid opportunity, enter a positive payment amount.";
     }
 
     if (isInternship && !form.internship_duration.trim()) {
-      newErrors.internship_duration = "Internship duration is required.";
+      newErrors.internship_duration = "Please select the internship duration.";
     }
 
     if (
@@ -350,15 +549,21 @@ export default function CreateJob() {
     return Object.keys(newErrors).length === 0;
   };
 
-  // Prepare only the fields relevant to the selected posting type.
+  // Build the request payload.
   const buildPayload = (action) => {
     const commonFields = {
-      title: form.title,
+      title: form.title.trim(),
       job_type_id: form.job_type_id,
       category_id: form.category_id || null,
+
+      // The backend must explicitly support this field.
+      custom_category_name: isOtherCategory
+        ? form.custom_category_name.trim()
+        : null,
+
       assigned_recruiter_id: form.assigned_recruiter_id || null,
-      description: form.description,
-      location: form.location,
+      description: form.description.trim(),
+      location: form.location.trim(),
       work_type_id: form.work_type_id || null,
       vacancies: Number(form.vacancies),
       application_deadline: form.application_deadline || null,
@@ -370,22 +575,12 @@ export default function CreateJob() {
         ...commonFields,
         internship_duration: form.internship_duration,
         internship_payment_status: form.internship_payment_status,
-        payment_min:
-          form.internship_payment_status === "paid"
-            ? form.payment_min || null
-            : null,
-        payment_max:
-          form.internship_payment_status === "paid"
-            ? form.payment_max || null
-            : null,
-        payment_type_id:
-          form.internship_payment_status === "paid"
-            ? form.payment_type_id || null
-            : null,
-        payment_period_id:
-          form.internship_payment_status === "paid"
-            ? form.payment_period_id || null
-            : null,
+        payment_min: isPaidInternship ? form.payment_min || null : null,
+        payment_max: isPaidInternship ? form.payment_max || null : null,
+        payment_type_id: isPaidInternship ? form.payment_type_id || null : null,
+        payment_period_id: isPaidInternship
+          ? form.payment_period_id || null
+          : null,
         currency: form.currency,
         student_eligibility: form.student_eligibility || null,
         learning_objectives: form.learning_objectives || null,
@@ -418,12 +613,23 @@ export default function CreateJob() {
 
       const payload = buildPayload(action);
 
-      const response = await axiosClient.post("/v1/jobs", payload);
+      const response = isEditing
+        ? await axiosClient.put(`/v1/company/jobs/${id}`, payload)
+        : await axiosClient.post("/v1/jobs", payload);
 
-      alert(response.data?.message || "Posting created successfully.");
+      alert(
+        response.data?.message ||
+          (isEditing
+            ? "Job posting updated successfully."
+            : "Job posting created successfully."),
+      );
+
       navigate("/company/jobs");
     } catch (error) {
-      console.error("Posting creation failed:", error);
+      console.error(
+        isEditing ? "Posting update failed:" : "Posting creation failed:",
+        error,
+      );
 
       const validationErrors = error.response?.data?.errors;
 
@@ -440,7 +646,9 @@ export default function CreateJob() {
       alert(
         error.response?.data?.message ||
           error.message ||
-          "Failed to create posting.",
+          (isEditing
+            ? "Failed to update posting."
+            : "Failed to create posting."),
       );
     } finally {
       setIsSubmitting(false);
@@ -452,6 +660,30 @@ export default function CreateJob() {
       <p className="mt-1.5 text-xs text-red-500">{errors[name]}</p>
     ) : null;
 
+  if (isLoadingJob) {
+    return (
+      <div className="py-16 text-center text-sm text-zinc-500">
+        Loading job posting...
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="mx-auto max-w-[1100px] py-10">
+        <p className="text-sm text-red-600">{loadError}</p>
+
+        <button
+          type="button"
+          onClick={() => navigate("/company/jobs")}
+          className="mt-4 text-sm font-semibold text-[#1936B8] hover:text-[#142D99]"
+        >
+          Back to Job Management
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto w-full max-w-[1100px] space-y-7 pb-12">
       {/* PAGE HEADER */}
@@ -459,7 +691,7 @@ export default function CreateJob() {
         <button
           type="button"
           onClick={() => navigate("/company/jobs")}
-          className="mb-5 inline-flex items-center gap-2 text-sm font-medium text-zinc-500 transition hover:text-orange-600"
+          className="mb-5 inline-flex items-center gap-2 text-sm font-medium text-zinc-500 transition hover:text-[#1936B8]"
         >
           <ArrowLeft size={16} />
           Back to Jobs
@@ -467,31 +699,40 @@ export default function CreateJob() {
 
         <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-600">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#1936B8]">
               Company workspace / Opportunities
             </p>
 
-            <h1 className="mt-3 text-3xl font-black tracking-tight text-zinc-900">
-              Create an opportunity
-              <span className="text-orange-500">.</span>
+            <h1 className="mt-3 text-3xl font-black tracking-tight text-[#202033]">
+              {isEditing ? "Edit opportunity" : "Create an opportunity"}
+              <span className="text-[#1936B8]">.</span>
             </h1>
 
             <p className="mt-2 text-sm text-zinc-500">
-              Find the right people for your team or invest in emerging talent.
+              {isEditing
+                ? "Update the details candidates see for this opportunity."
+                : "Find the right people for your team or invest in emerging talent."}
             </p>
           </div>
 
           <div className="flex items-center gap-2 text-xs text-zinc-500">
-            <Info size={15} className="text-orange-500" />
+            <Info size={15} className="text-[#1936B8]" />
             Fields marked * are required
           </div>
         </div>
       </div>
 
-      <form onSubmit={(event) => handleSubmit(event, "published")}>
+      <form
+        onSubmit={(event) =>
+          handleSubmit(
+            event,
+            isEditing && editingStatus === "draft" ? "draft" : "published",
+          )
+        }
+      >
         <div className="space-y-6">
           {/* POSTING TYPE */}
-          <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-7">
+          <section className="rounded-2xl border border-[#E4E7EF] bg-white p-5 shadow-sm sm:p-7">
             <SectionHeader
               icon={BriefcaseBusiness}
               title="What are you posting?"
@@ -517,15 +758,15 @@ export default function CreateJob() {
                     }
                     className={`group flex items-start gap-4 rounded-2xl border p-5 text-left transition-all ${
                       active
-                        ? "border-orange-400 bg-orange-50/70 ring-2 ring-orange-100"
-                        : "border-zinc-200 hover:border-zinc-300 hover:bg-zinc-50"
+                        ? "border-[#1936B8] bg-[#F3F5FF] ring-2 ring-[#1936B8]/10"
+                        : "border-[#E4E7EF] hover:border-[#B8C5E8] hover:bg-[#FAFBFF]"
                     }`}
                   >
                     <div
                       className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${
                         active
-                          ? "bg-orange-500 text-white"
-                          : "bg-zinc-100 text-zinc-500 group-hover:bg-orange-50 group-hover:text-orange-600"
+                          ? "bg-[#1936B8] text-white"
+                          : "bg-[#F0F2F7] text-zinc-500 group-hover:bg-[#EEF2FF] group-hover:text-[#1936B8]"
                       }`}
                     >
                       {internship ? (
@@ -536,7 +777,8 @@ export default function CreateJob() {
                     </div>
 
                     <div className="flex-1">
-                      <p className="font-bold text-zinc-900">{option.label}</p>
+                      <p className="font-bold text-[#202033]">{option.label}</p>
+
                       <p className="mt-1 text-xs leading-5 text-zinc-500">
                         {internship
                           ? "Offer students practical experience and learning opportunities."
@@ -545,12 +787,14 @@ export default function CreateJob() {
                     </div>
 
                     <span
-                      className={`mt-1 h-4 w-4 rounded-full border-2 ${
+                      className={`mt-1 flex h-5 w-5 items-center justify-center rounded-full border ${
                         active
-                          ? "border-orange-500 bg-orange-500 ring-2 ring-orange-200"
+                          ? "border-[#1936B8] bg-[#1936B8] text-white"
                           : "border-zinc-300"
                       }`}
-                    />
+                    >
+                      {active && <CheckCircle2 size={14} />}
+                    </span>
                   </button>
                 );
               })}
@@ -560,7 +804,7 @@ export default function CreateJob() {
           </section>
 
           {/* BASIC INFORMATION */}
-          <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-7">
+          <section className="rounded-2xl border border-[#E4E7EF] bg-white p-5 shadow-sm sm:p-7">
             <SectionHeader
               icon={FileText}
               title="Basic Information"
@@ -590,11 +834,11 @@ export default function CreateJob() {
                   name="category_id"
                   value={form.category_id}
                   onChange={handleChange}
-                  options={categories}
+                  options={orderedCategories}
                   placeholder={
                     isLoadingCategories
                       ? "Loading categories..."
-                      : "Select a category"
+                      : "Select a job category"
                   }
                   disabled={isLoadingCategories}
                   required
@@ -602,15 +846,19 @@ export default function CreateJob() {
                 />
               </div>
 
-              <FormField label="Assign Recruiter">
+              <FormField
+                label="Assign Recruiter"
+                error={errors.assigned_recruiter_id}
+              >
                 <div className="relative">
                   <select
                     name="assigned_recruiter_id"
                     value={form.assigned_recruiter_id}
                     onChange={handleChange}
-                    className={`${inputClass} appearance-none pr-10`}
+                    className={`${inputClass} cursor-pointer appearance-none pr-10`}
                   >
                     <option value="">Select a recruiter (optional)</option>
+
                     {recruiters.map((recruiter) => (
                       <option key={recruiter.id} value={recruiter.id}>
                         {recruiter.first_name} {recruiter.last_name} (
@@ -618,17 +866,37 @@ export default function CreateJob() {
                       </option>
                     ))}
                   </select>
+
                   <ChevronDown
                     size={16}
                     className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400"
                   />
                 </div>
               </FormField>
+
+              {isOtherCategory && (
+                <div className="sm:col-span-2">
+                  <FormField
+                    label="Custom Job Category"
+                    name="custom_category_name"
+                    value={form.custom_category_name}
+                    onChange={handleChange}
+                    placeholder="e.g. Technical Writing"
+                    required
+                    error={errors.custom_category_name}
+                  />
+
+                  <p className="mt-1.5 text-xs text-zinc-400">
+                    Enter the professional field that best describes this
+                    opportunity.
+                  </p>
+                </div>
+              )}
             </div>
           </section>
 
           {/* DESCRIPTION */}
-          <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-7">
+          <section className="rounded-2xl border border-[#E4E7EF] bg-white p-5 shadow-sm sm:p-7">
             <SectionHeader
               icon={FileText}
               title={isInternship ? "Internship Overview" : "Job Description"}
@@ -665,7 +933,7 @@ export default function CreateJob() {
           </section>
 
           {/* WORK INFORMATION */}
-          <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-7">
+          <section className="rounded-2xl border border-[#E4E7EF] bg-white p-5 shadow-sm sm:p-7">
             <SectionHeader
               icon={Building2}
               title="Work Information"
@@ -680,6 +948,8 @@ export default function CreateJob() {
                   value={form.location}
                   onChange={handleChange}
                   placeholder="e.g. Yangon, Myanmar"
+                  required
+                  error={errors.location}
                 />
               </div>
 
@@ -691,6 +961,8 @@ export default function CreateJob() {
                     value={form.employment_type_id}
                     onChange={handleChange}
                     options={employmentTypes}
+                    placeholder="Select employment type"
+                    error={errors.employment_type_id}
                   />
 
                   <SelectField
@@ -699,6 +971,8 @@ export default function CreateJob() {
                     value={form.experience_level_id}
                     onChange={handleChange}
                     options={experienceLevels}
+                    placeholder="Select experience level"
+                    error={errors.experience_level_id}
                   />
                 </>
               )}
@@ -709,6 +983,9 @@ export default function CreateJob() {
                 value={form.work_type_id}
                 onChange={handleChange}
                 options={workTypes}
+                placeholder="Select work arrangement"
+                required
+                error={errors.work_type_id}
               />
 
               <FormField
@@ -726,7 +1003,7 @@ export default function CreateJob() {
 
           {/* INTERNSHIP DETAILS */}
           {isInternship && (
-            <section className="rounded-2xl border border-orange-200 bg-white p-5 shadow-sm sm:p-7">
+            <section className="rounded-2xl border border-[#DCE4FA] bg-white p-5 shadow-sm sm:p-7">
               <SectionHeader
                 icon={GraduationCap}
                 title="Internship Details"
@@ -741,20 +1018,12 @@ export default function CreateJob() {
                   onChange={handleChange}
                   required
                   error={errors.internship_duration}
-                  options={[
-                    { value: "1 month", label: "1 Month" },
-                    { value: "2 months", label: "2 Months" },
-                    { value: "3 months", label: "3 Months" },
-                    { value: "4 months", label: "4 Months" },
-                    { value: "5 months", label: "5 Months" },
-                    { value: "6 months", label: "6 Months" },
-                    { value: "9 months", label: "9 Months" },
-                    { value: "12 months", label: "12 Months" },
-                  ]}
+                  placeholder="Select duration"
+                  options={durationOptions}
                 />
 
                 <SelectField
-                  label="Internship Compensation"
+                  label="Compensation"
                   name="internship_payment_status"
                   value={form.internship_payment_status}
                   onChange={handleChange}
@@ -763,6 +1032,7 @@ export default function CreateJob() {
                     { value: "unpaid", label: "Unpaid Internship" },
                   ]}
                   required
+                  placeholder="Select compensation"
                 />
 
                 <div className="sm:col-span-2">
@@ -792,7 +1062,7 @@ export default function CreateJob() {
           )}
 
           {/* RESPONSIBILITIES & QUALIFICATIONS */}
-          <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-7">
+          <section className="rounded-2xl border border-[#E4E7EF] bg-white p-5 shadow-sm sm:p-7">
             <SectionHeader
               icon={BookOpen}
               title="Responsibilities & Requirements"
@@ -833,8 +1103,8 @@ export default function CreateJob() {
           </section>
 
           {/* COMPENSATION */}
-          {(!isInternship || form.internship_payment_status === "paid") && (
-            <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-7">
+          {isPaidInternship && (
+            <section className="rounded-2xl border border-[#E4E7EF] bg-white p-5 shadow-sm sm:p-7">
               <SectionHeader
                 icon={Wallet}
                 title={
@@ -842,14 +1112,14 @@ export default function CreateJob() {
                 }
                 description={
                   isInternship
-                    ? "Provide the stipend details for this paid internship."
-                    : "Provide the expected salary range and payment terms."
+                    ? "Set the stipend range and payment frequency for this internship."
+                    : "Provide the expected salary range and payment terms for this position."
                 }
               />
 
               <div className="grid gap-5 sm:grid-cols-2">
                 <FormField
-                  label={isInternship ? "Minimum Stipend" : "Minimum Salary"}
+                  label="Minimum Amount"
                   name="payment_min"
                   value={form.payment_min}
                   onChange={handleChange}
@@ -861,7 +1131,7 @@ export default function CreateJob() {
                 />
 
                 <FormField
-                  label={isInternship ? "Maximum Stipend" : "Maximum Salary"}
+                  label="Maximum Amount"
                   name="payment_max"
                   value={form.payment_max}
                   onChange={handleChange}
@@ -878,6 +1148,7 @@ export default function CreateJob() {
                   value={form.currency}
                   onChange={handleChange}
                   options={currencies}
+                  placeholder="Select currency"
                 />
 
                 <SelectField
@@ -886,28 +1157,37 @@ export default function CreateJob() {
                   value={form.payment_type_id}
                   onChange={handleChange}
                   options={paymentTypes}
+                  placeholder="Select payment type"
+                  error={errors.payment_type_id}
                 />
 
                 <SelectField
-                  label="Payment Period"
+                  label="Payment Frequency"
                   name="payment_period_id"
                   value={form.payment_period_id}
                   onChange={handleChange}
                   options={paymentPeriods}
+                  placeholder="Select payment frequency"
+                  error={errors.payment_period_id}
                 />
               </div>
 
-              {getError("payment_max")}
+              <p className="mt-4 text-xs leading-5 text-zinc-400">
+                You can leave the salary range empty if the compensation is
+                negotiable.
+              </p>
             </section>
           )}
 
           {isInternship && form.internship_payment_status === "unpaid" && (
             <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
               <Info size={18} className="mt-0.5 shrink-0 text-amber-600" />
+
               <div>
                 <p className="text-sm font-bold text-amber-900">
                   Unpaid internship
                 </p>
+
                 <p className="mt-1 text-xs leading-5 text-amber-800">
                   Applicants will be informed that this internship does not
                   provide financial compensation.
@@ -917,7 +1197,7 @@ export default function CreateJob() {
           )}
 
           {/* APPLICATION DETAILS */}
-          <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-7">
+          <section className="rounded-2xl border border-[#E4E7EF] bg-white p-5 shadow-sm sm:p-7">
             <SectionHeader
               icon={CalendarDays}
               title="Application Details"
@@ -925,23 +1205,21 @@ export default function CreateJob() {
             />
 
             <div className="grid gap-5 sm:grid-cols-2">
-              <div>
-                <FormField
-                  label="Application Deadline"
-                  name="application_deadline"
-                  value={form.application_deadline}
-                  onChange={handleChange}
-                  type="date"
-                  min={new Date().toLocaleDateString("en-CA")}
-                  error={errors.application_deadline}
-                />
-              </div>
+              <FormField
+                label="Application Deadline"
+                name="application_deadline"
+                value={form.application_deadline}
+                onChange={handleChange}
+                type="date"
+                min={new Date().toLocaleDateString("en-CA")}
+                error={errors.application_deadline}
+              />
             </div>
           </section>
         </div>
 
         {/* FORM ACTIONS */}
-        <div className="mt-7 flex flex-col-reverse justify-between gap-4 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:px-7">
+        <div className="mt-7 flex flex-col-reverse justify-between gap-4 rounded-2xl border border-[#E4E7EF] bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:px-7">
           <button
             type="button"
             onClick={() => navigate("/company/jobs")}
@@ -955,7 +1233,7 @@ export default function CreateJob() {
               type="button"
               disabled={isSubmitting}
               onClick={(event) => handleSubmit(event, "draft")}
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-zinc-200 px-5 text-sm font-bold text-zinc-700 transition hover:bg-zinc-50 disabled:opacity-50"
+              className={secondaryButtonClass}
             >
               <Save size={16} />
               Save as Draft
@@ -964,10 +1242,17 @@ export default function CreateJob() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-orange-500 px-6 text-sm font-bold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
+              className={primaryButtonClass}
             >
               <Send size={16} />
-              {isSubmitting ? "Submitting..." : "Publish Opportunity"}
+
+              {isSubmitting
+                ? isEditing
+                  ? "Saving..."
+                  : "Submitting..."
+                : isEditing
+                  ? "Save Changes"
+                  : "Publish Opportunity"}
             </button>
           </div>
         </div>

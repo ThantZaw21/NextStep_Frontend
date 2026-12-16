@@ -1,77 +1,28 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import axiosClient from "../../../../services/axios";
+import JobDetails from "./JobDetails";
+
 import {
   Search,
   MapPin,
-  Bookmark,
-  ArrowUpRight,
-  SlidersHorizontal,
-  Building2,
-  Clock3,
   BriefcaseBusiness,
-  Sparkles,
-  X,
-  Check,
-  RotateCcw,
+  Clock3,
+  Building2,
   ChevronDown,
-  Filter,
   LoaderCircle,
+  RotateCcw,
+  X,
+  SlidersHorizontal,
+  CalendarDays,
+  Check,
+  Sparkles,
+  ChevronRight,
 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
 
-/* =====================================================
-   PAYMENT DISPLAY HELPER
-===================================================== */
-
-function getPaymentDetails(job) {
-  const salary = job.salary;
-
-  if (!salary) {
-    return {
-      label: "Salary",
-      amount: "Not specified",
-    };
-  }
-
-  if (salary.type === "Negotiable") {
-    return { label: "Salary", amount: "Negotiable" };
-  }
-
-  if (salary.type === "Unpaid") {
-    return { label: "Compensation", amount: "Unpaid" };
-  }
-
-  if (salary.minimum == null && salary.maximum == null) {
-    return {
-      label: salary.period || "Salary",
-      amount: "Salary not specified",
-    };
-  }
-
-  const formatAmount = (amount) =>
-    `${Number(amount).toLocaleString("en-US")} ${salary.currency || ""}`;
-
-  let amount;
-
-  if (
-    salary.minimum != null &&
-    salary.maximum != null &&
-    Number(salary.minimum) !== Number(salary.maximum)
-  ) {
-    amount = `${formatAmount(salary.minimum)} - ${formatAmount(salary.maximum)}`;
-  } else {
-    amount = formatAmount(salary.minimum ?? salary.maximum);
-  }
-
-  return {
-    label: salary.period || "Salary",
-    amount,
-  };
-}
-
-/* =====================================================
-   FILTER CONFIGURATION
-===================================================== */
+// --------------------------------------------------
+// FILTER CONFIGURATION
+// --------------------------------------------------
 
 const initialFilters = {
   jobType: [],
@@ -84,940 +35,1173 @@ const initialFilters = {
 const filterGroups = [
   {
     key: "jobType",
-    title: "Job Type",
-    description: "Choose your employment type",
+    title: "Employment Type",
     options: ["Full-time", "Part-time", "Contract"],
+    icon: BriefcaseBusiness,
   },
   {
     key: "experience",
     title: "Experience Level",
-    description: "Select your experience",
     options: ["Entry Level", "Junior Level", "Mid Level", "Senior Level"],
+    icon: Sparkles,
   },
   {
     key: "workplace",
     title: "Workplace",
-    description: "Choose your work arrangement",
     options: ["On-site", "Hybrid", "Remote"],
+    icon: Building2,
   },
 ];
 
-const normalizeFilterValue = (value) =>
-  String(value || "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
+const dateOptions = ["Any time", "24 hours", "7 days", "30 days"];
+
+// --------------------------------------------------
+// HELPER FUNCTIONS
+// --------------------------------------------------
+
+const getJobsFromResponse = (response) => {
+  const payload = response?.data?.data ?? response?.data ?? response;
+
+  if (Array.isArray(payload)) return payload;
+
+  return payload?.data ?? payload?.jobs ?? [];
+};
+
+const getLastPage = (response) => {
+  const payload = response?.data?.data ?? response?.data ?? response;
+
+  return Number(payload?.meta?.last_page ?? payload?.last_page ?? 1);
+};
+
+const normalizeValue = (value) => {
+  if (!value) return "";
+
+  if (typeof value === "object") {
+    return String(value.label ?? value.name ?? value.value ?? "").toLowerCase();
+  }
+
+  return String(value).toLowerCase();
+};
 
 const matchesAnyLabel = (value, selectedValues) => {
-  const normalizedValue = normalizeFilterValue(value);
+  if (!selectedValues.length) return true;
 
-  return selectedValues.some(
-    (selected) => normalizeFilterValue(selected) === normalizedValue,
-  );
+  const normalized = normalizeValue(value);
+
+  return selectedValues.some((item) => normalized === item.toLowerCase());
+};
+
+const getPostedDate = (job) => {
+  const date = new Date(job.created_at ?? job.posted_at);
+
+  return Number.isNaN(date.getTime()) ? null : date;
 };
 
 const isRegularJob = (job) => {
-  const type = normalizeFilterValue(job.job_type || job.jobType || job.type);
-  return type === "job";
+  const type = normalizeValue(job.job_type ?? job.jobType);
+
+  return !type.includes("internship");
 };
 
-/* =====================================================
-   COMPANY LOGO
-===================================================== */
+const getCompanyName = (job) =>
+  job.company?.name ?? job.company_name ?? "Company";
 
-function CompanyLogo({ company, logo }) {
-  const [imageError, setImageError] = useState(false);
+const getJobDescription = (job) => {
+  const description = job.description ?? job.job_description ?? "";
+
+  return typeof description === "string"
+    ? description.replace(/<[^>]*>/g, "").trim()
+    : "";
+};
+
+const getLocation = (job) => {
+  if (typeof job.location === "string") {
+    return job.location;
+  }
 
   return (
-    <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#E4E4E7] bg-[#FAFAFA]">
-      {!imageError && logo ? (
-        <img
-          src={logo}
-          alt={`${company} logo`}
-          className="h-full w-full object-contain p-2.5"
-          onError={() => setImageError(true)}
-        />
-      ) : (
-        <Building2 size={23} className="text-[#F97316]" />
-      )}
-    </div>
+    job.location?.name ??
+    job.city?.name ??
+    job.location_name ??
+    "Location not specified"
   );
-}
+};
 
-/* =====================================================
-   SIDEBAR FILTER GROUP
-===================================================== */
+const getJobType = (job) =>
+  job.employment_type?.label ??
+  job.employmentType?.label ??
+  job.employment_type?.name ??
+  job.employment_type ??
+  job.job_type?.label ??
+  job.jobType?.label ??
+  job.job_type ??
+  "Not specified";
 
-function FilterSection({ title, description, options, selected, onToggle }) {
-  const [expanded, setExpanded] = useState(true);
+const getExperience = (job) =>
+  job.experience_level?.label ??
+  job.experienceLevel?.label ??
+  job.experience_level?.name ??
+  job.experience_level ??
+  "Not specified";
+
+const getWorkplace = (job) =>
+  job.work_type?.label ??
+  job.workType?.label ??
+  job.work_type?.name ??
+  job.work_type ??
+  "Not specified";
+
+const getLogo = (job) =>
+  job.company?.logo_url ?? job.company?.logo ?? job.company_logo ?? null;
+
+const getSalary = (job) => {
+  const salary = job.salary;
+
+  if (!salary) return null;
+
+  if (typeof salary === "string") return salary;
+
+  const min = salary.minimum;
+  const max = salary.maximum;
+  const currency = salary.currency || "MMK";
+  const period = salary.period;
+
+  if (salary.type?.toLowerCase() === "unpaid") return "Unpaid";
+  if (salary.type?.toLowerCase() === "negotiable") return "Negotiable";
+
+  if (min == null && max == null) return null;
+
+  const formatAmount = (value) => Number(value).toLocaleString("en-US");
+
+  let amount;
+
+  if (min != null && max != null) {
+    amount =
+      Number(min) === Number(max)
+        ? formatAmount(min)
+        : `${formatAmount(min)} - ${formatAmount(max)}`;
+  } else if (min != null) {
+    amount = `From ${formatAmount(min)}`;
+  } else {
+    amount = `Up to ${formatAmount(max)}`;
+  }
+
+  return `${amount} ${currency}${period ? ` / ${period}` : ""}`;
+};
+
+const getActiveFilterCount = (filters) =>
+  filters.jobType.length +
+  filters.experience.length +
+  filters.workplace.length +
+  (filters.datePosted !== "Any time" ? 1 : 0);
+
+const formatPostedDate = (job) => {
+  const date = getPostedDate(job);
+
+  if (!date) return "Recently posted";
+
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+};
+
+// --------------------------------------------------
+// DROPDOWN FILTER COMPONENT
+// --------------------------------------------------
+
+function FilterDropdown({
+  title,
+  options,
+  selectedValues,
+  onToggle,
+  icon: Icon,
+}) {
+  const [open, setOpen] = useState(false);
+  const dropdownRef = useRef(null);
+
+  const selectedCount = selectedValues.length;
+
+  useEffect(() => {
+    const handleOutsideClick = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setOpen(false);
+      }
+    };
+
+    const handleEscape = (event) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
 
   return (
-    <section className="border-b border-[#E8E8EA] py-6 last:border-0">
-      {/* Header */}
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h3 className="text-[15px] font-bold tracking-tight text-[#18181B]">
-            {title}
-          </h3>
-
-          {description && (
-            <p className="mt-1.5 text-[13px] leading-relaxed text-[#888891]">
-              {description}
-            </p>
-          )}
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setExpanded((prev) => !prev)}
-          className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E8E8EA] text-[#71717A] transition hover:border-[#F97316] hover:text-[#F97316]"
-        >
-          <ChevronDown
-            size={17}
-            className={`transition-transform duration-300 ${
-              expanded ? "rotate-180" : ""
-            }`}
-          />
-        </button>
-      </div>
-
-      {/* Options */}
-      <div
-        className={`grid transition-all duration-300 ease-in-out ${
-          expanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+    <div ref={dropdownRef} className="relative min-w-0">
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        className={`flex h-11 w-full items-center justify-between gap-2 rounded-xl border px-3 text-left transition ${
+          open || selectedCount > 0
+            ? "border-[#BDB3FF] bg-[#F8F7FF]"
+            : "border-[#E4E1FA] bg-white hover:border-[#BDB3FF]"
         }`}
       >
-        <div className="overflow-hidden">
-          <div className="mt-5 space-y-1">
-            {options.map((option, index) => {
-              const checked = selected.includes(option);
+        <span className="flex min-w-0 items-center gap-2">
+          <Icon size={15} className="shrink-0 text-[#6D5EF8]" />
+
+          <span className="truncate text-xs font-semibold text-[#272343]">
+            {title}
+          </span>
+
+          {selectedCount > 0 && (
+            <span className="flex h-[19px] min-w-[19px] shrink-0 items-center justify-center rounded-md bg-[#6D5EF8] px-1 text-[10px] font-bold text-white">
+              {selectedCount}
+            </span>
+          )}
+        </span>
+
+        <ChevronDown
+          size={14}
+          className={`shrink-0 text-[#77738F] transition-transform ${
+            open ? "rotate-180" : ""
+          }`}
+        />
+      </button>
+
+      {open && (
+        <div className="absolute left-0 top-[calc(100%+8px)] z-50 w-full min-w-[210px] rounded-2xl border border-[#E4E1FA] bg-white p-2 shadow-[0_12px_35px_rgba(15,11,46,0.12)]">
+          <div className="flex items-center justify-between border-b border-[#F0EEF8] px-3 py-2.5">
+            <span className="text-xs font-bold text-[#0F0B2E]">{title}</span>
+
+            {selectedCount > 0 && (
+              <span className="text-[10px] font-semibold text-[#6D5EF8]">
+                {selectedCount} selected
+              </span>
+            )}
+          </div>
+
+          <div className="space-y-1 py-2">
+            {options.map((option) => {
+              const selected = selectedValues.includes(option);
 
               return (
                 <button
                   key={option}
                   type="button"
                   onClick={() => onToggle(option)}
-                  aria-pressed={checked}
-                  className={`group flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left transition-all duration-200 ${
-                    checked ? "bg-[#FFF4EB]" : "hover:bg-[#F7F7F8]"
+                  className={`flex min-h-[42px] w-full items-center justify-between gap-3 rounded-xl px-3 text-left transition ${
+                    selected
+                      ? "bg-[#F0EEFF] text-[#5B4BE0]"
+                      : "text-[#625D7D] hover:bg-[#F8F7FF]"
                   }`}
                 >
-                  {/* Selection marker */}
+                  <span className="text-xs font-medium">{option}</span>
+
                   <span
-                    className={`flex h-[19px] w-[19px] shrink-0 items-center justify-center rounded-md border transition-all duration-200 ${
-                      checked
-                        ? "border-[#F97316] bg-[#F97316] text-white"
-                        : "border-[#D4D4D8] bg-white group-hover:border-[#F97316]"
+                    className={`flex h-[17px] w-[17px] shrink-0 items-center justify-center rounded-[5px] border transition ${
+                      selected
+                        ? "border-[#6D5EF8] bg-[#6D5EF8] text-white"
+                        : "border-[#D8D4EA] bg-white"
                     }`}
                   >
-                    {checked && <Check size={13} strokeWidth={3} />}
+                    {selected && <Check size={12} />}
                   </span>
+                </button>
+              );
+            })}
+          </div>
 
-                  {/* Option name */}
-                  <span
-                    className={`flex-1 text-[14px] transition-colors ${
-                      checked
-                        ? "font-semibold text-[#C2410C]"
-                        : "font-medium text-[#3F3F46] group-hover:text-[#18181B]"
-                    }`}
-                  >
-                    {option}
-                  </span>
+          {selectedCount > 0 && (
+            <div className="border-t border-[#F0EEF8] px-2 pt-2">
+              <button
+                type="button"
+                onClick={() => selectedValues.forEach(onToggle)}
+                className="w-full rounded-lg py-2 text-xs font-semibold text-[#77738F] transition hover:bg-[#F8F7FF] hover:text-[#5B4BE0]"
+              >
+                Clear selection
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 
-                  {/* Selected indicator */}
-                  {checked && (
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#EA580C]">
-                      Selected
-                    </span>
-                  )}
+// --------------------------------------------------
+// DATE POSTED DROPDOWN
+// --------------------------------------------------
+
+function DatePostedDropdown({ value, onChange }) {
+  const [open, setOpen] = useState(false);
+  const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    const handleOutsideClick = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setOpen(false);
+      }
+    };
+
+    const handleEscape = (event) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
+
+  return (
+    <div ref={dropdownRef} className="relative min-w-0">
+      <button
+        type="button"
+        onClick={() => setOpen((previous) => !previous)}
+        className={`flex h-11 w-full items-center justify-between gap-2 rounded-xl border px-3 transition ${
+          open || value !== "Any time"
+            ? "border-[#BDB3FF] bg-[#F8F7FF]"
+            : "border-[#E4E1FA] bg-white hover:border-[#BDB3FF]"
+        }`}
+      >
+        <span className="flex min-w-0 items-center gap-2">
+          <CalendarDays size={15} className="shrink-0 text-[#6D5EF8]" />
+
+          <span className="truncate text-xs font-semibold text-[#272343]">
+            {value === "Any time" ? "Date Posted" : value}
+          </span>
+        </span>
+
+        <ChevronDown
+          size={14}
+          className={`shrink-0 text-[#77738F] transition-transform ${
+            open ? "rotate-180" : ""
+          }`}
+        />
+      </button>
+
+      {open && (
+        <div className="absolute right-0 top-[calc(100%+8px)] z-50 w-full min-w-[190px] rounded-2xl border border-[#E4E1FA] bg-white p-2 shadow-[0_12px_35px_rgba(15,11,46,0.12)]">
+          <div className="border-b border-[#F0EEF8] px-3 py-2.5">
+            <span className="text-xs font-bold text-[#0F0B2E]">
+              Date Posted
+            </span>
+          </div>
+
+          <div className="space-y-1 py-2">
+            {dateOptions.map((option) => {
+              const selected = value === option;
+
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  onClick={() => {
+                    onChange(option);
+                    setOpen(false);
+                  }}
+                  className={`flex min-h-[42px] w-full items-center justify-between rounded-xl px-3 text-left transition ${
+                    selected
+                      ? "bg-[#F0EEFF] text-[#5B4BE0]"
+                      : "text-[#625D7D] hover:bg-[#F8F7FF]"
+                  }`}
+                >
+                  <span className="text-xs font-medium">{option}</span>
+
+                  {selected && <Check size={15} className="text-[#6D5EF8]" />}
                 </button>
               );
             })}
           </div>
         </div>
-      </div>
-
-      {/* Collapsed selection summary */}
-      {!expanded && selected.length > 0 && (
-        <p className="mt-3 text-[13px] font-medium text-[#EA580C]">
-          {selected.length} filter{selected.length > 1 ? "s" : ""} selected
-        </p>
       )}
-    </section>
-  );
-}
-
-/* =====================================================
-   JOB CARD
-===================================================== */
-
-function JobCard({ job }) {
-  const [saved, setSaved] = useState(false);
-  const navigate = useNavigate();
-  const payment = getPaymentDetails(job);
-
-  return (
-    <article className="group rounded-2xl border border-[#E4E4E7] bg-white p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#FED7AA] hover:shadow-[0_12px_35px_rgba(24,24,27,0.055)] sm:p-6">
-      <div className="flex items-start gap-4">
-        <CompanyLogo company={job.company} logo={job.logo} />
-
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="text-[13px] font-medium text-[#71717A]">
-              {job.company}
-            </p>
-
-            {job.featured && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF7ED] px-2.5 py-1 text-[10px] font-bold text-[#EA580C]">
-                <Sparkles size={10} />
-                Featured
-              </span>
-            )}
-          </div>
-
-          <h3 className="mt-1.5 text-[18px] font-bold leading-snug tracking-tight text-[#18181B] transition-colors group-hover:text-[#EA580C]">
-            {job.title}
-          </h3>
-
-          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-[12px] text-[#71717A]">
-            <span className="flex items-center gap-1.5">
-              <MapPin size={13} className="text-[#F97316]" />
-              {job.location}
-            </span>
-
-            <span className="flex items-center gap-1.5">
-              <BriefcaseBusiness size={13} />
-              {job.type}
-            </span>
-
-            <span className="flex items-center gap-1.5">
-              <Clock3 size={13} />
-              {job.workplace}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <p className="mt-5 text-[14px] leading-6 text-[#71717A]">
-        {job.description}
-      </p>
-
-      <div className="mt-4 flex flex-wrap gap-2">
-        {(job.skills || []).map((skill) => (
-          <span
-            key={skill}
-            className="rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] px-3 py-1.5 text-[11px] font-medium text-[#52525B]"
-          >
-            {skill}
-          </span>
-        ))}
-      </div>
-
-      <div className="mt-5 flex flex-wrap items-end justify-between gap-4 border-t border-[#F1F1F2] pt-5">
-        <div>
-          <p className="text-[11px] font-medium text-[#A1A1AA]">
-            {payment.label}
-          </p>
-
-          <p className="mt-1 text-[15px] font-bold tracking-tight text-[#18181B]">
-            {payment.amount}
-          </p>
-
-          <p className="mt-1.5 text-[11px] text-[#A1A1AA]">
-            Posted {job.posted}
-          </p>
-        </div>
-
-        <button
-          type="button"
-          className="group/button inline-flex items-center gap-2 rounded-full bg-[#18181B] py-2 pl-5 pr-2 text-[12px] font-semibold text-white transition-all duration-300 hover:bg-[#F97316]"
-          onClick={() =>
-            navigate(`/jobs/${job.id}`, {
-              state: { job },
-            })
-          }
-        >
-          View Details
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#F97316] transition-all duration-300 group-hover/button:rotate-45 group-hover/button:bg-white group-hover/button:text-[#F97316]">
-            <ArrowUpRight size={14} />
-          </span>
-        </button>
-      </div>
-    </article>
-  );
-}
-
-/* =====================================================
-   LOADING SKELETON
-===================================================== */
-
-function JobSkeleton() {
-  return (
-    <div className="animate-pulse rounded-2xl border border-[#E4E4E7] bg-white p-6">
-      <div className="flex items-start gap-4">
-        <div className="h-14 w-14 shrink-0 rounded-2xl bg-[#F1F1F2]" />
-
-        <div className="flex-1 space-y-3 pt-1">
-          <div className="h-3 w-32 rounded bg-[#F1F1F2]" />
-          <div className="h-5 w-48 max-w-full rounded bg-[#F1F1F2]" />
-          <div className="h-3 w-56 max-w-full rounded bg-[#F1F1F2]" />
-        </div>
-      </div>
-
-      <div className="mt-6 space-y-2">
-        <div className="h-3 w-full rounded bg-[#F1F1F2]" />
-        <div className="h-3 w-4/5 rounded bg-[#F1F1F2]" />
-      </div>
-
-      <div className="mt-6 flex justify-between border-t border-[#F1F1F2] pt-5">
-        <div className="space-y-2">
-          <div className="h-3 w-16 rounded bg-[#F1F1F2]" />
-          <div className="h-4 w-36 rounded bg-[#F1F1F2]" />
-        </div>
-
-        <div className="h-9 w-28 rounded-full bg-[#F1F1F2]" />
-      </div>
     </div>
   );
 }
 
-/* =====================================================
-   MAIN FIND JOBS PAGE
-===================================================== */
+// --------------------------------------------------
+// MAIN COMPONENT
+// --------------------------------------------------
 
 export default function FindJobs() {
-  const [search, setSearch] = useState("");
-  const [location, setLocation] = useState("");
-  const [filters, setFilters] = useState(initialFilters);
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const navigate = useNavigate();
+
+  // --------------------------------------------------
+  // STATE
+  // --------------------------------------------------
 
   const [jobs, setJobs] = useState([]);
+  const [selectedJobId, setSelectedJobId] = useState(null);
+
+  const [keyword, setKeyword] = useState("");
+  const [searchText, setSearchText] = useState("");
+  const [location, setLocation] = useState("");
+
+  const [filters, setFilters] = useState(initialFilters);
+
   const [loading, setLoading] = useState(true);
-  const [searching, setSearching] = useState(false);
   const [error, setError] = useState("");
 
-  const [currentTime, setCurrentTime] = useState(() => Date.now());
+  const [showSearchPanel, setShowSearchPanel] = useState(true);
 
-  // Prevent subsequent searches from replacing the existing job list.
-  const hasLoaded = useRef(false);
+  const searchTimer = useRef(null);
+  const lastScrollY = useRef(
+    typeof window !== "undefined" ? window.scrollY : 0,
+  );
 
-  /* =====================================================
-     FETCH JOBS
-  ===================================================== */
+  // --------------------------------------------------
+  // FETCH ALL JOB PAGES
+  // --------------------------------------------------
 
   const fetchJobs = useCallback(async () => {
+    setLoading(true);
+    setError("");
+
     try {
-      if (!hasLoaded.current) {
-        setLoading(true);
-      } else {
-        setSearching(true);
-      }
-
-      setError("");
-
-      const params = { page: 1 };
-
-      if (search.trim()) {
-        params.search = search.trim();
-      }
-
-      if (location.trim()) {
-        params.location = location.trim();
-      }
-
       const firstResponse = await axiosClient.get("/v1/jobs", {
-        params,
+        params: { page: 1 },
       });
 
-      const jobsData = Array.isArray(firstResponse.data)
-        ? [...firstResponse.data]
-        : [...(firstResponse.data.data || [])];
+      const lastPage = getLastPage(firstResponse);
 
-      const lastPage = Number(firstResponse.data.meta?.last_page || 1);
+      let allJobs = getJobsFromResponse(firstResponse);
 
-      for (let page = 2; page <= lastPage; page += 1) {
-        const response = await axiosClient.get("/v1/jobs", {
-          params: { ...params, page },
+      if (lastPage > 1) {
+        const remainingRequests = [];
+
+        for (let page = 2; page <= lastPage; page++) {
+          remainingRequests.push(
+            axiosClient.get("/v1/jobs", {
+              params: { page },
+            }),
+          );
+        }
+
+        const remainingResponses = await Promise.all(remainingRequests);
+
+        remainingResponses.forEach((response) => {
+          allJobs = [...allJobs, ...getJobsFromResponse(response)];
         });
-
-        jobsData.push(...(response.data.data || []));
       }
 
-      const jobData = jobsData.filter(isRegularJob).map((job) => ({
-        ...job,
-        companyId: job.company?.id,
-        company: job.company?.name || "Unknown Company",
-        logo: job.company?.logo_url || null,
-        type:
-          job.employment_type ||
-          (normalizeFilterValue(job.job_type) !== "job"
-            ? job.job_type
-            : null) ||
-          "Not specified",
-        workplace: job.work_type || "Not specified",
-        experience: job.experience_level || "Not specified",
-        skills: [],
-        posted: job.created_at
-          ? new Date(job.created_at).toLocaleDateString()
-          : "Recently",
-        featured: false,
-      }));
+      const regularJobs = allJobs.filter(isRegularJob);
 
-      setCurrentTime(Date.now());
-      setJobs(jobData);
-    } catch (err) {
-      console.error("Failed to fetch jobs:", err);
+      setJobs(regularJobs);
+
+      setSelectedJobId((currentId) => {
+        if (
+          currentId &&
+          regularJobs.some((job) => String(job.id) === String(currentId))
+        ) {
+          return currentId;
+        }
+
+        return regularJobs[0]?.id ?? null;
+      });
+    } catch (requestError) {
+      console.error("Failed to fetch jobs:", requestError);
 
       setError(
-        err.response?.data?.message || "Unable to load jobs. Please try again.",
+        requestError?.response?.data?.message ??
+          "Unable to load jobs. Please try again.",
       );
     } finally {
-      hasLoaded.current = true;
       setLoading(false);
-      setSearching(false);
     }
-  }, [search, location]);
+  }, []);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      fetchJobs();
-    }, 350);
-
-    return () => window.clearTimeout(timer);
+    fetchJobs();
   }, [fetchJobs]);
 
-  /* =====================================================
-     FILTER HANDLERS
-  ===================================================== */
+  // --------------------------------------------------
+  // DEBOUNCED KEYWORD SEARCH
+  // --------------------------------------------------
 
-  const handleFilterChange = (category, value) => {
-    setFilters((previous) => ({
-      ...previous,
-      [category]: previous[category].includes(value)
-        ? previous[category].filter((item) => item !== value)
-        : [...previous[category], value],
-    }));
-  };
+  useEffect(() => {
+    searchTimer.current = setTimeout(() => {
+      setKeyword(searchText.trim());
+    }, 350);
 
-  const handleSelectChange = (category, value) => {
-    setFilters((previous) => ({
-      ...previous,
-      [category]: value,
-    }));
-  };
+    return () => clearTimeout(searchTimer.current);
+  }, [searchText]);
 
-  const clearAllFilters = () => {
+  // --------------------------------------------------
+  // SEARCH PANEL SCROLL BEHAVIOR
+  // Hide when scrolling DOWN.
+  // Show when scrolling UP.
+  // --------------------------------------------------
+
+  useEffect(() => {
+    lastScrollY.current = window.scrollY;
+
+    const handleScroll = () => {
+      const currentScrollY = window.scrollY;
+      const previousScrollY = lastScrollY.current;
+      const difference = currentScrollY - previousScrollY;
+
+      // Always show the search panel near the top.
+      if (currentScrollY <= 100) {
+        setShowSearchPanel(true);
+      } else if (difference > 5) {
+        // Scrolling down: hide the search panel.
+        setShowSearchPanel(false);
+      } else if (difference < -5) {
+        // Scrolling up: show the search panel.
+        setShowSearchPanel(true);
+      }
+
+      lastScrollY.current = currentScrollY;
+    };
+
+    window.addEventListener("scroll", handleScroll, {
+      passive: true,
+    });
+
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+    };
+  }, []);
+
+  // --------------------------------------------------
+  // FILTER HANDLERS
+  // --------------------------------------------------
+
+  const toggleFilter = useCallback((group, value) => {
+    setFilters((previous) => {
+      const currentValues = previous[group];
+
+      const updatedValues = currentValues.includes(value)
+        ? currentValues.filter((item) => item !== value)
+        : [...currentValues, value];
+
+      return {
+        ...previous,
+        [group]: updatedValues,
+      };
+    });
+  }, []);
+
+  const resetFilters = () => {
     setFilters(initialFilters);
+    setSearchText("");
+    setKeyword("");
+    setLocation("");
   };
 
-  const activeFilterCount =
-    filters.jobType.length +
-    filters.experience.length +
-    filters.workplace.length +
-    (filters.datePosted !== "Any time" ? 1 : 0);
-
-  /* =====================================================
-     CLIENT-SIDE FILTERING AND SORTING
-  ===================================================== */
+  // --------------------------------------------------
+  // FILTER AND SORT JOBS
+  // --------------------------------------------------
 
   const filteredJobs = useMemo(() => {
-    let result = jobs.filter((job) => {
-      const jobTypes = [job.employment_type, job.job_type];
+    let result = [...jobs];
 
-      const matchesJobType =
-        filters.jobType.length === 0 ||
-        filters.jobType.some((selected) =>
-          jobTypes.some((type) => matchesAnyLabel(type, [selected])),
-        );
+    if (keyword) {
+      const search = keyword.toLowerCase();
 
-      const matchesExperience =
-        filters.experience.length === 0 ||
-        matchesAnyLabel(job.experience_level, filters.experience);
+      result = result.filter((job) => {
+        const searchableText = [
+          job.title,
+          getCompanyName(job),
+          getJobDescription(job),
+          getLocation(job),
+          job.category?.name,
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
 
-      const matchesWorkplace =
-        filters.workplace.length === 0 ||
-        matchesAnyLabel(job.work_type, filters.workplace);
+        return searchableText.includes(search);
+      });
+    }
 
-      const postedAt = job.created_at ? new Date(job.created_at) : null;
+    if (location.trim()) {
+      const searchLocation = location.trim().toLowerCase();
 
-      const daysByFilter = {
+      result = result.filter((job) =>
+        getLocation(job).toLowerCase().includes(searchLocation),
+      );
+    }
+
+    result = result.filter((job) =>
+      matchesAnyLabel(getJobType(job), filters.jobType),
+    );
+
+    result = result.filter((job) =>
+      matchesAnyLabel(getExperience(job), filters.experience),
+    );
+
+    result = result.filter((job) =>
+      matchesAnyLabel(getWorkplace(job), filters.workplace),
+    );
+
+    if (filters.datePosted !== "Any time") {
+      const days = {
         "24 hours": 1,
         "7 days": 7,
         "30 days": 30,
-      };
+      }[filters.datePosted];
 
-      const maxAgeInDays = daysByFilter[filters.datePosted];
+      if (days) {
+        const cutoff = new Date();
+        cutoff.setDate(cutoff.getDate() - days);
 
-      const matchesDate =
-        !maxAgeInDays ||
-        (postedAt &&
-          !Number.isNaN(postedAt.getTime()) &&
-          postedAt >= currentTime - maxAgeInDays * 24 * 60 * 60 * 1000);
+        result = result.filter((job) => {
+          const postedDate = getPostedDate(job);
 
-      return (
-        matchesJobType && matchesExperience && matchesWorkplace && matchesDate
-      );
-    });
+          return postedDate && postedDate >= cutoff;
+        });
+      }
+    }
 
-    if (filters.sortBy === "Oldest") {
+    if (filters.sortBy === "Newest") {
       result.sort(
-        (first, second) =>
-          new Date(first.created_at || 0) - new Date(second.created_at || 0),
+        (a, b) =>
+          (getPostedDate(b)?.getTime() ?? 0) -
+          (getPostedDate(a)?.getTime() ?? 0),
       );
-    } else if (filters.sortBy === "Relevance" && search.trim()) {
-      const term = normalizeFilterValue(search);
-
-      const getRelevance = (job) => {
-        const title = normalizeFilterValue(job.title);
-        const company = normalizeFilterValue(job.company);
-        const description = normalizeFilterValue(job.description);
-
-        return (
-          (title.includes(term) ? 3 : 0) +
-          (company.includes(term) ? 2 : 0) +
-          (description.includes(term) ? 1 : 0)
-        );
-      };
-
+    } else if (filters.sortBy === "Oldest") {
       result.sort(
-        (first, second) =>
-          getRelevance(second) - getRelevance(first) ||
-          new Date(second.created_at || 0) - new Date(first.created_at || 0),
-      );
-    } else {
-      result.sort(
-        (first, second) =>
-          new Date(second.created_at || 0) - new Date(first.created_at || 0),
+        (a, b) =>
+          (getPostedDate(a)?.getTime() ?? 0) -
+          (getPostedDate(b)?.getTime() ?? 0),
       );
     }
 
     return result;
-  }, [
-    jobs,
-    currentTime,
-    search,
-    filters.jobType,
-    filters.experience,
-    filters.workplace,
-    filters.datePosted,
-    filters.sortBy,
-  ]);
+  }, [jobs, keyword, location, filters]);
 
-  /* =====================================================
-     SIDEBAR CONTENT
-  ===================================================== */
+  // --------------------------------------------------
+  // KEEP SELECTED JOB VALID
+  // --------------------------------------------------
 
-  const filterContent = (
-    <div className="overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white shadow-[0_4px_24px_rgba(24,24,27,0.035)]">
-      {/* Filter Header */}
-      <div className="sticky top-0 z-10 border-b border-[#F1F1F2] bg-white px-5 py-5">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFF7ED] text-[#F97316]">
-              <SlidersHorizontal size={17} />
-            </div>
+  useEffect(() => {
+    if (!filteredJobs.length) {
+      setSelectedJobId(null);
+      return;
+    }
 
-            <div>
-              <h2 className="text-[15px] font-bold tracking-tight text-[#18181B]">
-                Filters
-              </h2>
+    const selectedExists = filteredJobs.some(
+      (job) => String(job.id) === String(selectedJobId),
+    );
 
-              <p className="mt-0.5 text-[11px] text-[#A1A1AA]">
-                Refine your opportunities
-              </p>
-            </div>
-          </div>
+    if (!selectedExists) {
+      setSelectedJobId(filteredJobs[0].id);
+    }
+  }, [filteredJobs, selectedJobId]);
 
-          {activeFilterCount > 0 && (
-            <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[#FFF0E5] px-2 text-[11px] font-bold text-[#EA580C]">
-              {activeFilterCount}
-            </span>
-          )}
+  // --------------------------------------------------
+  // SELECT JOB
+  // --------------------------------------------------
+
+  const handleSelectJob = (job) => {
+    setSelectedJobId(job.id);
+
+    if (window.matchMedia("(max-width: 1023px)").matches) {
+      navigate(`/jobs/${job.id}`, {
+        state: { job },
+      });
+    }
+  };
+
+  // --------------------------------------------------
+  // ACTIVE FILTERS
+  // --------------------------------------------------
+
+  const activeFilterCount = getActiveFilterCount(filters);
+
+  const hasSearch = Boolean(searchText.trim()) || Boolean(location.trim());
+
+  const hasActiveFilters = activeFilterCount > 0;
+
+  // --------------------------------------------------
+  // LOADING STATE
+  // --------------------------------------------------
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#FAFAFA]">
+        <div className="flex flex-col items-center gap-3">
+          <LoaderCircle size={34} className="animate-spin text-[#6D5EF8]" />
+
+          <p className="text-sm font-medium text-[#77738F]">
+            Finding opportunities for you...
+          </p>
         </div>
-
-        {activeFilterCount > 0 && (
-          <button
-            type="button"
-            onClick={clearAllFilters}
-            className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-[#FED7AA] bg-[#FFF7ED] py-2.5 text-[12px] font-semibold text-[#EA580C] transition hover:bg-[#FFEDD5]"
-          >
-            <RotateCcw size={13} />
-            Clear all filters
-          </button>
-        )}
       </div>
+    );
+  }
 
-      {/* Filter Groups */}
-      <div className="px-5">
-        {filterGroups.map((group) => (
-          <FilterSection
-            key={group.key}
-            title={group.title}
-            description={group.description}
-            options={group.options}
-            selected={filters[group.key]}
-            onToggle={(value) => handleFilterChange(group.key, value)}
-          />
-        ))}
+  // --------------------------------------------------
+  // ERROR STATE
+  // --------------------------------------------------
 
-        {/* Date Posted */}
-        <div className="border-b border-[#F1F1F2] py-5">
-          <div className="mb-3">
-            <h3 className="text-[13px] font-bold text-[#18181B]">
-              Date Posted
-            </h3>
-
-            <p className="mt-1 text-[11px] text-[#A1A1AA]">
-              How recently was it published?
-            </p>
+  if (error && !jobs.length) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#F5F4FF] px-5">
+        <div className="max-w-md text-center">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-500">
+            <BriefcaseBusiness size={26} />
           </div>
 
-          <div className="relative">
-            <select
-              value={filters.datePosted}
-              onChange={(e) => handleSelectChange("datePosted", e.target.value)}
-              className="w-full cursor-pointer appearance-none rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] px-3.5 py-3 pr-9 text-[12px] font-medium text-[#52525B] outline-none transition hover:border-[#D4D4D8] focus:border-[#F97316] focus:bg-white focus:ring-2 focus:ring-[#F97316]/10"
-            >
-              <option value="Any time">Any time</option>
-              <option value="24 hours">Last 24 hours</option>
-              <option value="7 days">Last 7 days</option>
-              <option value="30 days">Last 30 days</option>
-            </select>
+          <h2 className="text-xl font-bold text-[#0F0B2E]">
+            Something went wrong
+          </h2>
 
-            <ChevronDown
-              size={14}
-              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#A1A1AA]"
-            />
-          </div>
+          <p className="mt-2 text-sm text-[#77738F]">{error}</p>
+
+          <button
+            onClick={fetchJobs}
+            className="mt-5 rounded-xl bg-[#6D5EF8] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#5B4BE0]"
+          >
+            Try again
+          </button>
         </div>
-
-        {/* Bottom Reset */}
-        {activeFilterCount > 0 && (
-          <button
-            type="button"
-            onClick={clearAllFilters}
-            className="my-4 flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-[12px] font-semibold text-[#71717A] transition hover:bg-[#FAFAFA] hover:text-[#EA580C]"
-          >
-            <RotateCcw size={13} />
-            Reset filters
-          </button>
-        )}
       </div>
-    </div>
-  );
+    );
+  }
 
-  /* =====================================================
-     PAGE UI
-  ===================================================== */
+  // --------------------------------------------------
+  // MAIN LAYOUT
+  // --------------------------------------------------
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-[#FAFAFA] font-sans text-[#18181B]">
-      <main className="mx-auto w-full max-w-7xl px-5 pb-20 pt-28 sm:px-7 lg:px-1">
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-7">
-          {/* MAIN CONTENT */}
-          <div className="min-w-0">
-            {/* HERO */}
-            <section className="relative mb-8 grid min-h-[260px] overflow-hidden rounded-3xl bg-[#18181B] md:grid-cols-[1.1fr_0.9fr]">
-              <div className="relative z-10 flex flex-col justify-center px-7 py-9 sm:px-10 lg:px-12">
-                <h1 className="mt-4 text-3xl font-bold leading-tight tracking-tight text-white sm:text-[40px]">
-                  Find your next
-                  <br />
-                  <span className="text-[#F97316]">opportunity.</span>
-                </h1>
+    <div className="min-h-screen pt-5 overflow-x-clip bg-[#FAFAFA] pb-12">
+      <div className="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 lg:px-1">
 
-                <p className="mt-4 max-w-lg text-[13px] leading-6 text-zinc-300 sm:text-[14px]">
-                  Explore exciting job opportunities, connect with great
-                  companies, showcase your skills, and take the next step in
-                  your career.
-                </p>
+        <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12 xl:gap-6">
+          {/* ==========================================
+              LEFT SIDE: SEARCH + JOB LISTINGS
+          ========================================== */}
 
-                <div className="mt-6 flex flex-wrap items-center gap-3">
-                  <span className="rounded-full border border-white/15 bg-white/10 px-4 py-2 text-[11px] font-medium text-white">
-                    <span className="mr-2 text-[#FB923C]">✦</span>
-                    Find your ideal job
-                  </span>
+          <section className="min-w-0 mt-18 lg:col-span-6">
+            {/* SEARCH AND FILTER PANEL */}
 
-                  <span className="rounded-full border border-white/15 bg-white/10 px-4 py-2 text-[11px] font-medium text-white">
-                    <span className="mr-2 text-[#FB923C]">✦</span>
-                    Grow your career
-                  </span>
-                </div>
-              </div>
+            <div
+              className={`sticky top-4 z-30 rounded-2xl border border-[#E4E1FA] bg-white p-4 shadow-[0_3px_16px_rgba(15,11,46,0.08)] transition-all duration-300 ease-in-out sm:p-5 ${
+                showSearchPanel
+                  ? "translate-y-0 opacity-100"
+                  : "-translate-y-[120%] pointer-events-none opacity-0"
+              }`}
+            >
+              {/* PANEL HEADER */}
 
-              <div className="relative min-h-[220px] md:min-h-full">
-                <img
-                  src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1200&q=85"
-                  alt="Professionals collaborating in a modern workplace"
-                  className="absolute inset-0 h-full w-full object-cover"
-                />
-
-                <div className="absolute inset-0 bg-gradient-to-r from-[#18181B] via-[#18181B]/30 to-transparent" />
-                <div className="absolute inset-0 bg-[#18181B]/10" />
-              </div>
-            </section>
-
-            {/* SEARCH BAR */}
-            <section className="sticky top-[100px] z-40 mb-6 rounded-2xl border border-[#E4E4E7] bg-white p-3 shadow-[0_6px_24px_rgba(24,24,27,0.06)] sm:p-4">
-              <div className="grid gap-2.5 md:grid-cols-[1fr_0.8fr_auto]">
-                <div className="flex min-w-0 items-center gap-2.5 rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] px-3.5 py-2.5 transition focus-within:border-[#F97316] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#F97316]/10">
-                  <Search size={16} className="shrink-0 text-[#F97316]" />
-
-                  <input
-                    type="text"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Job title, keyword, or company"
-                    className="w-full min-w-0 bg-transparent text-[14px] font-medium text-[#18181B] outline-none placeholder:font-normal placeholder:text-[#A1A1AA]"
-                  />
-                </div>
-
-                <div className="flex min-w-0 items-center gap-2.5 rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] px-3.5 py-2.5 transition focus-within:border-[#F97316] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#F97316]/10">
-                  <MapPin size={16} className="shrink-0 text-[#F97316]" />
-
-                  <input
-                    type="text"
-                    value={location}
-                    onChange={(e) => setLocation(e.target.value)}
-                    placeholder="City or location"
-                    className="w-full min-w-0 bg-transparent text-[14px] font-medium text-[#18181B] outline-none placeholder:font-normal placeholder:text-[#A1A1AA]"
-                  />
-                </div>
-
-                <button
-                  type="button"
-                  onClick={fetchJobs}
-                  disabled={searching}
-                  className="group flex min-w-[110px] items-center justify-center gap-2 rounded-xl bg-[#F97316] px-5 py-2.5 text-[14px] font-semibold text-white transition-all hover:bg-[#EA580C] disabled:cursor-wait disabled:opacity-80"
-                >
-                  {searching ? (
-                    <>
-                      <LoaderCircle size={16} className="animate-spin" />
-                      Searching
-                    </>
-                  ) : (
-                    <>
-                      <Search size={15} />
-                      Search
-                    </>
-                  )}
-                </button>
-              </div>
-
-              <div className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 px-1 text-[11px]">
-                <span className="font-semibold tracking-wide text-[#A1A1AA]">
-                  POPULAR
-                </span>
-
-                {[
-                  "Frontend Developer",
-                  "PHP Developer",
-                  "UI/UX Designer",
-                  "Software Developer",
-                ].map((keyword) => (
-                  <button
-                    key={keyword}
-                    type="button"
-                    onClick={() => setSearch(keyword)}
-                    className="rounded-full px-2.5 py-1 font-medium text-[#71717A] transition hover:bg-[#FFF7ED] hover:text-[#EA580C]"
-                  >
-                    {keyword}
-                  </button>
-                ))}
-              </div>
-            </section>
-
-            {/* JOB RESULTS */}
-            <section className="min-w-0">
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+              <div className="mb-4 flex items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-[17px] font-bold tracking-tight text-[#18181B] sm:text-[18px]">
-                    Available opportunities
-                  </h2>
+                  <div className="flex items-center gap-2">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EEEBFF] text-[#6D5EF8]">
+                      <Search size={17} />
+                    </div>
 
-                  <p className="mt-1 text-[12px] text-[#71717A]">
-                    Showing{" "}
-                    <span className="font-bold text-[#F97316]">
-                      {filteredJobs.length}
-                    </span>{" "}
-                    {filteredJobs.length === 1 ? "job" : "jobs"}
+                    <h2 className="text-sm font-bold text-[#0F0B2E]">
+                      Search Jobs
+                    </h2>
+                  </div>
+
+                  <p className="mt-2 text-xs text-[#77738F]">
+                    Find opportunities by title, keyword, or location.
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2">
+                {(hasSearch || hasActiveFilters) && (
                   <button
-                    type="button"
-                    onClick={() =>
-                      setMobileFiltersOpen((previous) => !previous)
-                    }
-                    className="relative flex items-center gap-2 rounded-xl border border-[#E4E4E7] bg-white px-3.5 py-2.5 text-[12px] font-semibold text-[#52525B] transition hover:border-[#FED7AA] hover:text-[#EA580C] lg:hidden"
+                    onClick={resetFilters}
+                    className="flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-[#6D5EF8] transition hover:bg-[#F0EEFF]"
                   >
-                    <Filter size={14} />
-                    Filters
+                    <RotateCcw size={13} />
+                    Reset
+                  </button>
+                )}
+              </div>
+
+              {/* SEARCH INPUTS */}
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="flex h-12 min-w-0 items-center gap-3 rounded-xl border border-[#E4E1FA] bg-white px-3.5 transition focus-within:border-[#8F82FF] focus-within:ring-4 focus-within:ring-[#6D5EF8]/10">
+                  <Search size={17} className="shrink-0 text-[#8A82AC]" />
+
+                  <input
+                    value={searchText}
+                    onChange={(event) => setSearchText(event.target.value)}
+                    placeholder="Job title or keyword"
+                    className="w-full min-w-0 bg-transparent text-sm text-[#272343] outline-none placeholder:text-[#A6A1BB]"
+                  />
+
+                  {searchText && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchText("")}
+                      className="shrink-0 text-[#9691AA] transition hover:text-[#5B4BE0]"
+                      aria-label="Clear keyword"
+                    >
+                      <X size={15} />
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex h-12 min-w-0 items-center gap-3 rounded-xl border border-[#E4E1FA] bg-white px-3.5 transition focus-within:border-[#8F82FF] focus-within:ring-4 focus-within:ring-[#6D5EF8]/10">
+                  <MapPin size={17} className="shrink-0 text-[#8A82AC]" />
+
+                  <input
+                    value={location}
+                    onChange={(event) => setLocation(event.target.value)}
+                    placeholder="City or location"
+                    className="w-full min-w-0 bg-transparent text-sm text-[#272343] outline-none placeholder:text-[#A6A1BB]"
+                  />
+
+                  {location && (
+                    <button
+                      type="button"
+                      onClick={() => setLocation("")}
+                      className="shrink-0 text-[#9691AA] transition hover:text-[#5B4BE0]"
+                      aria-label="Clear location"
+                    >
+                      <X size={15} />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* FILTER DROPDOWNS */}
+
+              <div className="mt-4 border-t border-[#F0EEF8] pt-4">
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <SlidersHorizontal size={15} className="text-[#6D5EF8]" />
+
+                    <h3 className="text-xs font-bold text-[#272343]">
+                      Refine Results
+                    </h3>
+
                     {activeFilterCount > 0 && (
-                      <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[#F97316] px-1 text-[10px] text-white">
+                      <span className="flex h-[19px] min-w-[19px] items-center justify-center rounded-md bg-[#EEEBFF] px-1 text-[10px] font-bold text-[#5B4BE0]">
                         {activeFilterCount}
                       </span>
                     )}
-                  </button>
-
-                  <div className="flex items-center gap-2">
-                    <span className="hidden text-[11px] text-[#A1A1AA] sm:inline">
-                      Sort:
-                    </span>
-
-                    <div className="relative">
-                      <select
-                        value={filters.sortBy}
-                        onChange={(e) =>
-                          handleSelectChange("sortBy", e.target.value)
-                        }
-                        className="cursor-pointer appearance-none rounded-xl border border-[#E4E4E7] bg-white py-2.5 pl-3.5 pr-8 text-[12px] font-semibold text-[#18181B] outline-none transition focus:border-[#F97316]"
-                      >
-                        <option value="Newest">Newest first</option>
-                        <option value="Oldest">Oldest first</option>
-                        <option value="Relevance">Relevance</option>
-                      </select>
-
-                      <ChevronDown
-                        size={13}
-                        className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#71717A]"
-                      />
-                    </div>
                   </div>
+
+                  {activeFilterCount > 0 && (
+                    <button
+                      onClick={() =>
+                        setFilters((previous) => ({
+                          ...previous,
+                          jobType: [],
+                          experience: [],
+                          workplace: [],
+                          datePosted: "Any time",
+                        }))
+                      }
+                      className="text-[11px] font-semibold text-[#77738F] transition hover:text-[#5B4BE0]"
+                    >
+                      Clear filters
+                    </button>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
+                  {filterGroups.map((group) => (
+                    <FilterDropdown
+                      key={group.key}
+                      title={group.title}
+                      options={group.options}
+                      selectedValues={filters[group.key]}
+                      onToggle={(value) => toggleFilter(group.key, value)}
+                      icon={group.icon}
+                    />
+                  ))}
+
+                  <DatePostedDropdown
+                    value={filters.datePosted}
+                    onChange={(value) =>
+                      setFilters((previous) => ({
+                        ...previous,
+                        datePosted: value,
+                      }))
+                    }
+                  />
                 </div>
               </div>
 
-              {/* MOBILE FILTERS */}
-              {mobileFiltersOpen && (
-                <div className="mb-5 lg:hidden">{filterContent}</div>
-              )}
-
               {/* ACTIVE FILTER CHIPS */}
-              {activeFilterCount > 0 && (
-                <div className="mb-4 flex flex-wrap items-center gap-2">
-                  {filterGroups.flatMap((group) =>
-                    filters[group.key].map((value) => (
-                      <button
-                        key={`${group.key}-${value}`}
-                        type="button"
-                        onClick={() => handleFilterChange(group.key, value)}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-[#FED7AA] bg-[#FFF7ED] px-3 py-1.5 text-[11px] font-medium text-[#EA580C]"
-                      >
-                        {value}
-                        <X size={11} />
-                      </button>
-                    )),
-                  )}
 
-                  {filters.datePosted !== "Any time" && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleSelectChange("datePosted", "Any time")
-                      }
-                      className="inline-flex items-center gap-1.5 rounded-full border border-[#FED7AA] bg-[#FFF7ED] px-3 py-1.5 text-[11px] font-medium text-[#EA580C]"
+              {hasActiveFilters && (
+                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#F0EEF8] pt-3">
+                  <span className="mr-1 text-[10px] font-semibold uppercase tracking-wide text-[#9691AA]">
+                    Active:
+                  </span>
+
+                  {[
+                    ...filters.jobType,
+                    ...filters.experience,
+                    ...filters.workplace,
+                    ...(filters.datePosted !== "Any time"
+                      ? [filters.datePosted]
+                      : []),
+                  ].map((item) => (
+                    <span
+                      key={item}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E1FA] bg-[#F8F7FF] px-2.5 py-1.5 text-[10px] font-semibold text-[#5B4BE0]"
                     >
-                      {filters.datePosted}
-                      <X size={11} />
+                      {item}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* JOB RESULTS HEADER */}
+
+            <div className="mb-3 mt-5 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-bold text-[#0F0B2E]">
+                  Available Jobs
+                </h2>
+
+                <p className="mt-1 text-xs text-[#77738F]">
+                  Showing {filteredJobs.length}{" "}
+                  {filteredJobs.length === 1 ? "opportunity" : "opportunities"}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-[#77738F]">Sort by</span>
+
+                <div className="relative">
+                  <select
+                    value={filters.sortBy}
+                    onChange={(event) =>
+                      setFilters((previous) => ({
+                        ...previous,
+                        sortBy: event.target.value,
+                      }))
+                    }
+                    className="h-10 appearance-none rounded-xl border border-[#E4E1FA] bg-white py-2 pl-3 pr-8 text-xs font-semibold text-[#272343] outline-none transition focus:border-[#6D5EF8]"
+                  >
+                    <option value="Newest">Newest</option>
+                    <option value="Oldest">Oldest</option>
+                    <option value="Relevance">Relevance</option>
+                  </select>
+
+                  <ChevronDown
+                    size={14}
+                    className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[#77738F]"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* JOB LISTING CARDS */}
+
+            <div className="space-y-3">
+              {filteredJobs.length > 0 ? (
+                filteredJobs.map((job) => {
+                  const selected = String(selectedJobId) === String(job.id);
+
+                  const description = getJobDescription(job);
+                  const logo = getLogo(job);
+                  const salary = getSalary(job);
+
+                  return (
+                    <button
+                      key={job.id}
+                      type="button"
+                      onClick={() => handleSelectJob(job)}
+                      className={`group w-full rounded-2xl border bg-white p-4 text-left transition duration-200 hover:-translate-y-0.5 hover:border-[#B9B0FF] hover:shadow-[0_8px_25px_rgba(15,11,46,0.07)] ${
+                        selected
+                          ? "border-[#8F82FF] shadow-[0_0_0_1px_rgba(109,94,248,0.13),0_4px_15px_rgba(15,11,46,0.04)]"
+                          : "border-[#E4E1FA] shadow-[0_2px_10px_rgba(15,11,46,0.025)]"
+                      }`}
+                    >
+                      {/* CARD HEADER */}
+
+                      <div className="flex items-start gap-3">
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#EAE8F7] bg-[#F8F7FF]">
+                          {logo ? (
+                            <img
+                              src={logo}
+                              alt={getCompanyName(job)}
+                              className="h-full w-full object-contain p-1.5"
+                            />
+                          ) : (
+                            <Building2 size={22} className="text-[#8A7DF2]" />
+                          )}
+                        </div>
+
+                        <div className="min-w-0 flex-1">
+                          <h3 className="line-clamp-2 text-[14px] font-bold leading-5 text-[#0F0B2E] transition group-hover:text-[#5B4BE0] sm:text-[15px]">
+                            {job.title || "Untitled Position"}
+                          </h3>
+
+                          <p className="mt-1 truncate text-xs font-medium text-[#77738F]">
+                            {getCompanyName(job)}
+                          </p>
+                        </div>
+
+                        {selected && (
+                          <span className="hidden shrink-0 items-center gap-1 rounded-lg bg-[#EEEBFF] px-2 py-1.5 text-[10px] font-bold text-[#5B4BE0] sm:inline-flex">
+                            <Check size={12} />
+                            Selected
+                          </span>
+                        )}
+                      </div>
+
+                      {/* JOB METADATA */}
+
+                      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-[11px] text-[#77738F]">
+                        <span className="flex items-center gap-1.5">
+                          <MapPin
+                            size={13}
+                            className="shrink-0 text-[#8A82AC]"
+                          />
+                          {getLocation(job)}
+                        </span>
+
+                        <span className="flex items-center gap-1.5">
+                          <BriefcaseBusiness
+                            size={13}
+                            className="shrink-0 text-[#8A82AC]"
+                          />
+                          {getJobType(job)}
+                        </span>
+
+                        <span className="flex items-center gap-1.5">
+                          <Clock3
+                            size={13}
+                            className="shrink-0 text-[#8A82AC]"
+                          />
+                          {getExperience(job)}
+                        </span>
+                      </div>
+
+                      {/* DESCRIPTION */}
+
+                      {description && (
+                        <p className="mt-3 line-clamp-2 text-xs leading-5 text-[#77738F]">
+                          {description}
+                        </p>
+                      )}
+
+                      {/* CARD TAGS */}
+
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {[getWorkplace(job), getExperience(job)]
+                          .filter((value) => value && value !== "Not specified")
+                          .map((value, index) => (
+                            <span
+                              key={`${value}-${index}`}
+                              className="rounded-lg bg-[#F5F4FF] px-2.5 py-1 text-[10px] font-semibold text-[#625D7D]"
+                            >
+                              {value}
+                            </span>
+                          ))}
+                      </div>
+
+                      {/* CARD FOOTER */}
+
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#F0EEF8] pt-3">
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                          <span className="flex items-center gap-1.5 text-[10px] font-medium text-[#9691AA]">
+                            <CalendarDays size={12} />
+                            {formatPostedDate(job)}
+                          </span>
+
+                          {salary && (
+                            <span className="text-xs font-bold text-[#5B4BE0]">
+                              {salary}
+                            </span>
+                          )}
+                        </div>
+
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#6D5EF8] transition group-hover:gap-2">
+                          View details
+                          <ChevronRight size={14} />
+                        </span>
+                      </div>
                     </button>
-                  )}
+                  );
+                })
+              ) : (
+                <div className="rounded-2xl border border-[#E4E1FA] bg-white px-5 py-14 text-center">
+                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F5F4FF] text-[#8A7DF2]">
+                    <Search size={25} />
+                  </div>
+
+                  <h3 className="mt-4 text-base font-bold text-[#0F0B2E]">
+                    No jobs found
+                  </h3>
+
+                  <p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-[#77738F]">
+                    We couldn't find jobs matching your search. Try adjusting
+                    your keywords or filters.
+                  </p>
 
                   <button
-                    type="button"
-                    onClick={clearAllFilters}
-                    className="text-[11px] font-semibold text-[#71717A] hover:text-[#F97316]"
+                    onClick={resetFilters}
+                    className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#EEEBFF] px-4 py-2.5 text-xs font-bold text-[#5B4BE0] transition hover:bg-[#E4DFFF]"
                   >
-                    Clear all
+                    <RotateCcw size={13} />
+                    Clear search and filters
                   </button>
                 </div>
               )}
+            </div>
+          </section>
 
-              {/* RESULTS CONTAINER: RESERVED SPACE */}
-              <div className="min-h-[560px]">
-                {/* INITIAL LOADING */}
-                {loading ? (
-                  <div className="space-y-5">
-                    <JobSkeleton />
-                    <JobSkeleton />
-                  </div>
-                ) : error && jobs.length === 0 ? (
-                  <div className="flex min-h-[400px] flex-col items-center justify-center rounded-2xl border border-red-200 bg-white px-6 text-center">
-                    <p className="text-sm text-red-600">{error}</p>
+          {/* ==========================================
+              RIGHT SIDE: SELECTED JOB DETAILS
+          ========================================== */}
 
-                    <button
-                      type="button"
-                      onClick={fetchJobs}
-                      className="mt-4 rounded-lg bg-[#18181B] px-4 py-2 text-sm text-white transition hover:bg-[#F97316]"
-                    >
-                      Try again
-                    </button>
-                  </div>
+          <section className="hidden min-w-0 self-stretch lg:col-span-6 lg:block">
+            {/* STICKY PANEL
+                The parent grid uses items-stretch.
+                This section can now stretch to the height
+                of the job listings, allowing sticky to work.
+            */}
+
+            <div className="sticky top-24 h-[calc(100vh-7rem)]">
+              {/* ONLY THIS INNER CONTAINER SCROLLS */}
+
+              <div className="h-full overflow-y-auto overscroll-contain pt-5 rounded-2xl">
+                {selectedJobId ? (
+                  <JobDetails
+                    key={selectedJobId}
+                    jobId={selectedJobId}
+                    embedded={true}
+                  />
                 ) : (
-                  <div className="space-y-5">
-                    {/* SEARCH STATUS */}
-                    {searching && (
-                      <div className="flex items-center gap-2 rounded-xl border border-[#FED7AA] bg-[#FFF7ED] px-4 py-3 text-[12px] font-medium text-[#EA580C]">
-                        <LoaderCircle size={14} className="animate-spin" />
-                        Updating opportunities...
+                  <div className="flex min-h-[500px] items-center justify-center rounded-2xl border border-[#E4E1FA] bg-white p-8 text-center">
+                    <div>
+                      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EEEBFF] text-[#8A7DF2]">
+                        <BriefcaseBusiness size={27} />
                       </div>
-                    )}
 
-                    {/* ERROR NOTICE WITHOUT HIDING EXISTING RESULTS */}
-                    {error && jobs.length > 0 && (
-                      <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[12px] text-red-600">
-                        {error}
-                      </div>
-                    )}
+                      <h3 className="mt-4 font-bold text-[#0F0B2E]">
+                        Select a job to explore
+                      </h3>
 
-                    {filteredJobs.length > 0 ? (
-                      <div className="grid grid-cols-1 gap-5">
-                        {filteredJobs.map((job) => (
-                          <JobCard key={job.id} job={job} />
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="flex min-h-[400px] flex-col items-center justify-center rounded-2xl border border-[#E4E4E7] bg-white px-6 text-center">
-                        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FFF7ED] text-[#F97316]">
-                          <Search size={24} strokeWidth={1.5} />
-                        </div>
-
-                        <h3 className="mt-5 text-[18px] font-semibold text-[#18181B]">
-                          No jobs found
-                        </h3>
-
-                        <p className="mx-auto mt-2 max-w-xs text-[13px] leading-6 text-[#71717A]">
-                          We couldn't find opportunities matching your current
-                          search. Try changing your keywords or filters.
-                        </p>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSearch("");
-                            setLocation("");
-                            clearAllFilters();
-                          }}
-                          className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#18181B] px-5 py-2.5 text-[12px] font-semibold text-white transition hover:bg-[#F97316]"
-                        >
-                          Clear search and filters
-                          <X size={13} />
-                        </button>
-                      </div>
-                    )}
+                      <p className="mt-2 text-sm leading-6 text-[#77738F]">
+                        Choose a job from the listings to view its full details
+                        here.
+                      </p>
+                    </div>
                   </div>
                 )}
               </div>
-            </section>
-          </div>
-
-          {/* DESKTOP FILTER SIDEBAR */}
-          <aside className="hidden min-w-0 lg:sticky lg:top-[100px] lg:block">
-            <div className="max-h-[calc(100vh-120px)] overflow-y-auto overscroll-contain rounded-2xl [scrollbar-width:thin] [scrollbar-color:#D4D4D8_transparent]">
-              {filterContent}
             </div>
-          </aside>
+          </section>
         </div>
-      </main>
+      </div>
     </div>
   );
 }

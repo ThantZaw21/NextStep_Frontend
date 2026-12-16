@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import axiosClient from "../../../../services/axios";
+import JobDetails from "../../jobs/pages/JobDetails";
 import {
   Search,
   MapPin,
@@ -14,16 +16,80 @@ import {
   Check,
   RotateCcw,
   ChevronDown,
-  Filter,
+  ChevronRight,
   LoaderCircle,
   CalendarDays,
-  Wallet,
 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
 
-/* =====================================================
-   HELPERS
-===================================================== */
+// --------------------------------------------------
+// FILTER CONFIGURATION
+// --------------------------------------------------
+
+const initialFilters = {
+  category: [],
+  workplace: [],
+  duration: [],
+  education: [],
+  datePosted: "Any time",
+  sortBy: "Newest",
+};
+
+const filterGroups = [
+  {
+    key: "category",
+    title: "Internship Category",
+    options: [
+      "Mobile Development",
+      "Web Development",
+      "Data Science",
+      "Cybersecurity",
+    ],
+    icon: GraduationCap,
+  },
+  {
+    key: "workplace",
+    title: "Workplace",
+    options: ["On-site", "Hybrid", "Remote"],
+    icon: Building2,
+  },
+  {
+    key: "duration",
+    title: "Duration",
+    options: ["3 Months", "4 Months", "6 Months"],
+    icon: Clock3,
+  },
+  {
+    key: "education",
+    title: "Education Level",
+    options: ["Undergraduate", "Final Year Student", "Fresh Graduated"],
+    icon: GraduationCap,
+  },
+];
+
+const dateOptions = ["Any time", "24 hours", "7 days", "30 days"];
+
+// --------------------------------------------------
+// HELPER FUNCTIONS
+// --------------------------------------------------
+
+const getDataFromResponse = (response) => {
+  const payload = response?.data?.data ?? response?.data ?? response;
+
+  if (Array.isArray(payload)) return payload;
+
+  return payload?.data ?? payload?.jobs ?? [];
+};
+
+const getLastPage = (response) => {
+  const payload = response?.data?.data ?? response?.data ?? response;
+
+  return Number(
+    payload?.meta?.last_page ??
+      response?.data?.meta?.last_page ??
+      payload?.last_page ??
+      1,
+  );
+};
 
 const normalizeFilterValue = (value) =>
   String(value || "")
@@ -76,6 +142,7 @@ const matchesDuration = (value, selectedValues) => {
 
   return selectedValues.some((selected) => {
     const selectedMonths = durationInMonths(selected);
+
     return selectedMonths != null && selectedMonths === months;
   });
 };
@@ -123,6 +190,12 @@ const isInternship = (job) => {
   return type.includes("intern");
 };
 
+const getPostedDate = (internship) => {
+  const date = new Date(internship.created_at ?? internship.posted_at);
+
+  return Number.isNaN(date.getTime()) ? null : date;
+};
+
 const formatDate = (date) => {
   if (!date) return "Not specified";
 
@@ -164,26 +237,58 @@ const getPostedLabel = (date) => {
   });
 };
 
-/* =====================================================
-   STIPEND DISPLAY
-===================================================== */
+const getCompanyName = (internship) =>
+  internship.company?.name ??
+  internship.company_name ??
+  internship.company ??
+  "Unknown Company";
+
+const getLocation = (internship) => {
+  if (typeof internship.location === "string") {
+    return internship.location;
+  }
+
+  return (
+    internship.location?.name ??
+    internship.city?.name ??
+    internship.location_name ??
+    "Location not specified"
+  );
+};
+
+const getLogo = (internship) =>
+  internship.company?.logo_url ??
+  internship.company?.logo ??
+  internship.company_logo ??
+  internship.logo ??
+  null;
+
+const getDescription = (internship) => {
+  const description =
+    internship.description ??
+    internship.requirements ??
+    internship.job_description ??
+    "";
+
+  return typeof description === "string"
+    ? description.replace(/<[^>]*>/g, "").trim()
+    : "";
+};
+
+// --------------------------------------------------
+// STIPEND DISPLAY
+// --------------------------------------------------
 
 function getPaymentDetails(internship) {
   const salary = internship.salary;
 
   if (salary) {
-    if (salary.type === "Negotiable") {
-      return {
-        label: "Stipend",
-        amount: "Negotiable",
-      };
+    if (salary.type?.toLowerCase() === "negotiable") {
+      return { label: "Stipend", amount: "Negotiable" };
     }
 
-    if (salary.type === "Unpaid") {
-      return {
-        label: "Compensation",
-        amount: "Unpaid",
-      };
+    if (salary.type?.toLowerCase() === "unpaid") {
+      return { label: "Compensation", amount: "Unpaid" };
     }
 
     if (salary.minimum == null && salary.maximum == null) {
@@ -194,7 +299,9 @@ function getPaymentDetails(internship) {
     }
 
     const formatAmount = (amount) =>
-      `${Number(amount).toLocaleString("en-US")} ${salary.currency || ""}`.trim();
+      `${Number(amount).toLocaleString("en-US")} ${
+        salary.currency || ""
+      }`.trim();
 
     let amount;
 
@@ -203,7 +310,9 @@ function getPaymentDetails(internship) {
       salary.maximum != null &&
       Number(salary.minimum) !== Number(salary.maximum)
     ) {
-      amount = `${formatAmount(salary.minimum)} - ${formatAmount(salary.maximum)}`;
+      amount = `${formatAmount(salary.minimum)} - ${formatAmount(
+        salary.maximum,
+      )}`;
     } else {
       amount = formatAmount(salary.minimum ?? salary.maximum);
     }
@@ -214,29 +323,19 @@ function getPaymentDetails(internship) {
     };
   }
 
-  // Fallback for APIs returning payment fields directly.
   if (internship.payment_type === "Unpaid") {
-    return {
-      label: "Compensation",
-      amount: "Unpaid",
-    };
+    return { label: "Compensation", amount: "Unpaid" };
   }
 
   if (internship.payment_type === "Negotiable") {
-    return {
-      label: "Stipend",
-      amount: "Negotiable",
-    };
+    return { label: "Stipend", amount: "Negotiable" };
   }
 
   const minimum = internship.payment_min;
   const maximum = internship.payment_max;
 
   if (minimum == null && maximum == null) {
-    return {
-      label: "Stipend",
-      amount: "Not specified",
-    };
+    return { label: "Stipend", amount: "Not specified" };
   }
 
   const currency = internship.currency || "MMK";
@@ -257,373 +356,348 @@ function getPaymentDetails(internship) {
     amount = formatAmount(minimum ?? maximum);
   }
 
-  return {
-    label: period,
-    amount,
-  };
+  return { label: period, amount };
 }
 
-/* =====================================================
-   FILTER CONFIGURATION
-===================================================== */
+// --------------------------------------------------
+// FILTER HELPERS
+// --------------------------------------------------
 
-const initialFilters = {
-  category: [],
-  workplace: [],
-  duration: [],
-  education: [],
-  datePosted: "Any time",
-  sortBy: "Newest",
-};
+const getActiveFilterCount = (filters) =>
+  filters.category.length +
+  filters.workplace.length +
+  filters.duration.length +
+  filters.education.length +
+  (filters.datePosted !== "Any time" ? 1 : 0);
 
-const filterGroups = [
-  {
-    key: "category",
-    title: "Internship Category",
-    description: "Explore your preferred field",
-    options: [
-      "Mobile Development",
-      "Web Development",
-      "Data Science",
-      "Cybersecurity",
-    ],
-  },
-  {
-    key: "workplace",
-    title: "Workplace",
-    description: "Choose your work arrangement",
-    options: ["On-site", "Hybrid", "Remote"],
-  },
-  {
-    key: "duration",
-    title: "Duration",
-    description: "How long can you commit?",
-    options: ["3 Months", "4 Months", "6 Months"],
-  },
-  {
-    key: "education",
-    title: "Education Level",
-    description: "Find suitable opportunities",
-    options: ["Undergraduate", "Final Year Student", "Fresh Graduated"],
-  },
-];
+// --------------------------------------------------
+// FILTER DROPDOWN
+// --------------------------------------------------
 
-/* =====================================================
-   COMPANY LOGO
-===================================================== */
+function FilterDropdown({
+  title,
+  options,
+  selectedValues,
+  onToggle,
+  icon: Icon,
+}) {
+  const [open, setOpen] = useState(false);
+  const dropdownRef = useRef(null);
 
-function CompanyLogo({ company, logo }) {
-  const [imageError, setImageError] = useState(false);
+  const selectedCount = selectedValues.length;
+
+  useEffect(() => {
+    const handleOutsideClick = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setOpen(false);
+      }
+    };
+
+    const handleEscape = (event) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
 
   return (
-    <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#E4E4E7] bg-[#FAFAFA]">
-      {!imageError && logo ? (
-        <img
-          src={logo}
-          alt={`${company} logo`}
-          className="h-full w-full object-contain p-2.5"
-          onError={() => setImageError(true)}
-        />
-      ) : (
-        <Building2 size={23} className="text-[#F97316]" />
-      )}
-    </div>
-  );
-}
-
-/* =====================================================
-   FILTER SECTION
-===================================================== */
-
-function FilterSection({ title, description, options, selected, onToggle }) {
-  const [expanded, setExpanded] = useState(true);
-
-  return (
-    <section className="border-b border-[#E8E8EA] py-6 last:border-0">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h3 className="text-[15px] font-bold tracking-tight text-[#18181B]">
-            {title}
-          </h3>
-
-          {description && (
-            <p className="mt-1.5 text-[13px] leading-relaxed text-[#888891]">
-              {description}
-            </p>
-          )}
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setExpanded((previous) => !previous)}
-          aria-label={`Toggle ${title}`}
-          className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E8E8EA] text-[#71717A] transition hover:border-[#F97316] hover:text-[#F97316]"
-        >
-          <ChevronDown
-            size={17}
-            className={`transition-transform duration-300 ${
-              expanded ? "rotate-180" : ""
-            }`}
-          />
-        </button>
-      </div>
-
-      <div
-        className={`grid transition-all duration-300 ease-in-out ${
-          expanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+    <div ref={dropdownRef} className="relative min-w-0">
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        className={`flex h-11 w-full items-center justify-between gap-2 rounded-xl border px-3 text-left transition ${
+          open || selectedCount > 0
+            ? "border-[#BDB3FF] bg-[#F8F7FF]"
+            : "border-[#E4E1FA] bg-white hover:border-[#BDB3FF]"
         }`}
       >
-        <div className="overflow-hidden">
-          <div className="mt-5 space-y-1">
+        <span className="flex min-w-0 items-center gap-2">
+          <Icon size={15} className="shrink-0 text-[#6D5EF8]" />
+
+          <span className="truncate text-xs font-semibold text-[#272343]">
+            {title}
+          </span>
+
+          {selectedCount > 0 && (
+            <span className="flex h-[19px] min-w-[19px] shrink-0 items-center justify-center rounded-md bg-[#6D5EF8] px-1 text-[10px] font-bold text-white">
+              {selectedCount}
+            </span>
+          )}
+        </span>
+
+        <ChevronDown
+          size={14}
+          className={`shrink-0 text-[#77738F] transition-transform ${
+            open ? "rotate-180" : ""
+          }`}
+        />
+      </button>
+
+      {open && (
+        <div className="absolute left-0 top-[calc(100%+8px)] z-50 w-full min-w-[210px] rounded-2xl border border-[#E4E1FA] bg-white p-2 shadow-[0_12px_35px_rgba(15,11,46,0.12)]">
+          <div className="flex items-center justify-between border-b border-[#F0EEF8] px-3 py-2.5">
+            <span className="text-xs font-bold text-[#0F0B2E]">{title}</span>
+
+            {selectedCount > 0 && (
+              <span className="text-[10px] font-semibold text-[#6D5EF8]">
+                {selectedCount} selected
+              </span>
+            )}
+          </div>
+
+          <div className="space-y-1 py-2">
             {options.map((option) => {
-              const checked = selected.includes(option);
+              const selected = selectedValues.includes(option);
 
               return (
                 <button
                   key={option}
                   type="button"
                   onClick={() => onToggle(option)}
-                  aria-pressed={checked}
-                  className={`group flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left transition-all duration-200 ${
-                    checked ? "bg-[#FFF4EB]" : "hover:bg-[#F7F7F8]"
+                  className={`flex min-h-[42px] w-full items-center justify-between gap-3 rounded-xl px-3 text-left transition ${
+                    selected
+                      ? "bg-[#F0EEFF] text-[#5B4BE0]"
+                      : "text-[#625D7D] hover:bg-[#F8F7FF]"
                   }`}
                 >
-                  <span
-                    className={`flex h-[19px] w-[19px] shrink-0 items-center justify-center rounded-md border transition-all duration-200 ${
-                      checked
-                        ? "border-[#F97316] bg-[#F97316] text-white"
-                        : "border-[#D4D4D8] bg-white group-hover:border-[#F97316]"
-                    }`}
-                  >
-                    {checked && <Check size={13} strokeWidth={3} />}
-                  </span>
+                  <span className="text-xs font-medium">{option}</span>
 
                   <span
-                    className={`flex-1 text-[14px] transition-colors ${
-                      checked
-                        ? "font-semibold text-[#C2410C]"
-                        : "font-medium text-[#3F3F46] group-hover:text-[#18181B]"
+                    className={`flex h-[17px] w-[17px] shrink-0 items-center justify-center rounded-[5px] border transition ${
+                      selected
+                        ? "border-[#6D5EF8] bg-[#6D5EF8] text-white"
+                        : "border-[#D8D4EA] bg-white"
                     }`}
                   >
-                    {option}
+                    {selected && <Check size={12} />}
                   </span>
+                </button>
+              );
+            })}
+          </div>
 
-                  {checked && (
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#EA580C]">
-                      Selected
-                    </span>
-                  )}
+          {selectedCount > 0 && (
+            <div className="border-t border-[#F0EEF8] px-2 pt-2">
+              <button
+                type="button"
+                onClick={() => selectedValues.forEach(onToggle)}
+                className="w-full rounded-lg py-2 text-xs font-semibold text-[#77738F] transition hover:bg-[#F8F7FF] hover:text-[#5B4BE0]"
+              >
+                Clear selection
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// --------------------------------------------------
+// DATE POSTED DROPDOWN
+// --------------------------------------------------
+
+function DatePostedDropdown({ value, onChange }) {
+  const [open, setOpen] = useState(false);
+  const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    const handleOutsideClick = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setOpen(false);
+      }
+    };
+
+    const handleEscape = (event) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
+
+  return (
+    <div ref={dropdownRef} className="relative min-w-0">
+      <button
+        type="button"
+        onClick={() => setOpen((previous) => !previous)}
+        className={`flex h-11 w-full items-center justify-between gap-2 rounded-xl border px-3 transition ${
+          open || value !== "Any time"
+            ? "border-[#BDB3FF] bg-[#F8F7FF]"
+            : "border-[#E4E1FA] bg-white hover:border-[#BDB3FF]"
+        }`}
+      >
+        <span className="flex min-w-0 items-center gap-2">
+          <CalendarDays size={15} className="shrink-0 text-[#6D5EF8]" />
+
+          <span className="truncate text-xs font-semibold text-[#272343]">
+            {value === "Any time" ? "Date Posted" : value}
+          </span>
+        </span>
+
+        <ChevronDown
+          size={14}
+          className={`shrink-0 text-[#77738F] transition-transform ${
+            open ? "rotate-180" : ""
+          }`}
+        />
+      </button>
+
+      {open && (
+        <div className="absolute right-0 top-[calc(100%+8px)] z-50 w-full min-w-[190px] rounded-2xl border border-[#E4E1FA] bg-white p-2 shadow-[0_12px_35px_rgba(15,11,46,0.12)]">
+          <div className="border-b border-[#F0EEF8] px-3 py-2.5">
+            <span className="text-xs font-bold text-[#0F0B2E]">
+              Date Posted
+            </span>
+          </div>
+
+          <div className="space-y-1 py-2">
+            {dateOptions.map((option) => {
+              const selected = value === option;
+
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  onClick={() => {
+                    onChange(option);
+                    setOpen(false);
+                  }}
+                  className={`flex min-h-[42px] w-full items-center justify-between rounded-xl px-3 text-left transition ${
+                    selected
+                      ? "bg-[#F0EEFF] text-[#5B4BE0]"
+                      : "text-[#625D7D] hover:bg-[#F8F7FF]"
+                  }`}
+                >
+                  <span className="text-xs font-medium">{option}</span>
+
+                  {selected && <Check size={15} className="text-[#6D5EF8]" />}
                 </button>
               );
             })}
           </div>
         </div>
-      </div>
-
-      {!expanded && selected.length > 0 && (
-        <p className="mt-3 text-[13px] font-medium text-[#EA580C]">
-          {selected.length} filter
-          {selected.length > 1 ? "s" : ""} selected
-        </p>
       )}
-    </section>
+    </div>
   );
 }
 
-/* =====================================================
-   INTERNSHIP CARD
-===================================================== */
+// --------------------------------------------------
+// COMPANY LOGO
+// --------------------------------------------------
 
-function InternshipCard({ internship }) {
-  const [saved, setSaved] = useState(false);
-  const navigate = useNavigate();
-
-  const payment = getPaymentDetails(internship);
-
-  const skills = Array.isArray(internship.skills)
-    ? internship.skills.map((skill) => getLabel(skill)).filter(Boolean)
-    : [];
+function CompanyLogo({ company, logo }) {
+  const [imageError, setImageError] = useState(false);
 
   return (
-    <article className="group rounded-2xl border border-[#E4E4E7] bg-white p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#FED7AA] hover:shadow-[0_12px_35px_rgba(24,24,27,0.055)] sm:p-6">
-      {/* HEADER */}
-
-      <div className="flex items-start gap-4">
-        <CompanyLogo company={internship.company} logo={internship.logo} />
-
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="text-[13px] font-medium text-[#71717A]">
-              {internship.company}
-            </p>
-
-            {internship.featured && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF7ED] px-2.5 py-1 text-[10px] font-bold text-[#EA580C]">
-                <Sparkles size={10} />
-                Featured
-              </span>
-            )}
-          </div>
-
-          <h3 className="mt-1.5 text-[18px] font-bold leading-snug tracking-tight text-[#18181B] transition-colors group-hover:text-[#EA580C]">
-            {internship.title}
-          </h3>
-
-          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-[12px] text-[#71717A]">
-            <span className="flex items-center gap-1.5">
-              <MapPin size={13} className="text-[#F97316]" />
-              {internship.location || "Location not specified"}
-            </span>
-
-            <span className="flex items-center gap-1.5">
-              <Clock3 size={13} />
-              {internship.workplace || "Not specified"}
-            </span>
-
-            <span className="flex items-center gap-1.5">
-              <CalendarDays size={13} />
-              {internship.duration || "Duration not specified"}
-            </span>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setSaved((previous) => !previous)}
-          aria-label={saved ? "Unsave internship" : "Save internship"}
-          aria-pressed={saved}
-          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-all ${
-            saved
-              ? "border-[#FED7AA] bg-[#FFF7ED] text-[#F97316]"
-              : "border-[#E4E4E7] text-[#A1A1AA] hover:border-[#FED7AA] hover:bg-[#FFF7ED] hover:text-[#F97316]"
-          }`}
-        >
-          <Bookmark
-            size={17}
-            strokeWidth={1.8}
-            fill={saved ? "currentColor" : "none"}
-          />
-        </button>
-      </div>
-
-      {/* DESCRIPTION */}
-
-      <p className="mt-5 line-clamp-2 text-[14px] leading-6 text-[#71717A]">
-        {internship.description ||
-          internship.requirements ||
-          "No description available."}
-      </p>
-
-      {/* SKILLS */}
-
-      {skills.length > 0 && (
-        <div className="mt-4 flex flex-wrap gap-2">
-          {skills.map((skill) => (
-            <span
-              key={skill}
-              className="rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] px-3 py-1.5 text-[11px] font-medium text-[#52525B]"
-            >
-              {skill}
-            </span>
-          ))}
-        </div>
+    <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#EAE8F7] bg-[#F8F7FF]">
+      {!imageError && logo ? (
+        <img
+          src={logo}
+          alt={`${company} logo`}
+          className="h-full w-full object-contain p-1.5"
+          onError={() => setImageError(true)}
+        />
+      ) : (
+        <Building2 size={22} className="text-[#8A7DF2]" />
       )}
-
-      {/* FOOTER */}
-
-      <div className="mt-5 flex flex-wrap items-end justify-between gap-4 border-t border-[#F1F1F2] pt-5">
-        <div>
-          <p className="text-[11px] font-medium text-[#A1A1AA]">
-            {payment.label}
-          </p>
-
-          <p className="mt-1 flex items-center gap-1.5 text-[15px] font-bold tracking-tight text-[#18181B]">
-            <Wallet size={14} className="text-[#F97316]" />
-            {payment.amount}
-          </p>
-
-          <p className="mt-1.5 text-[11px] text-[#A1A1AA]">
-            Apply before {formatDate(internship.application_deadline)}
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() =>
-            navigate(`/jobs/${internship.id}`, {
-              state: { job: internship },
-            })
-          }
-          className="group/button inline-flex items-center gap-2 rounded-full bg-[#18181B] py-2 pl-5 pr-2 text-[12px] font-semibold text-white transition-all duration-300 hover:bg-[#F97316]"
-        >
-          View Details
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#F97316] transition-all duration-300 group-hover/button:rotate-45 group-hover/button:bg-white group-hover/button:text-[#F97316]">
-            <ArrowUpRight size={14} />
-          </span>
-        </button>
-      </div>
-    </article>
+    </div>
   );
 }
 
-/* =====================================================
-   LOADING SKELETON
-===================================================== */
+// --------------------------------------------------
+// INTERNSHIP SKELETON
+// --------------------------------------------------
 
 function InternshipSkeleton() {
   return (
-    <div className="animate-pulse rounded-2xl border border-[#E4E4E7] bg-white p-6">
-      <div className="flex items-start gap-4">
-        <div className="h-14 w-14 shrink-0 rounded-2xl bg-[#F1F1F2]" />
+    <div className="animate-pulse rounded-2xl border border-[#E4E1FA] bg-white p-4">
+      <div className="flex items-center gap-3">
+        <div className="h-12 w-12 rounded-xl bg-[#F0EEF8]" />
 
-        <div className="flex-1 space-y-3 pt-1">
-          <div className="h-3 w-32 rounded bg-[#F1F1F2]" />
-          <div className="h-5 w-48 max-w-full rounded bg-[#F1F1F2]" />
-          <div className="h-3 w-56 max-w-full rounded bg-[#F1F1F2]" />
+        <div className="flex-1 space-y-2">
+          <div className="h-3 w-28 rounded bg-[#F0EEF8]" />
+          <div className="h-3 w-20 rounded bg-[#F0EEF8]" />
         </div>
       </div>
 
-      <div className="mt-6 space-y-2">
-        <div className="h-3 w-full rounded bg-[#F1F1F2]" />
-        <div className="h-3 w-4/5 rounded bg-[#F1F1F2]" />
+      <div className="mt-5 h-5 w-2/3 rounded bg-[#F0EEF8]" />
+
+      <div className="mt-4 flex gap-2">
+        <div className="h-7 w-28 rounded-lg bg-[#F0EEF8]" />
+        <div className="h-7 w-24 rounded-lg bg-[#F0EEF8]" />
+        <div className="h-7 w-20 rounded-lg bg-[#F0EEF8]" />
       </div>
 
-      <div className="mt-6 flex justify-between border-t border-[#F1F1F2] pt-5">
+      <div className="mt-5 space-y-2">
+        <div className="h-3 w-full rounded bg-[#F0EEF8]" />
+        <div className="h-3 w-4/5 rounded bg-[#F0EEF8]" />
+      </div>
+
+      <div className="mt-6 flex justify-between border-t border-[#F0EEF8] pt-4">
         <div className="space-y-2">
-          <div className="h-3 w-16 rounded bg-[#F1F1F2]" />
-          <div className="h-4 w-36 rounded bg-[#F1F1F2]" />
+          <div className="h-3 w-16 rounded bg-[#F0EEF8]" />
+          <div className="h-4 w-28 rounded bg-[#F0EEF8]" />
         </div>
 
-        <div className="h-9 w-28 rounded-full bg-[#F1F1F2]" />
+        <div className="h-8 w-24 rounded-lg bg-[#F0EEF8]" />
       </div>
     </div>
   );
 }
 
-/* =====================================================
-   MAIN FIND INTERNSHIPS PAGE
-===================================================== */
+// --------------------------------------------------
+// MAIN FIND INTERNSHIPS PAGE
+// --------------------------------------------------
 
 export default function FindInternships() {
-  const [search, setSearch] = useState("");
-  const [location, setLocation] = useState("");
-  const [filters, setFilters] = useState(initialFilters);
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const navigate = useNavigate();
+
+  // --------------------------------------------------
+  // STATE
+  // --------------------------------------------------
 
   const [internships, setInternships] = useState([]);
+  const [selectedInternshipId, setSelectedInternshipId] = useState(null);
+
+  const [search, setSearch] = useState("");
+  const [searchText, setSearchText] = useState("");
+  const [location, setLocation] = useState("");
+
+  const [filters, setFilters] = useState(initialFilters);
+
   const [loading, setLoading] = useState(true);
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState("");
 
-  const [currentTime, setCurrentTime] = useState(() => Date.now());
+  const [showSearchPanel, setShowSearchPanel] = useState(true);
 
   const hasLoaded = useRef(false);
+  const requestId = useRef(0);
+  const searchTimer = useRef(null);
 
-  /* =====================================================
-     FETCH INTERNSHIPS
-  ===================================================== */
+  const lastScrollY = useRef(
+    typeof window !== "undefined" ? window.scrollY : 0,
+  );
+
+  // --------------------------------------------------
+  // FETCH ALL INTERNSHIP PAGES
+  // --------------------------------------------------
 
   const fetchInternships = useCallback(async () => {
+    const currentRequestId = ++requestId.current;
+
     try {
       if (!hasLoaded.current) {
         setLoading(true);
@@ -647,38 +721,42 @@ export default function FindInternships() {
         params,
       });
 
-      const firstData = firstResponse.data;
+      let allInternships = getDataFromResponse(firstResponse);
+      const lastPage = getLastPage(firstResponse);
 
-      const internshipsData = Array.isArray(firstData)
-        ? [...firstData]
-        : [...(firstData.data || [])];
+      if (lastPage > 1) {
+        const remainingRequests = [];
 
-      const lastPage = Number(firstData.meta?.last_page || 1);
+        for (let page = 2; page <= lastPage; page += 1) {
+          remainingRequests.push(
+            axiosClient.get("/v1/jobs", {
+              params: { ...params, page },
+            }),
+          );
+        }
 
-      for (let page = 2; page <= lastPage; page += 1) {
-        const response = await axiosClient.get("/v1/jobs", {
-          params: { ...params, page },
+        const remainingResponses = await Promise.all(remainingRequests);
+
+        remainingResponses.forEach((response) => {
+          allInternships = [
+            ...allInternships,
+            ...getDataFromResponse(response),
+          ];
         });
-
-        const pageData = Array.isArray(response.data)
-          ? response.data
-          : response.data.data || [];
-
-        internshipsData.push(...pageData);
       }
 
-      // Keep only records identified as internships.
-      const internshipData = internshipsData
+      if (currentRequestId !== requestId.current) return;
+
+      const internshipData = allInternships
         .filter(isInternship)
         .map((internship) => ({
           ...internship,
 
           companyId: internship.company?.id,
 
-          company: internship.company?.name || "Unknown Company",
+          company: getCompanyName(internship),
 
-          logo:
-            internship.company?.logo || internship.company?.logo_url || null,
+          logo: getLogo(internship),
 
           workplace: getLabel(internship.work_type) || "Not specified",
 
@@ -709,21 +787,51 @@ export default function FindInternships() {
           featured: Boolean(internship.featured),
         }));
 
-      setCurrentTime(Date.now());
       setInternships(internshipData);
-    } catch (err) {
-      console.error("Failed to fetch internships:", err);
+
+      setSelectedInternshipId((currentId) => {
+        if (
+          currentId &&
+          internshipData.some(
+            (internship) => String(internship.id) === String(currentId),
+          )
+        ) {
+          return currentId;
+        }
+
+        return internshipData[0]?.id ?? null;
+      });
+    } catch (requestError) {
+      if (currentRequestId !== requestId.current) return;
+
+      console.error("Failed to fetch internships:", requestError);
 
       setError(
-        err.response?.data?.message ||
+        requestError?.response?.data?.message ??
           "Unable to load internships. Please try again.",
       );
     } finally {
-      hasLoaded.current = true;
-      setLoading(false);
-      setSearching(false);
+      if (currentRequestId === requestId.current) {
+        hasLoaded.current = true;
+        setLoading(false);
+        setSearching(false);
+      }
     }
   }, [search, location]);
+
+  // --------------------------------------------------
+  // DEBOUNCED SEARCH
+  // --------------------------------------------------
+
+  useEffect(() => {
+    searchTimer.current = window.setTimeout(() => {
+      setSearch(searchText.trim());
+    }, 350);
+
+    return () => {
+      window.clearTimeout(searchTimer.current);
+    };
+  }, [searchText]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -733,539 +841,741 @@ export default function FindInternships() {
     return () => window.clearTimeout(timer);
   }, [fetchInternships]);
 
-  /* =====================================================
-     FILTER HANDLERS
-  ===================================================== */
+  // --------------------------------------------------
+  // SEARCH PANEL SCROLL BEHAVIOR
+  // --------------------------------------------------
 
-  const handleFilterChange = (category, value) => {
-    setFilters((previous) => ({
-      ...previous,
-      [category]: previous[category].includes(value)
-        ? previous[category].filter((item) => item !== value)
-        : [...previous[category], value],
-    }));
-  };
+  useEffect(() => {
+    lastScrollY.current = window.scrollY;
 
-  const handleSelectChange = (category, value) => {
-    setFilters((previous) => ({
-      ...previous,
-      [category]: value,
-    }));
-  };
+    const handleScroll = () => {
+      const currentScrollY = window.scrollY;
+      const previousScrollY = lastScrollY.current;
+      const difference = currentScrollY - previousScrollY;
 
-  const clearAllFilters = () => {
+      if (currentScrollY <= 100) {
+        setShowSearchPanel(true);
+      } else if (difference > 5) {
+        setShowSearchPanel(false);
+      } else if (difference < -5) {
+        setShowSearchPanel(true);
+      }
+
+      lastScrollY.current = currentScrollY;
+    };
+
+    window.addEventListener("scroll", handleScroll, {
+      passive: true,
+    });
+
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+    };
+  }, []);
+
+  // --------------------------------------------------
+  // FILTER HANDLERS
+  // --------------------------------------------------
+
+  const toggleFilter = useCallback((group, value) => {
+    setFilters((previous) => {
+      const currentValues = previous[group];
+
+      const updatedValues = currentValues.includes(value)
+        ? currentValues.filter((item) => item !== value)
+        : [...currentValues, value];
+
+      return {
+        ...previous,
+        [group]: updatedValues,
+      };
+    });
+  }, []);
+
+  const resetFilters = () => {
     setFilters(initialFilters);
+    setSearchText("");
+    setSearch("");
+    setLocation("");
   };
 
-  const activeFilterCount =
-    filters.category.length +
-    filters.workplace.length +
-    filters.duration.length +
-    filters.education.length +
-    (filters.datePosted !== "Any time" ? 1 : 0);
-
-  /* =====================================================
-     CLIENT-SIDE FILTERING AND SORTING
-  ===================================================== */
+  // --------------------------------------------------
+  // FILTER AND SORT INTERNSHIPS
+  // --------------------------------------------------
 
   const filteredInternships = useMemo(() => {
-    let result = internships.filter((internship) => {
-      const matchesCategory =
-        filters.category.length === 0 ||
-        matchesAnyLabel(internship.category, filters.category);
+    let result = [...internships];
 
-      const matchesWorkplace =
-        filters.workplace.length === 0 ||
-        matchesAnyLabel(internship.work_type, filters.workplace);
+    if (filters.category.length > 0) {
+      result = result.filter((internship) =>
+        matchesAnyLabel(internship.category, filters.category),
+      );
+    }
 
-      const durationMatches =
-        filters.duration.length === 0 ||
-        matchesDuration(internship.duration, filters.duration);
+    if (filters.workplace.length > 0) {
+      result = result.filter((internship) =>
+        matchesAnyLabel(internship.workplace, filters.workplace),
+      );
+    }
 
-      const educationMatches =
-        filters.education.length === 0 ||
-        matchesEducation(internship.education, filters.education);
+    if (filters.duration.length > 0) {
+      result = result.filter((internship) =>
+        matchesDuration(internship.duration, filters.duration),
+      );
+    }
 
-      const postedAt = internship.created_at
-        ? new Date(internship.created_at)
-        : null;
+    if (filters.education.length > 0) {
+      result = result.filter((internship) =>
+        matchesEducation(internship.education, filters.education),
+      );
+    }
 
-      const daysByFilter = {
+    if (filters.datePosted !== "Any time") {
+      const days = {
         "24 hours": 1,
         "7 days": 7,
         "30 days": 30,
-      };
+      }[filters.datePosted];
 
-      const maxAgeInDays = daysByFilter[filters.datePosted];
+      if (days) {
+        const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
 
-      const matchesDate =
-        !maxAgeInDays ||
-        (postedAt &&
-          !Number.isNaN(postedAt.getTime()) &&
-          postedAt >= currentTime - maxAgeInDays * 24 * 60 * 60 * 1000);
+        result = result.filter((internship) => {
+          const postedDate = getPostedDate(internship);
 
-      return (
-        matchesCategory &&
-        matchesWorkplace &&
-        durationMatches &&
-        educationMatches &&
-        matchesDate
-      );
-    });
+          return postedDate && postedDate.getTime() >= cutoff;
+        });
+      }
+    }
 
     if (filters.sortBy === "Oldest") {
       result.sort(
         (first, second) =>
-          new Date(first.created_at || 0) - new Date(second.created_at || 0),
+          (getPostedDate(first)?.getTime() ?? 0) -
+          (getPostedDate(second)?.getTime() ?? 0),
       );
     } else {
       result.sort(
         (first, second) =>
-          new Date(second.created_at || 0) - new Date(first.created_at || 0),
+          (getPostedDate(second)?.getTime() ?? 0) -
+          (getPostedDate(first)?.getTime() ?? 0),
       );
     }
 
     return result;
-  }, [
-    internships,
-    currentTime,
-    filters.category,
-    filters.workplace,
-    filters.duration,
-    filters.education,
-    filters.datePosted,
-    filters.sortBy,
-  ]);
+  }, [internships, filters]);
 
-  /* =====================================================
-     FILTER SIDEBAR
-  ===================================================== */
+  // --------------------------------------------------
+  // KEEP SELECTED INTERNSHIP VALID
+  // --------------------------------------------------
 
-  const filterContent = (
-    <div className="overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white shadow-[0_4px_24px_rgba(24,24,27,0.035)]">
-      <div className="sticky top-0 z-10 border-b border-[#F1F1F2] bg-white px-5 py-5">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFF7ED] text-[#F97316]">
-              <SlidersHorizontal size={17} />
-            </div>
+  useEffect(() => {
+    if (!filteredInternships.length) {
+      setSelectedInternshipId(null);
+      return;
+    }
 
-            <div>
-              <h2 className="text-[15px] font-bold tracking-tight text-[#18181B]">
-                Filters
-              </h2>
+    const selectedExists = filteredInternships.some(
+      (internship) => String(internship.id) === String(selectedInternshipId),
+    );
 
-              <p className="mt-0.5 text-[11px] text-[#A1A1AA]">
-                Refine your opportunities
-              </p>
-            </div>
-          </div>
+    if (!selectedExists) {
+      setSelectedInternshipId(filteredInternships[0].id);
+    }
+  }, [filteredInternships, selectedInternshipId]);
 
-          {activeFilterCount > 0 && (
-            <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[#FFF0E5] px-2 text-[11px] font-bold text-[#EA580C]">
-              {activeFilterCount}
-            </span>
-          )}
+  // --------------------------------------------------
+  // SELECT INTERNSHIP
+  // --------------------------------------------------
+
+  const handleSelectInternship = (internship) => {
+    setSelectedInternshipId(internship.id);
+
+    if (window.matchMedia("(max-width: 1023px)").matches) {
+      navigate(`/jobs/${internship.id}`, {
+        state: { job: internship },
+      });
+    }
+  };
+
+  // --------------------------------------------------
+  // ACTIVE FILTERS
+  // --------------------------------------------------
+
+  const activeFilterCount = getActiveFilterCount(filters);
+
+  const hasSearch = Boolean(searchText.trim()) || Boolean(location.trim());
+
+  const hasActiveFilters = activeFilterCount > 0;
+
+  // --------------------------------------------------
+  // LOADING STATE
+  // --------------------------------------------------
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#FAFAFA]">
+        <div className="flex flex-col items-center gap-3">
+          <LoaderCircle size={34} className="animate-spin text-[#6D5EF8]" />
+
+          <p className="text-sm font-medium text-[#77738F]">
+            Finding internship opportunities for you...
+          </p>
         </div>
-
-        {activeFilterCount > 0 && (
-          <button
-            type="button"
-            onClick={clearAllFilters}
-            className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-[#FED7AA] bg-[#FFF7ED] py-2.5 text-[12px] font-semibold text-[#EA580C] transition hover:bg-[#FFEDD5]"
-          >
-            <RotateCcw size={13} />
-            Clear all filters
-          </button>
-        )}
       </div>
+    );
+  }
 
-      <div className="px-5">
-        {filterGroups.map((group) => (
-          <FilterSection
-            key={group.key}
-            title={group.title}
-            description={group.description}
-            options={group.options}
-            selected={filters[group.key]}
-            onToggle={(value) => handleFilterChange(group.key, value)}
-          />
-        ))}
+  // --------------------------------------------------
+  // ERROR STATE
+  // --------------------------------------------------
 
-        {/* DATE POSTED */}
-
-        <div className="border-b border-[#F1F1F2] py-5">
-          <div className="mb-3">
-            <h3 className="text-[13px] font-bold text-[#18181B]">
-              Date Posted
-            </h3>
-
-            <p className="mt-1 text-[11px] text-[#A1A1AA]">
-              How recently was it published?
-            </p>
+  if (error && !internships.length) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#F5F4FF] px-5">
+        <div className="max-w-md text-center">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-500">
+            <GraduationCap size={26} />
           </div>
 
-          <div className="relative">
-            <select
-              value={filters.datePosted}
-              onChange={(event) =>
-                handleSelectChange("datePosted", event.target.value)
-              }
-              className="w-full cursor-pointer appearance-none rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] px-3.5 py-3 pr-9 text-[12px] font-medium text-[#52525B] outline-none transition hover:border-[#D4D4D8] focus:border-[#F97316] focus:bg-white focus:ring-2 focus:ring-[#F97316]/10"
-            >
-              <option value="Any time">Any time</option>
-              <option value="24 hours">Last 24 hours</option>
-              <option value="7 days">Last 7 days</option>
-              <option value="30 days">Last 30 days</option>
-            </select>
+          <h2 className="text-xl font-bold text-[#0F0B2E]">
+            Something went wrong
+          </h2>
 
-            <ChevronDown
-              size={14}
-              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#A1A1AA]"
-            />
-          </div>
+          <p className="mt-2 text-sm text-[#77738F]">{error}</p>
+
+          <button
+            onClick={fetchInternships}
+            className="mt-5 rounded-xl bg-[#6D5EF8] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#5B4BE0]"
+          >
+            Try again
+          </button>
         </div>
-
-        {activeFilterCount > 0 && (
-          <button
-            type="button"
-            onClick={clearAllFilters}
-            className="my-4 flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-[12px] font-semibold text-[#71717A] transition hover:bg-[#FAFAFA] hover:text-[#EA580C]"
-          >
-            <RotateCcw size={13} />
-            Reset filters
-          </button>
-        )}
       </div>
-    </div>
-  );
+    );
+  }
 
-  /* =====================================================
-     PAGE UI
-  ===================================================== */
+  // --------------------------------------------------
+  // MAIN LAYOUT
+  // --------------------------------------------------
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-[#FAFAFA] font-sans text-[#18181B]">
-      <main className="mx-auto w-full max-w-7xl px-5 pb-20 pt-28 sm:px-7 lg:px-1">
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-7">
-          {/* MAIN CONTENT */}
+    <div className="min-h-screen overflow-x-clip bg-[#FAFAFA] pb-12">
+      <div className="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 lg:px-1">
+        <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12 xl:gap-6">
+          {/* ==========================================
+              LEFT SIDE: SEARCH + INTERNSHIP LISTINGS
+          ========================================== */}
 
-          <div className="min-w-0">
-            {/* HERO */}
+          <section className="mt-18 pt-5 min-w-0 lg:col-span-6">
+            {/* SEARCH AND FILTER PANEL */}
 
-            <section className="relative mb-8 grid min-h-[260px] overflow-hidden rounded-3xl bg-[#18181B] md:grid-cols-[1.1fr_0.9fr]">
-              <div className="relative z-10 flex flex-col justify-center px-7 py-9 sm:px-10 lg:px-12">
-                <div className="mb-3 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#FB923C]">
-                  <GraduationCap size={15} />
-                  Internship opportunities
-                </div>
+            <div
+              className={`sticky top-4 z-30 rounded-2xl border border-[#E4E1FA] bg-white p-4 shadow-[0_3px_16px_rgba(15,11,46,0.08)] transition-all duration-300 ease-in-out sm:p-5 ${
+                showSearchPanel
+                  ? "translate-y-0 opacity-100"
+                  : "pointer-events-none -translate-y-[120%] opacity-0"
+              }`}
+            >
+              {/* PANEL HEADER */}
 
-                <h1 className="text-3xl font-bold leading-tight tracking-tight text-white sm:text-[40px]">
-                  Start your journey.
-                  <br />
-                  <span className="text-[#F97316]">Build your future.</span>
-                </h1>
-
-                <p className="mt-4 max-w-lg text-[13px] leading-6 text-zinc-300 sm:text-[14px]">
-                  Discover meaningful internships, gain practical experience,
-                  develop your skills, and take the first step toward your
-                  professional career.
-                </p>
-
-                <div className="mt-6 flex flex-wrap items-center gap-3">
-                  <span className="rounded-full border border-white/15 bg-white/10 px-4 py-2 text-[11px] font-medium text-white">
-                    <span className="mr-2 text-[#FB923C]">✦</span>
-                    Real-world experience
-                  </span>
-
-                  <span className="rounded-full border border-white/15 bg-white/10 px-4 py-2 text-[11px] font-medium text-white">
-                    <span className="mr-2 text-[#FB923C]">✦</span>
-                    Career growth
-                  </span>
-                </div>
-              </div>
-
-              <div className="relative min-h-[220px] md:min-h-full">
-                <img
-                  src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1200&q=85"
-                  alt="Professionals collaborating in a workplace"
-                  className="absolute inset-0 h-full w-full object-cover"
-                />
-
-                <div className="absolute inset-0 bg-gradient-to-r from-[#18181B] via-[#18181B]/30 to-transparent" />
-                <div className="absolute inset-0 bg-[#18181B]/10" />
-              </div>
-            </section>
-
-            {/* SEARCH BAR */}
-
-            <section className="sticky top-[100px] z-40 mb-6 rounded-2xl border border-[#E4E4E7] bg-white p-3 shadow-[0_6px_24px_rgba(24,24,27,0.06)] sm:p-4">
-              <div className="grid gap-2.5 md:grid-cols-[1fr_0.8fr_auto]">
-                <div className="flex min-w-0 items-center gap-2.5 rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] px-3.5 py-2.5 transition focus-within:border-[#F97316] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#F97316]/10">
-                  <Search size={16} className="shrink-0 text-[#F97316]" />
-
-                  <input
-                    type="text"
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
-                    placeholder="Internship title, skill, or company"
-                    className="w-full min-w-0 bg-transparent text-[14px] font-medium text-[#18181B] outline-none placeholder:font-normal placeholder:text-[#A1A1AA]"
-                  />
-                </div>
-
-                <div className="flex min-w-0 items-center gap-2.5 rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] px-3.5 py-2.5 transition focus-within:border-[#F97316] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#F97316]/10">
-                  <MapPin size={16} className="shrink-0 text-[#F97316]" />
-
-                  <input
-                    type="text"
-                    value={location}
-                    onChange={(event) => setLocation(event.target.value)}
-                    placeholder="City or location"
-                    className="w-full min-w-0 bg-transparent text-[14px] font-medium text-[#18181B] outline-none placeholder:font-normal placeholder:text-[#A1A1AA]"
-                  />
-                </div>
-
-                <button
-                  type="button"
-                  onClick={fetchInternships}
-                  disabled={searching}
-                  className="group flex min-w-[110px] items-center justify-center gap-2 rounded-xl bg-[#F97316] px-5 py-2.5 text-[14px] font-semibold text-white transition-all hover:bg-[#EA580C] disabled:cursor-wait disabled:opacity-80"
-                >
-                  {searching ? (
-                    <>
-                      <LoaderCircle size={16} className="animate-spin" />
-                      Searching
-                    </>
-                  ) : (
-                    <>
-                      <Search size={15} />
-                      Search
-                    </>
-                  )}
-                </button>
-              </div>
-
-              <div className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 px-1 text-[11px]">
-                <span className="font-semibold tracking-wide text-[#A1A1AA]">
-                  POPULAR
-                </span>
-
-                {[
-                  "Frontend Developer",
-                  "PHP",
-                  "UI/UX Design",
-                  "Software Engineering",
-                ].map((keyword) => (
-                  <button
-                    key={keyword}
-                    type="button"
-                    onClick={() => setSearch(keyword)}
-                    className="rounded-full px-2.5 py-1 font-medium text-[#71717A] transition hover:bg-[#FFF7ED] hover:text-[#EA580C]"
-                  >
-                    {keyword}
-                  </button>
-                ))}
-              </div>
-            </section>
-
-            {/* INTERNSHIP RESULTS */}
-
-            <section className="min-w-0">
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+              <div className="mb-4 flex items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-[17px] font-bold tracking-tight text-[#18181B] sm:text-[18px]">
-                    Available internships
-                  </h2>
+                  <div className="flex items-center gap-2">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EEEBFF] text-[#6D5EF8]">
+                      <GraduationCap size={17} />
+                    </div>
 
-                  <p className="mt-1 text-[12px] text-[#71717A]">
-                    Showing{" "}
-                    <span className="font-bold text-[#F97316]">
-                      {filteredInternships.length}
-                    </span>{" "}
-                    {filteredInternships.length === 1
-                      ? "internship"
-                      : "internships"}
+                    <h2 className="text-sm font-bold text-[#0F0B2E]">
+                      Search Internships
+                    </h2>
+                  </div>
+
+                  <p className="mt-2 text-xs text-[#77738F]">
+                    Find internships by title, skill, company, or location.
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2">
+                {(hasSearch || hasActiveFilters) && (
                   <button
-                    type="button"
-                    onClick={() =>
-                      setMobileFiltersOpen((previous) => !previous)
-                    }
-                    className="relative flex items-center gap-2 rounded-xl border border-[#E4E4E7] bg-white px-3.5 py-2.5 text-[12px] font-semibold text-[#52525B] transition hover:border-[#FED7AA] hover:text-[#EA580C] lg:hidden"
+                    onClick={resetFilters}
+                    className="flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-[#6D5EF8] transition hover:bg-[#F0EEFF]"
                   >
-                    <Filter size={14} />
-                    Filters
+                    <RotateCcw size={13} />
+                    Reset
+                  </button>
+                )}
+              </div>
+
+              {/* SEARCH INPUTS */}
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="flex h-12 min-w-0 items-center gap-3 rounded-xl border border-[#E4E1FA] bg-white px-3.5 transition focus-within:border-[#8F82FF] focus-within:ring-4 focus-within:ring-[#6D5EF8]/10">
+                  <Search size={17} className="shrink-0 text-[#8A82AC]" />
+
+                  <input
+                    value={searchText}
+                    onChange={(event) => setSearchText(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        setSearch(searchText.trim());
+                      }
+                    }}
+                    placeholder="Internship title or keyword"
+                    className="w-full min-w-0 bg-transparent text-sm text-[#272343] outline-none placeholder:text-[#A6A1BB]"
+                  />
+
+                  {searchText && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchText("")}
+                      className="shrink-0 text-[#9691AA] transition hover:text-[#5B4BE0]"
+                      aria-label="Clear keyword"
+                    >
+                      <X size={15} />
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex h-12 min-w-0 items-center gap-3 rounded-xl border border-[#E4E1FA] bg-white px-3.5 transition focus-within:border-[#8F82FF] focus-within:ring-4 focus-within:ring-[#6D5EF8]/10">
+                  <MapPin size={17} className="shrink-0 text-[#8A82AC]" />
+
+                  <input
+                    value={location}
+                    onChange={(event) => setLocation(event.target.value)}
+                    placeholder="City or location"
+                    className="w-full min-w-0 bg-transparent text-sm text-[#272343] outline-none placeholder:text-[#A6A1BB]"
+                  />
+
+                  {location && (
+                    <button
+                      type="button"
+                      onClick={() => setLocation("")}
+                      className="shrink-0 text-[#9691AA] transition hover:text-[#5B4BE0]"
+                      aria-label="Clear location"
+                    >
+                      <X size={15} />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* FILTER DROPDOWNS */}
+
+              <div className="mt-4 border-t border-[#F0EEF8] pt-4">
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <SlidersHorizontal size={15} className="text-[#6D5EF8]" />
+
+                    <h3 className="text-xs font-bold text-[#272343]">
+                      Refine Results
+                    </h3>
+
                     {activeFilterCount > 0 && (
-                      <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[#F97316] px-1 text-[10px] text-white">
+                      <span className="flex h-[19px] min-w-[19px] items-center justify-center rounded-md bg-[#EEEBFF] px-1 text-[10px] font-bold text-[#5B4BE0]">
                         {activeFilterCount}
                       </span>
                     )}
-                  </button>
-
-                  <div className="flex items-center gap-2">
-                    <span className="hidden text-[11px] text-[#A1A1AA] sm:inline">
-                      Sort:
-                    </span>
-
-                    <div className="relative">
-                      <select
-                        value={filters.sortBy}
-                        onChange={(event) =>
-                          handleSelectChange("sortBy", event.target.value)
-                        }
-                        className="cursor-pointer appearance-none rounded-xl border border-[#E4E4E7] bg-white py-2.5 pl-3.5 pr-8 text-[12px] font-semibold text-[#18181B] outline-none transition focus:border-[#F97316]"
-                      >
-                        <option value="Newest">Newest first</option>
-                        <option value="Oldest">Oldest first</option>
-                      </select>
-
-                      <ChevronDown
-                        size={13}
-                        className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#71717A]"
-                      />
-                    </div>
                   </div>
+
+                  {activeFilterCount > 0 && (
+                    <button
+                      onClick={() =>
+                        setFilters((previous) => ({
+                          ...previous,
+                          category: [],
+                          workplace: [],
+                          duration: [],
+                          education: [],
+                          datePosted: "Any time",
+                        }))
+                      }
+                      className="text-[11px] font-semibold text-[#77738F] transition hover:text-[#5B4BE0]"
+                    >
+                      Clear filters
+                    </button>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
+                  {filterGroups.map((group) => (
+                    <FilterDropdown
+                      key={group.key}
+                      title={group.title}
+                      options={group.options}
+                      selectedValues={filters[group.key]}
+                      onToggle={(value) => toggleFilter(group.key, value)}
+                      icon={group.icon}
+                    />
+                  ))}
+
+                  <DatePostedDropdown
+                    value={filters.datePosted}
+                    onChange={(value) =>
+                      setFilters((previous) => ({
+                        ...previous,
+                        datePosted: value,
+                      }))
+                    }
+                  />
                 </div>
               </div>
-
-              {/* MOBILE FILTERS */}
-
-              {mobileFiltersOpen && (
-                <div className="mb-5 lg:hidden">{filterContent}</div>
-              )}
 
               {/* ACTIVE FILTER CHIPS */}
 
-              {activeFilterCount > 0 && (
-                <div className="mb-4 flex flex-wrap items-center gap-2">
-                  {filterGroups.flatMap((group) =>
-                    filters[group.key].map((value) => (
-                      <button
-                        key={`${group.key}-${value}`}
-                        type="button"
-                        onClick={() => handleFilterChange(group.key, value)}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-[#FED7AA] bg-[#FFF7ED] px-3 py-1.5 text-[11px] font-medium text-[#EA580C]"
-                      >
-                        {value}
-                        <X size={11} />
-                      </button>
-                    )),
-                  )}
+              {hasActiveFilters && (
+                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#F0EEF8] pt-3">
+                  <span className="mr-1 text-[10px] font-semibold uppercase tracking-wide text-[#9691AA]">
+                    Active:
+                  </span>
 
-                  {filters.datePosted !== "Any time" && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleSelectChange("datePosted", "Any time")
-                      }
-                      className="inline-flex items-center gap-1.5 rounded-full border border-[#FED7AA] bg-[#FFF7ED] px-3 py-1.5 text-[11px] font-medium text-[#EA580C]"
+                  {[
+                    ...filters.category,
+                    ...filters.workplace,
+                    ...filters.duration,
+                    ...filters.education,
+                    ...(filters.datePosted !== "Any time"
+                      ? [filters.datePosted]
+                      : []),
+                  ].map((item) => (
+                    <span
+                      key={item}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E1FA] bg-[#F8F7FF] px-2.5 py-1.5 text-[10px] font-semibold text-[#5B4BE0]"
                     >
-                      {filters.datePosted}
-                      <X size={11} />
-                    </button>
-                  )}
+                      {item}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* RESULTS HEADER */}
+
+            <div className="mb-3 mt-5 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-bold text-[#0F0B2E]">
+                  Available Internships
+                </h2>
+
+                <p className="mt-1 text-xs text-[#77738F]">
+                  Showing {filteredInternships.length}{" "}
+                  {filteredInternships.length === 1
+                    ? "opportunity"
+                    : "opportunities"}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-[#77738F]">Sort by</span>
+
+                <div className="relative">
+                  <select
+                    value={filters.sortBy}
+                    onChange={(event) =>
+                      setFilters((previous) => ({
+                        ...previous,
+                        sortBy: event.target.value,
+                      }))
+                    }
+                    className="h-10 appearance-none rounded-xl border border-[#E4E1FA] bg-white py-2 pl-3 pr-8 text-xs font-semibold text-[#272343] outline-none transition focus:border-[#6D5EF8]"
+                  >
+                    <option value="Newest">Newest</option>
+                    <option value="Oldest">Oldest</option>
+                  </select>
+
+                  <ChevronDown
+                    size={14}
+                    className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[#77738F]"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* SEARCHING INDICATOR */}
+
+            {searching && (
+              <div className="mb-3 flex items-center gap-2 rounded-xl border border-[#E4E1FA] bg-white px-4 py-3 text-[11px] font-medium text-[#5B4BE0]">
+                <LoaderCircle size={14} className="animate-spin" />
+                Updating internships...
+              </div>
+            )}
+
+            {/* ERROR MESSAGE */}
+
+            {error && internships.length > 0 && (
+              <div className="mb-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[11px] text-red-600">
+                {error}
+              </div>
+            )}
+
+            {/* INTERNSHIP LIST */}
+
+            <div className="space-y-3">
+              {loading ? (
+                <>
+                  <InternshipSkeleton />
+                  <InternshipSkeleton />
+                  <InternshipSkeleton />
+                </>
+              ) : filteredInternships.length > 0 ? (
+                filteredInternships.map((internship) => {
+                  const selected =
+                    String(selectedInternshipId) === String(internship.id);
+
+                  const payment = getPaymentDetails(internship);
+
+                  const skills = Array.isArray(internship.skills)
+                    ? internship.skills
+                        .map((skill) => getLabel(skill))
+                        .filter(Boolean)
+                    : [];
+
+                  const description = getDescription(internship);
+
+                  return (
+                    <article
+                      key={internship.id}
+                      onClick={() => handleSelectInternship(internship)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          handleSelectInternship(internship);
+                        }
+                      }}
+                      role="button"
+                      tabIndex={0}
+                      className={`group w-full cursor-pointer break-words rounded-2xl border bg-white p-4 text-left transition duration-200 hover:-translate-y-0.5 hover:border-[#B9B0FF] hover:shadow-[0_8px_25px_rgba(15,11,46,0.07)] ${
+                        selected
+                          ? "border-[#8F82FF] shadow-[0_0_0_1px_rgba(109,94,248,0.13),0_4px_15px_rgba(15,11,46,0.04)]"
+                          : "border-[#E4E1FA] shadow-[0_2px_10px_rgba(15,11,46,0.025)]"
+                      }`}
+                    >
+                      {/* CARD HEADER */}
+
+                      <div className="flex items-start gap-3">
+                        <CompanyLogo
+                          company={internship.company}
+                          logo={internship.logo}
+                        />
+
+                        <div className="min-w-0 flex-1">
+                          <h3 className="line-clamp-2 text-[14px] font-bold leading-5 text-[#0F0B2E] transition group-hover:text-[#5B4BE0] sm:text-[15px]">
+                            {internship.title || "Untitled Internship"}
+                          </h3>
+
+                          <p className="mt-1 truncate text-xs font-medium text-[#77738F]">
+                            {internship.company}
+                          </p>
+
+                          <p className="mt-1 flex items-center gap-1.5 text-[10px] text-[#9691AA]">
+                            <CalendarDays size={12} />
+                            Posted {internship.posted || "Recently"}
+                          </p>
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-2">
+                          {internship.featured && (
+                            <span className="hidden items-center gap-1 rounded-lg bg-[#EEEBFF] px-2 py-1.5 text-[10px] font-bold text-[#5B4BE0] sm:inline-flex">
+                              <Sparkles size={11} />
+                              Featured
+                            </span>
+                          )}
+
+                          {selected && (
+                            <span className="hidden shrink-0 items-center gap-1 rounded-lg bg-[#EEEBFF] px-2 py-1.5 text-[10px] font-bold text-[#5B4BE0] sm:inline-flex">
+                              <Check size={12} />
+                              Selected
+                            </span>
+                          )}
+
+                          <BookmarkButton internshipId={internship.id} />
+                        </div>
+                      </div>
+
+                      {/* INTERNSHIP METADATA */}
+
+                      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-[11px] text-[#77738F]">
+                        <span className="flex items-center gap-1.5">
+                          <MapPin
+                            size={13}
+                            className="shrink-0 text-[#8A82AC]"
+                          />
+                          {getLocation(internship)}
+                        </span>
+
+                        <span className="flex items-center gap-1.5">
+                          <Building2
+                            size={13}
+                            className="shrink-0 text-[#8A82AC]"
+                          />
+                          {internship.workplace}
+                        </span>
+
+                        <span className="flex items-center gap-1.5">
+                          <Clock3
+                            size={13}
+                            className="shrink-0 text-[#8A82AC]"
+                          />
+                          {internship.duration}
+                        </span>
+                      </div>
+
+                      {/* DESCRIPTION */}
+
+                      {description && (
+                        <p className="mt-3 line-clamp-2 text-xs leading-5 text-[#77738F]">
+                          {description}
+                        </p>
+                      )}
+
+                      {/* SKILLS */}
+
+                      {skills.length > 0 && (
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          {skills.slice(0, 4).map((skill, index) => (
+                            <span
+                              key={`${skill}-${index}`}
+                              className="rounded-lg bg-[#F5F4FF] px-2.5 py-1 text-[10px] font-semibold text-[#625D7D]"
+                            >
+                              {skill}
+                            </span>
+                          ))}
+
+                          {skills.length > 4 && (
+                            <span className="rounded-lg bg-[#F5F4FF] px-2.5 py-1 text-[10px] font-semibold text-[#625D7D]">
+                              +{skills.length - 4}
+                            </span>
+                          )}
+                        </div>
+                      )}
+
+                      {/* CARD FOOTER */}
+
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#F0EEF8] pt-3">
+                        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
+                          <div>
+                            <p className="text-[10px] font-medium text-[#9691AA]">
+                              {payment.label}
+                            </p>
+
+                            <p className="mt-0.5 text-xs font-bold text-[#5B4BE0]">
+                              {payment.amount}
+                            </p>
+                          </div>
+
+                          <div>
+                            <p className="text-[10px] font-medium text-[#9691AA]">
+                              Application Deadline
+                            </p>
+
+                            <p className="mt-0.5 text-[10px] font-semibold text-[#77738F]">
+                              {formatDate(internship.application_deadline)}
+                            </p>
+                          </div>
+                        </div>
+
+                        <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-bold text-[#6D5EF8] transition group-hover:gap-2">
+                          View details
+                          <ChevronRight size={14} />
+                        </span>
+                      </div>
+                    </article>
+                  );
+                })
+              ) : (
+                <div className="rounded-2xl border border-[#E4E1FA] bg-white px-5 py-14 text-center">
+                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EEEBFF] text-[#8A7DF2]">
+                    <GraduationCap size={25} />
+                  </div>
+
+                  <h3 className="mt-4 text-base font-bold text-[#0F0B2E]">
+                    No internships found
+                  </h3>
+
+                  <p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-[#77738F]">
+                    We couldn't find internships matching your search. Try
+                    adjusting your keywords or filters.
+                  </p>
 
                   <button
-                    type="button"
-                    onClick={clearAllFilters}
-                    className="text-[11px] font-semibold text-[#71717A] hover:text-[#F97316]"
+                    onClick={resetFilters}
+                    className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#EEEBFF] px-4 py-2.5 text-xs font-bold text-[#5B4BE0] transition hover:bg-[#E4DFFF]"
                   >
-                    Clear all
+                    <RotateCcw size={13} />
+                    Clear search and filters
                   </button>
                 </div>
               )}
+            </div>
+          </section>
 
-              {/* RESULTS CONTAINER */}
+          {/* ==========================================
+              RIGHT SIDE: SELECTED INTERNSHIP DETAILS
+          ========================================== */}
 
-              <div className="min-h-[560px]">
-                {loading ? (
-                  <div className="space-y-5">
-                    <InternshipSkeleton />
-                    <InternshipSkeleton />
-                  </div>
-                ) : error && internships.length === 0 ? (
-                  <div className="flex min-h-[400px] flex-col items-center justify-center rounded-2xl border border-red-200 bg-white px-6 text-center">
-                    <p className="text-sm text-red-600">{error}</p>
-
-                    <button
-                      type="button"
-                      onClick={fetchInternships}
-                      className="mt-4 rounded-lg bg-[#18181B] px-4 py-2 text-sm text-white transition hover:bg-[#F97316]"
-                    >
-                      Try again
-                    </button>
-                  </div>
+          <section className="hidden min-w-0 self-stretch lg:col-span-6 lg:block">
+            <div className="sticky top-24 h-[calc(100vh-7rem)]">
+              <div className="h-full min-w-0 overflow-y-auto pt-5 overscroll-contain rounded-2xl break-words">
+                {selectedInternshipId ? (
+                  <JobDetails
+                    key={selectedInternshipId}
+                    jobId={selectedInternshipId}
+                    embedded={true}
+                  />
                 ) : (
-                  <div className="space-y-5">
-                    {searching && (
-                      <div className="flex items-center gap-2 rounded-xl border border-[#FED7AA] bg-[#FFF7ED] px-4 py-3 text-[12px] font-medium text-[#EA580C]">
-                        <LoaderCircle size={14} className="animate-spin" />
-                        Updating internships...
+                  <div className="flex min-h-[500px] items-center justify-center rounded-2xl border border-[#E4E1FA] bg-white p-8 text-center">
+                    <div>
+                      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EEEBFF] text-[#8A7DF2]">
+                        <GraduationCap size={27} />
                       </div>
-                    )}
 
-                    {error && internships.length > 0 && (
-                      <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[12px] text-red-600">
-                        {error}
-                      </div>
-                    )}
+                      <h3 className="mt-4 font-bold text-[#0F0B2E]">
+                        Select an internship to explore
+                      </h3>
 
-                    {filteredInternships.length > 0 ? (
-                      <div className="grid grid-cols-1 gap-5">
-                        {filteredInternships.map((internship) => (
-                          <InternshipCard
-                            key={internship.id}
-                            internship={internship}
-                          />
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="flex min-h-[400px] flex-col items-center justify-center rounded-2xl border border-[#E4E4E7] bg-white px-6 text-center">
-                        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FFF7ED] text-[#F97316]">
-                          <GraduationCap size={25} strokeWidth={1.5} />
-                        </div>
-
-                        <h3 className="mt-5 text-[18px] font-semibold text-[#18181B]">
-                          No internships found
-                        </h3>
-
-                        <p className="mx-auto mt-2 max-w-xs text-[13px] leading-6 text-[#71717A]">
-                          We couldn't find internships matching your current
-                          search. Try changing your keywords or filters.
-                        </p>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSearch("");
-                            setLocation("");
-                            clearAllFilters();
-                          }}
-                          className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#18181B] px-5 py-2.5 text-[12px] font-semibold text-white transition hover:bg-[#F97316]"
-                        >
-                          Clear search and filters
-                          <X size={13} />
-                        </button>
-                      </div>
-                    )}
+                      <p className="mt-2 text-sm leading-6 text-[#77738F]">
+                        Choose an internship from the listings to view its full
+                        details here.
+                      </p>
+                    </div>
                   </div>
                 )}
               </div>
-            </section>
-          </div>
-
-          {/* DESKTOP FILTER SIDEBAR */}
-
-          <aside className="hidden min-w-0 lg:sticky lg:top-[100px] lg:block">
-            <div className="max-h-[calc(100vh-120px)] overflow-y-auto overscroll-contain rounded-2xl [scrollbar-width:thin] [scrollbar-color:#D4D4D8_transparent]">
-              {filterContent}
             </div>
-          </aside>
+          </section>
         </div>
-      </main>
+      </div>
     </div>
+  );
+}
+
+// --------------------------------------------------
+// BOOKMARK BUTTON
+// --------------------------------------------------
+
+function BookmarkButton({ internshipId }) {
+  const [saved, setSaved] = useState(false);
+
+  return (
+    <button
+      type="button"
+      onClick={(event) => {
+        event.stopPropagation();
+        setSaved((previous) => !previous);
+      }}
+      aria-label={saved ? "Unsave internship" : "Save internship"}
+      aria-pressed={saved}
+      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition ${
+        saved
+          ? "border-[#BDB3FF] bg-[#F0EEFF] text-[#5B4BE0]"
+          : "border-[#E4E1FA] bg-white text-[#9691AA] hover:border-[#BDB3FF] hover:bg-[#F8F7FF] hover:text-[#5B4BE0]"
+      }`}
+    >
+      <Bookmark
+        size={16}
+        strokeWidth={1.8}
+        fill={saved ? "currentColor" : "none"}
+      />
+    </button>
   );
 }

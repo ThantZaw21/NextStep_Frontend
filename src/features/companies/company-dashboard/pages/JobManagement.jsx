@@ -132,6 +132,7 @@ function PostingList({
   setOpenMenu,
   updateStatus,
   deletePosting,
+  editPosting,
   emptyMessage,
   postingLabel,
 }) {
@@ -235,6 +236,16 @@ function PostingList({
                       className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#EAEAF2] bg-white text-[#71717A] transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600"
                     >
                       <Users size={16} />
+                    </button>
+
+                    <button
+                      type="button"
+                      title={`Edit ${posting.title}`}
+                      aria-label={`Edit ${posting.title}`}
+                      onClick={() => editPosting(posting.id)}
+                      className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#EAEAF2] bg-white text-[#71717A] transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600"
+                    >
+                      <Pencil size={16} />
                     </button>
 
                     {/* More actions */}
@@ -500,6 +511,11 @@ export default function JobManagement() {
       );
     }
   };
+
+  const editPosting = (id) => {
+    navigate(`/company/jobs/${id}/edit`);
+  };
+
   // Clear search and filters
   const clearFilters = () => {
     setSearch("");
@@ -743,6 +759,7 @@ export default function JobManagement() {
             setOpenMenu={setOpenMenu}
             updateStatus={updateStatus}
             deletePosting={deletePosting}
+            editPosting={editPosting}
             emptyMessage={
               hasFilters
                 ? `No matching ${isJobTab ? "jobs" : "internships"} found`
