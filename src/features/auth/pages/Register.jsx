@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { register } from "../../../services/api/authApi";
+import { useGoogleReCaptcha } from "react-google-recaptcha-v3";
 
 export default function Register() {
   const [showPassword, setShowPassword] = useState(false);
@@ -22,28 +23,58 @@ export default function Register() {
 
   const navigate = useNavigate();
 
+  const { executeRecaptcha } = useGoogleReCaptcha();
+
   async function handleRegister(e) {
     e.preventDefault();
 
     setErrors({});
     setErrorMessage("");
 
+    // Check whether reCAPTCHA is ready.
+    if (!executeRecaptcha) {
+      setErrorMessage("Security verification is not ready. Please try again.");
+      return;
+    }
+
     const formData = new FormData(e.currentTarget);
     const data = Object.fromEntries(formData.entries());
 
+    // Validate password confirmation.
     if (data.password !== data.password_confirmation) {
-      setErrors({ password_confirmation: ["Passwords do not match."] });
+      setErrors({
+        password_confirmation: ["Passwords do not match."],
+      });
       return;
     }
 
     setLoading(true);
 
     try {
-      const result = await register(data);
-      navigate("/verify-email", { state: { email: result.email } });
+      // 1. Generate reCAPTCHA token.
+      const recaptchaToken = await executeRecaptcha("register");
+
+      if (!recaptchaToken) {
+        throw new Error("Security verification failed. Please try again.");
+      }
+
+      // 2. Send registration data with reCAPTCHA token.
+      const result = await register({
+        ...data,
+        recaptcha_token: recaptchaToken,
+      });
+
+      // 3. Navigate to OTP verification.
+      navigate("/verify-email", {
+        state: { email: result.email },
+      });
     } catch (error) {
       setErrors(error.fields || {});
-      setErrorMessage(error.message);
+      setErrorMessage(
+        error.response?.data?.message ||
+          error.message ||
+          "Registration failed. Please try again.",
+      );
     } finally {
       setLoading(false);
     }
@@ -151,9 +182,14 @@ export default function Register() {
             <Button
               type="button"
               onClick={() => {
-                setErrorMessage(
-                  "Google sign-up is for display only in this demo.",
-                );
+                const apiBaseUrl =
+                  import.meta.env.VITE_API_BASE_URL ||
+                  "http://localhost:8080/api";
+                const backendUrl = apiBaseUrl
+                  .replace(/\/api\/?$/, "")
+                  .replace(/\/$/, "");
+
+                window.location.assign(`${backendUrl}/auth/google`);
               }}
               className="flex h-[42px] w-full items-center justify-center gap-3 rounded-lg border border-[#E4E4E7] bg-white text-[13px] font-semibold text-[#27272A] transition-all duration-200 hover:border-[#D4D4D8] hover:bg-[#FAFAFA] active:scale-[0.99]"
             >

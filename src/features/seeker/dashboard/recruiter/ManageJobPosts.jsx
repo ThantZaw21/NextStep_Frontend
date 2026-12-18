@@ -323,7 +323,7 @@ export default function ManageJobPosts({ onCreateJob, onEditJob }) {
         <button
           type="button"
           onClick={onCreateJob}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#1936B8] px-4 py-3 text-sm font-medium text-white transition hover:bg-[#142B91] focus:outline-none focus:ring-4 focus:ring-[#1936B8]/10"
+          className="inline-flex items-center justify-center gap-2 rounded-full bg-[#181818] px-4 py-3 text-sm font-medium text-white transition hover:bg-[#142B91] focus:outline-none focus:ring-4 focus:ring-[#1936B8]/10"
         >
           <Plus size={18} />
           Create job post

@@ -121,6 +121,8 @@ const ManageApplicants = () => {
 
   const [updatingId, setUpdatingId] = useState(null);
   const [downloadingResume, setDownloadingResume] = useState(false);
+  const [downloadingCertificationId, setDownloadingCertificationId] =
+    useState(null);
 
   // Fetch full applicant details.
   const fetchApplicantDetails = async (applicationId) => {
@@ -154,6 +156,7 @@ const ManageApplicants = () => {
     setApplicantDetails(null);
     setDetailsError("");
     setDownloadingResume(false);
+    setDownloadingCertificationId(null);
   };
 
   // Download applicant resume.
@@ -191,6 +194,46 @@ const ManageApplicants = () => {
       );
     } finally {
       setDownloadingResume(false);
+    }
+  };
+
+  const handleDownloadCertification = async (
+    applicationId,
+    certificationId,
+  ) => {
+    try {
+      setDownloadingCertificationId(certificationId);
+
+      const response = await axiosClient.get(
+        `/v1/company/applicants/${applicationId}/certifications/${certificationId}/download`,
+        { responseType: "blob" },
+      );
+
+      const fileData =
+        response instanceof Blob
+          ? response
+          : response?.data instanceof Blob
+            ? response.data
+            : new Blob([response?.data ?? response]);
+      const extension = fileData.type.split("/")[1]?.split(";")[0] || "file";
+      const fileUrl = window.URL.createObjectURL(fileData);
+      const link = document.createElement("a");
+
+      link.href = fileUrl;
+      link.download = `certification-${certificationId}.${extension}`;
+
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      window.setTimeout(() => window.URL.revokeObjectURL(fileUrl), 1000);
+    } catch (err) {
+      alert(
+        err.response?.data?.message ||
+          "Unable to download this certification.",
+      );
+    } finally {
+      setDownloadingCertificationId(null);
     }
   };
 
@@ -459,6 +502,8 @@ const ManageApplicants = () => {
                     applicantDetails={applicantDetails}
                     handleDownloadResume={handleDownloadResume}
                     downloadingResume={downloadingResume}
+                    handleDownloadCertification={handleDownloadCertification}
+                    downloadingCertificationId={downloadingCertificationId}
                   />
                 </div>
 
@@ -953,6 +998,8 @@ const ApplicantProfile = ({
   applicantDetails,
   handleDownloadResume,
   downloadingResume,
+  handleDownloadCertification,
+  downloadingCertificationId,
 }) => {
   const user = applicantDetails.user || {};
   const profile = user.profile || {};
@@ -1167,9 +1214,29 @@ const ApplicantProfile = ({
                   <Award size={17} />
                 </div>
 
-                <span className="text-sm font-medium text-[#3F3F46]">
+                <span className="min-w-0 flex-1 text-sm font-medium text-[#3F3F46]">
                   {certification.title || "Untitled certification"}
                 </span>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleDownloadCertification(
+                      applicantDetails.id,
+                      certification.id,
+                    )
+                  }
+                  disabled={
+                    downloadingCertificationId === certification.id
+                  }
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#E4E4E7] px-3 py-2 text-xs font-semibold text-[#52525B] transition hover:border-[#1936B8] hover:text-[#1936B8] disabled:cursor-not-allowed disabled:opacity-50"
+                  aria-label={`Download ${certification.title || "certification"}`}
+                >
+                  <Download size={14} />
+                  {downloadingCertificationId === certification.id
+                    ? "Downloading..."
+                    : "Download"}
+                </button>
               </div>
             ))}
           </div>

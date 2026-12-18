@@ -11,6 +11,7 @@ import {
   Clock3,
   CheckCircle2,
   Hourglass,
+  XCircle,
 } from "lucide-react";
 
 // Convert API values into readable text.
@@ -228,6 +229,10 @@ export default function Overview({
     (application) => getStatus(application.status) === "shortlisted",
   ).length;
 
+  const rejectedCount = applications.filter(
+    (application) => getStatus(application.status) === "rejected",
+  ).length;
+
   const submittedCount = applications.filter((application) =>
     ["submitted", "under review"].includes(getStatus(application.status)),
   ).length;
@@ -265,7 +270,7 @@ export default function Overview({
 
         <button
           onClick={() => onNavigate("browse")}
-          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#1936B8] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#142B91]"
+          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#181818] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#142B91]"
         >
           Find jobs
           <ArrowRight size={16} />
@@ -296,11 +301,18 @@ export default function Overview({
         />
 
         <StatCard
+          title="Rejected"
+          value={loadingApplications ? "..." : rejectedCount}
+          description="Applications not selected"
+          icon={XCircle}
+        />
+{/* 
+        <StatCard
           title="Applications in Progress"
           value={loadingApplications ? "..." : submittedCount}
           description="Awaiting employer response"
           icon={Hourglass}
-        />
+        /> */}
       </section>
 
       {/* Recent Applications */}

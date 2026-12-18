@@ -265,7 +265,7 @@ export default function CompanyPublicProfile() {
 
   return (
     <main className="min-h-screen bg-[#FAFAFA] pb-20 pt-28 text-[#18181B]">
-      <div className="mx-auto max-w-7xl px-5 sm:px-8">
+      <div className="mx-auto max-w-7xl px-5 sm:px-1">
         {/* Breadcrumb */}
         <div className="mb-7">
           <Link

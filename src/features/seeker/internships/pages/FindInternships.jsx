@@ -1067,7 +1067,7 @@ export default function FindInternships() {
               LEFT SIDE: SEARCH + INTERNSHIP LISTINGS
           ========================================== */}
 
-          <section className="mt-18 pt-5 min-w-0 lg:col-span-6">
+          <section className="min-w-0 mt-23 lg:col-span-6">
             {/* SEARCH AND FILTER PANEL */}
 
             <div
@@ -1513,9 +1513,9 @@ export default function FindInternships() {
               RIGHT SIDE: SELECTED INTERNSHIP DETAILS
           ========================================== */}
 
-          <section className="hidden min-w-0 self-stretch lg:col-span-6 lg:block">
+          <section className="hidden min-w-0 self-stretch lg:col-span-6 pt-5 lg:block">
             <div className="sticky top-24 h-[calc(100vh-7rem)]">
-              <div className="h-full min-w-0 overflow-y-auto pt-5 overscroll-contain rounded-2xl break-words">
+              <div className="h-full min-w-0 overflow-y-auto overscroll-contain rounded-2xl break-words">
                 {selectedInternshipId ? (
                   <JobDetails
                     key={selectedInternshipId}

@@ -1172,7 +1172,7 @@ export default function FindJobs() {
             <div className="sticky top-24 h-[calc(100vh-7rem)]">
               {/* ONLY THIS INNER CONTAINER SCROLLS */}
 
-              <div className="h-full overflow-y-auto overscroll-contain pt-5 rounded-2xl">
+              <div className="h-full overflow-y-auto overscroll-contain rounded-2xl">
                 {selectedJobId ? (
                   <JobDetails
                     key={selectedJobId}

@@ -24,6 +24,7 @@ export default function DashboardSidebar({
   user,
 }) {
   const [pendingOfferCount, setPendingOfferCount] = useState(0);
+  const [unreadApplicantsCount, setUnreadApplicantsCount] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -65,6 +66,88 @@ export default function DashboardSidebar({
       window.clearInterval(intervalId);
     };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    let isFetching = false;
+
+    const loadUnreadApplicants = async () => {
+      if (isFetching) return;
+
+      isFetching = true;
+
+      try {
+        const response = await api.get(
+          "/v1/notifications/unread-applications-count",
+        );
+        const count = Number(
+          response?.data?.unread_count ?? response?.unread_count,
+        );
+
+        if (
+          active &&
+          (response?.success ?? response?.data?.success) === true &&
+          Number.isFinite(count) &&
+          count >= 0
+        ) {
+          setUnreadApplicantsCount(count);
+        }
+      } catch (error) {
+        console.error("Failed to retrieve unread application count:", error);
+      } finally {
+        isFetching = false;
+      }
+    };
+
+    loadUnreadApplicants();
+    const intervalId = window.setInterval(loadUnreadApplicants, 15000);
+
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+    };
+  }, []);
+
+  const handleManageApplicantsClick = async () => {
+    setUnreadApplicantsCount(0);
+
+    try {
+      const firstResponse = await api.get("/v1/notifications");
+      const firstPage = firstResponse?.data;
+      const notifications = Array.isArray(firstPage?.data)
+        ? [...firstPage.data]
+        : [];
+      const lastPage = Math.max(1, Number(firstPage?.last_page) || 1);
+
+      for (let page = 2; page <= lastPage; page += 1) {
+        const response = await api.get("/v1/notifications", {
+          params: { page },
+        });
+
+        if (Array.isArray(response?.data?.data)) {
+          notifications.push(...response.data.data);
+        }
+      }
+
+      const unreadApplicationIds = notifications
+        .filter(
+          (notification) =>
+            notification.related_table === "job_applications" &&
+            !notification.is_read &&
+            (notification.notification_type?.value ??
+              notification.notificationType?.value) === "new_application",
+        )
+        .map((notification) => notification.id);
+
+      await Promise.all(
+        unreadApplicationIds.map((notificationId) =>
+          api.patch(`/v1/notifications/${notificationId}/read`),
+        ),
+      );
+    } catch (error) {
+      console.error("Failed to mark application notifications as read:", error);
+    }
+  };
 
   const isRecruiter = (user?.companies || []).some(
     (company) => company.role?.toLowerCase() === "recruiter",
@@ -133,6 +216,9 @@ export default function DashboardSidebar({
                 onClick={() => {
                   setActive(item.id);
                   setMobileOpen(false);
+                  if (item.id === "manage-applicants") {
+                    handleManageApplicantsClick();
+                  }
                 }}
                 className={`
                   w-full
@@ -163,6 +249,21 @@ export default function DashboardSidebar({
                     {pendingOfferCount > 99 ? "99+" : pendingOfferCount}
                   </span>
                 )}
+                {item.id === "manage-applicants" &&
+                  unreadApplicantsCount > 0 && (
+                    <span
+                      aria-label={`${unreadApplicantsCount} new applicants`}
+                      className={`ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-semibold ${
+                        isActive
+                          ? "bg-white text-[#181818]"
+                          : "bg-red-600 text-white"
+                      }`}
+                    >
+                      {unreadApplicantsCount > 99
+                        ? "99+"
+                        : unreadApplicantsCount}
+                    </span>
+                  )}
               </button>
             );
           })}

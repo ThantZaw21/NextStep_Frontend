@@ -34,6 +34,7 @@ const statusStyles = {
   Active: "border-emerald-200 bg-emerald-50 text-emerald-700",
   Published: "border-emerald-200 bg-emerald-50 text-emerald-700",
   Draft: "border-[#E4E4E7] bg-[#F4F4F5] text-[#52525B]",
+  Scheduled: "border-blue-200 bg-blue-50 text-blue-700",
   Paused: "border-amber-200 bg-amber-50 text-amber-700",
   Closed: "border-red-200 bg-red-50 text-red-700",
 };
@@ -42,6 +43,7 @@ const statusStyles = {
 const statusTransitions = {
   Active: ["Paused", "Closed"],
   Draft: ["Active"],
+  Scheduled: [],
   Paused: ["Active", "Closed"],
   Closed: [],
   Published: [],
@@ -192,6 +194,12 @@ function PostingList({
                         {posting.posted}
                       </span>
                     </div>
+
+                    {posting.status === "Scheduled" && posting.scheduledAt && (
+                      <p className="mt-2 text-xs font-medium text-blue-700">
+                        Publishes {posting.scheduledAt}
+                      </p>
+                    )}
 
                     <p className="mt-2 text-xs text-[#A1A1AA]">
                       {posting.salary}
@@ -424,7 +432,13 @@ export default function JobManagement() {
             ? new Date(job.created_at).toLocaleDateString()
             : "Not available",
 
-          status: job.status?.label || "Unknown",
+          status:
+            job.scheduled_at && job.status?.value === "draft"
+              ? "Scheduled"
+              : job.status?.label || "Unknown",
+          scheduledAt: job.scheduled_at
+            ? new Date(job.scheduled_at).toLocaleString()
+            : "",
 
           duration: job.internship_duration || null,
           studentEligibility: job.student_eligibility || null,
@@ -800,6 +814,7 @@ export default function JobManagement() {
                 <option value="All">All Status</option>
                 <option value="Published">Published</option>
                 <option value="Active">Active</option>
+                <option value="Scheduled">Scheduled</option>
                 <option value="Draft">Draft</option>
                 <option value="Paused">Paused</option>
                 <option value="Closed">Closed</option>

@@ -14,6 +14,12 @@ import {
   ChevronDown,
   Ban,
   CheckCircle2,
+  Mail,
+  Phone,
+  Globe,
+  CalendarDays,
+  Hash,
+  Users,
 } from "lucide-react";
 
 function Companies() {
@@ -68,6 +74,7 @@ function Companies() {
     fetchCompanies();
   }, []);
 
+  // Format dates
   const formatDate = (date) => {
     if (!date) return "—";
 
@@ -82,11 +89,13 @@ function Companies() {
     });
   };
 
+  // Check company account status
   const isCompanyActive = (company) =>
     company?.is_active === true ||
     company?.is_active === 1 ||
     company?.is_active === "1";
 
+  // Format company location
   const getLocation = (company) => {
     const address = company?.address;
 
@@ -132,13 +141,14 @@ function Companies() {
         },
       );
 
-      if (!response?.success) {
+      // Only treat an explicit unsuccessful API response as an error.
+      if (response.data?.success === false) {
         throw new Error(
-          response?.message || "Failed to update company status.",
+          response.data?.message || "Failed to update company status.",
         );
       }
 
-      // Update company list using the requested status.
+      // Update company list.
       setCompaniesData((previous) =>
         previous.map((item) =>
           item.id === company.id ? { ...item, is_active: nextStatus } : item,
@@ -181,6 +191,7 @@ function Companies() {
     });
   }, [companiesData, search, industryFilter]);
 
+  // Get available industries
   const industries = useMemo(() => {
     return [
       ...new Set(
@@ -189,6 +200,7 @@ function Companies() {
     ].sort();
   }, [companiesData]);
 
+  // Pagination
   const totalPages = Math.max(
     1,
     Math.ceil(filteredCompanies.length / pageSize),
@@ -199,52 +211,70 @@ function Companies() {
     currentPage * pageSize,
   );
 
+  // Keep current page within available pages.
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
+  // Statistics
   const stats = [
     {
       label: "Total Companies",
       value: statistics?.total_companies ?? companiesData.length,
       icon: Building2,
-      color: "bg-[#EEF3F8] text-[#163A63]",
+      accent: "#1936B8",
+      background: "#EEF1FF",
     },
     {
       label: "Information Technology",
       value: statistics?.information_technology ?? 0,
       icon: BriefcaseBusiness,
-      color: "bg-blue-50 text-blue-600",
+      accent: "#0F766E",
+      background: "#E8F5F2",
     },
     {
       label: "Software Development",
       value: statistics?.software_development ?? 0,
       icon: Code2,
-      color: "bg-violet-50 text-violet-600",
+      accent: "#7C3AED",
+      background: "#F2ECFF",
     },
     {
       label: "Other Industries",
       value: statistics?.other_industries ?? 0,
       icon: Layers3,
-      color: "bg-amber-50 text-amber-600",
+      accent: "#B7791F",
+      background: "#FBF3E5",
     },
   ];
 
+  // Loading state
   if (loading) {
     return (
-      <div className="mx-auto max-w-[1600px] animate-pulse space-y-7 pb-8">
-        <div className="h-8 w-48 rounded bg-slate-200" />
+      <div className="mx-auto max-w-[1600px] animate-pulse space-y-6 pb-8">
+        <div className="space-y-2">
+          <div className="h-3 w-32 rounded bg-slate-200" />
+          <div className="h-7 w-48 rounded bg-slate-200" />
+          <div className="h-3 w-64 rounded bg-slate-100" />
+        </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {[1, 2, 3, 4].map((item) => (
             <div
               key={item}
-              className="h-32 rounded-[20px] border border-slate-100 bg-white"
+              className="h-[125px] rounded-2xl border border-slate-100 bg-white"
             />
           ))}
         </div>
 
-        <div className="h-80 rounded-[22px] border border-slate-100 bg-white" />
+        <div className="h-[430px] rounded-2xl border border-slate-100 bg-white" />
       </div>
     );
   }
 
+  // Error state
   if (error) {
     return (
       <div className="rounded-xl border border-red-100 bg-red-50 p-5">
@@ -257,76 +287,78 @@ function Companies() {
   }
 
   return (
-    <div className="mx-auto max-w-[1600px] space-y-7 pb-8 text-[#20212B]">
-      {/* Page heading */}
+    <div className="mx-auto max-w-[1600px] space-y-6 pb-8 text-[#18181B]">
+      {/* =====================================================
+          PAGE HEADER
+      ===================================================== */}
       <div>
-        <p className="mb-2 text-[12px] font-medium text-[#9999AB]">
+        <p className="mb-1.5 text-[11px] font-medium text-[#A1A1AA]">
           Administration / Companies
         </p>
-        <h1 className="text-[27px] font-bold tracking-[-1px] text-[#20212B]">
+
+        <h1 className="text-[25px] font-bold tracking-[-0.8px] text-[#18181B]">
           Companies
         </h1>
-        <p className="mt-1.5 text-[13px] text-[#88889A]">
+
+        <p className="mt-1 text-[12px] text-[#85858F]">
           Manage and monitor companies registered on NextStep.
         </p>
       </div>
 
-      {/* Statistics */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-4">
-        {stats.map((stat, index) => {
+      {/* =====================================================
+          STATISTICS
+      ===================================================== */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {stats.map((stat) => {
           const Icon = stat.icon;
 
           return (
             <div
               key={stat.label}
-              className={`rounded-[20px] p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg ${
-                index === 0
-                  ? "bg-[#4F46E5] text-white shadow-[0_10px_25px_rgba(11,31,58,0.16)]"
-                  : "border border-[#EDEDF4] bg-white shadow-[0_3px_12px_rgba(30,30,60,0.025)]"
-              }`}
+              className="group relative overflow-hidden rounded-2xl border border-[#EAEAF0] bg-white p-5 transition-all duration-200 hover:border-[#D9DCE8] hover:shadow-[0_5px_18px_rgba(24,24,27,0.045)]"
             >
-              <div className="flex items-center justify-between">
-                <p
-                  className={`text-[12px] font-medium ${
-                    index === 0 ? "text-white/75" : "text-[#9292A3]"
-                  }`}
-                >
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-[11px] font-medium text-[#85858F]">
                   {stat.label}
                 </p>
 
                 <div
-                  className={`flex h-10 w-10 items-center justify-center rounded-[13px] ${
-                    index === 0 ? "bg-white text-[#0B1F3A]" : stat.color
-                  }`}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+                  style={{
+                    backgroundColor: stat.background,
+                    color: stat.accent,
+                  }}
                 >
-                  <Icon size={19} strokeWidth={1.9} />
+                  <Icon size={17} strokeWidth={1.9} />
                 </div>
               </div>
 
-              <h2 className="mt-5 text-[30px] font-bold tracking-[-1px]">
-                {Number(stat.value).toLocaleString()}
-              </h2>
+              <div className="mt-4 flex items-end justify-between">
+                <h2 className="text-[27px] font-bold tracking-[-1px] text-[#18181B]">
+                  {Number(stat.value).toLocaleString()}
+                </h2>
 
-              <p
-                className={`mt-2 text-[10px] ${
-                  index === 0 ? "text-white/65" : "text-[#A1A1B0]"
-                }`}
-              >
-                Registered on NextStep
-              </p>
+                <div
+                  className="mb-1 h-[3px] w-10 rounded-full opacity-70"
+                  style={{ backgroundColor: stat.accent }}
+                />
+              </div>
             </div>
           );
         })}
       </div>
 
-      {/* Action error */}
+      {/* =====================================================
+          ACTION ERROR
+      ===================================================== */}
       {actionError && (
         <div className="flex items-center justify-between gap-3 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-[12px] text-red-600">
           <span>{actionError}</span>
+
           <button
             type="button"
             onClick={() => setActionError("")}
-            className="rounded-md p-1 hover:bg-red-100"
+            className="rounded-md p-1 transition hover:bg-red-100"
             aria-label="Dismiss error"
           >
             <X size={15} />
@@ -334,24 +366,39 @@ function Companies() {
         </div>
       )}
 
-      {/* Companies table */}
-      <section className="overflow-hidden rounded-[22px] border border-[#EDEDF4] bg-white shadow-[0_3px_12px_rgba(30,30,60,0.025)]">
-        <div className="flex flex-col justify-between gap-4 border-b border-[#F0F0F5] px-6 py-5 xl:flex-row xl:items-center">
+      {/* =====================================================
+          COMPANIES TABLE
+      ===================================================== */}
+      <section className="overflow-hidden rounded-2xl border border-[#EAEAF0] bg-white">
+        {/* Table Header */}
+        <div className="flex flex-col justify-between gap-4 border-b border-[#EEEEF1] px-5 py-5 lg:flex-row lg:items-center lg:px-6">
           <div>
-            <h2 className="text-[15px] font-bold text-[#242433]">
-              Registered Companies
-            </h2>
-            <p className="mt-1 text-[11px] text-[#9999AA]">
-              View and manage all registered company accounts.
-            </p>
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EEF1FF] text-[#1936B8]">
+                <Building2 size={17} />
+              </div>
+
+              <div>
+                <h2 className="text-[14px] font-bold tracking-[-0.3px] text-[#18181B]">
+                  Registered Companies
+                </h2>
+
+                <p className="mt-0.5 text-[11px] text-[#9999A3]">
+                  View and manage company accounts.
+                </p>
+              </div>
+            </div>
           </div>
 
-          <div className="flex flex-col gap-3 sm:flex-row">
+          {/* Search and Filter */}
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+            {/* Search */}
             <div className="relative">
               <Search
-                size={17}
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A1A1B0]"
+                size={15}
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A1A1AA]"
               />
+
               <input
                 type="text"
                 value={search}
@@ -360,10 +407,11 @@ function Companies() {
                   setCurrentPage(1);
                 }}
                 placeholder="Search companies..."
-                className="w-full rounded-[12px] border border-[#EAEAF2] bg-[#FAFAFD] py-3 pl-10 pr-4 text-[12px] outline-none transition placeholder:text-[#AAAAAA] focus:border-[#163A63] focus:bg-white focus:ring-2 focus:ring-blue-100 sm:w-[230px]"
+                className="h-10 w-full rounded-xl border border-[#E8E8ED] bg-[#FAFAFB] pl-10 pr-4 text-[11px] text-[#27272A] outline-none transition placeholder:text-[#A1A1AA] focus:border-[#1936B8] focus:bg-white focus:ring-2 focus:ring-[#1936B8]/10 sm:w-[220px]"
               />
             </div>
 
+            {/* Industry Filter */}
             <div className="relative">
               <select
                 value={industryFilter}
@@ -371,37 +419,42 @@ function Companies() {
                   setIndustryFilter(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="w-full appearance-none rounded-[12px] border border-[#EAEAF2] bg-[#FAFAFD] py-3 pl-4 pr-10 text-[12px] font-medium text-[#626274] outline-none focus:border-[#163A63] focus:ring-2 focus:ring-blue-100 sm:w-[210px]"
+                className="h-10 w-full appearance-none rounded-xl border border-[#E8E8ED] bg-[#FAFAFB] pl-3.5 pr-10 text-[11px] font-medium text-[#52525B] outline-none transition focus:border-[#1936B8] focus:bg-white focus:ring-2 focus:ring-[#1936B8]/10 sm:w-[180px]"
               >
                 <option value="All">All Industries</option>
+
                 {industries.map((industry) => (
                   <option key={industry} value={industry}>
                     {industry}
                   </option>
                 ))}
               </select>
+
               <ChevronDown
-                size={15}
-                className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[#9999AA]"
+                size={14}
+                className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[#A1A1AA]"
               />
             </div>
           </div>
         </div>
 
+        {/* Table Content */}
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1050px] text-left">
+          <table className="w-full min-w-[1000px] text-left">
+            {/* Table Head */}
             <thead>
-              <tr className="bg-[#FAFAFD] text-[10px] font-semibold uppercase tracking-[1px] text-[#A0A0B0]">
-                <th className="px-6 py-4">Company</th>
-                <th className="px-5 py-4">Industry</th>
-                <th className="px-5 py-4">Location</th>
-                <th className="px-5 py-4">Joined Date</th>
-                <th className="px-5 py-4">Status</th>
-                <th className="px-6 py-4 text-right">Actions</th>
+              <tr className="bg-[#FAFAFB] text-[9px] font-bold uppercase tracking-[1px] text-[#A1A1AA]">
+                <th className="px-6 py-3.5">Company</th>
+                <th className="px-5 py-3.5">Industry</th>
+                <th className="px-5 py-3.5">Location</th>
+                <th className="px-5 py-3.5">Joined Date</th>
+                <th className="px-5 py-3.5">Status</th>
+                <th className="px-6 py-3.5 text-right">Actions</th>
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-[#F1F1F5]">
+            {/* Table Body */}
+            <tbody className="divide-y divide-[#F0F0F2]">
               {paginatedCompanies.length > 0 ? (
                 paginatedCompanies.map((company) => {
                   const active = isCompanyActive(company);
@@ -409,12 +462,14 @@ function Companies() {
                   return (
                     <tr
                       key={company.id}
-                      className="transition-colors hover:bg-[#FAFAFE]"
+                      className="transition-colors hover:bg-[#FAFAFC]"
                     >
+                      {/* Company */}
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-3">
-                          <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-[12px] bg-[#EEF3F8] text-[11px] font-bold text-[#163A63]">
+                          <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#EEEEF1] bg-[#F7F7F9] text-[12px] font-bold text-[#1936B8]">
                             {company.name?.charAt(0)?.toUpperCase() ?? "C"}
+
                             {company.logo_url && (
                               <img
                                 src={company.logo_url}
@@ -422,85 +477,103 @@ function Companies() {
                                 onError={(event) =>
                                   event.currentTarget.remove()
                                 }
-                                className="absolute inset-0 h-full w-full object-contain p-1"
+                                className="absolute inset-0 h-full w-full bg-white object-contain p-1"
                               />
                             )}
                           </div>
-                          <div>
-                            <p className="text-[12px] font-semibold text-[#343444]">
+
+                          <div className="min-w-0">
+                            <p className="truncate text-[11px] font-semibold text-[#27272A]">
                               {company.name || "Unnamed Company"}
                             </p>
-                            <p className="mt-1 text-[10px] text-[#A0A0AE]">
+
+                            <p className="mt-1 truncate text-[10px] text-[#A1A1AA]">
                               {company.email || "—"}
                             </p>
                           </div>
                         </div>
                       </td>
 
-                      <td className="px-5 py-4 text-[11px] text-[#777789]">
-                        {company.industry || "—"}
+                      {/* Industry */}
+                      <td className="px-5 py-4">
+                        <span className="inline-flex rounded-lg bg-[#F4F4F5] px-2.5 py-1.5 text-[10px] font-medium text-[#52525B]">
+                          {company.industry || "—"}
+                        </span>
                       </td>
 
+                      {/* Location */}
                       <td className="px-5 py-4">
-                        <div className="flex items-center gap-1.5 text-[11px] text-[#777789]">
-                          <MapPin size={13} className="text-[#A1A1B0]" />
-                          {getLocation(company)}
+                        <div className="flex items-center gap-1.5 text-[10px] text-[#71717A]">
+                          <MapPin
+                            size={13}
+                            className="shrink-0 text-[#A1A1AA]"
+                          />
+
+                          <span>{getLocation(company)}</span>
                         </div>
                       </td>
 
-                      <td className="px-5 py-4 text-[11px] text-[#888899]">
-                        {formatDate(company.created_at)}
+                      {/* Joined Date */}
+                      <td className="px-5 py-4">
+                        <div className="flex items-center gap-1.5 text-[10px] text-[#71717A]">
+                          <CalendarDays size={13} className="text-[#A1A1AA]" />
+
+                          {formatDate(company.created_at)}
+                        </div>
                       </td>
 
+                      {/* Status */}
                       <td className="px-5 py-4">
                         <span
-                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold ${
+                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[10px] font-semibold ${
                             active
-                              ? "bg-emerald-50 text-emerald-700"
-                              : "bg-red-50 text-red-600"
+                              ? "bg-[#EAF7F0] text-[#16804A]"
+                              : "bg-[#FEF0F0] text-[#D14343]"
                           }`}
                         >
                           <span
                             className={`h-1.5 w-1.5 rounded-full ${
-                              active ? "bg-emerald-500" : "bg-red-500"
+                              active ? "bg-[#22A06B]" : "bg-[#E05252]"
                             }`}
                           />
+
                           {active ? "Active" : "Suspended"}
                         </span>
                       </td>
 
+                      {/* Actions */}
                       <td className="px-6 py-4">
                         <div className="flex items-center justify-end gap-2">
                           <button
                             type="button"
                             onClick={() => setSelectedCompany(company)}
-                            title="View details"
-                            aria-label={`View ${company.name}`}
-                            className="rounded-[9px] p-2 text-[#A3A3B2] transition hover:bg-[#EEF3F8] hover:text-[#163A63]"
+                            title="View company details"
+                            aria-label={`View ${company.name || "company"} details`}
+                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#EAEAF0] text-[#71717A] transition hover:border-[#1936B8]/20 hover:bg-[#EEF1FF] hover:text-[#1936B8]"
                           >
-                            <Eye size={17} />
+                            <Eye size={15} />
                           </button>
 
                           <button
                             type="button"
                             onClick={() => handleToggleCompanyStatus(company)}
                             disabled={updatingCompanyId === company.id}
-                            className={`inline-flex items-center gap-1.5 rounded-[9px] px-3 py-2 text-[10px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                            className={`inline-flex h-8 min-w-[88px] items-center justify-center gap-1.5 rounded-lg px-3 text-[10px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
                               active
-                                ? "bg-red-50 text-red-600 hover:bg-red-100"
-                                : "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                                ? "border border-[#F5DADA] bg-white text-[#D14343] hover:bg-[#FEF0F0]"
+                                : "border border-[#D5EBDD] bg-white text-[#16804A] hover:bg-[#EAF7F0]"
                             }`}
                           >
                             {updatingCompanyId === company.id ? (
                               "Updating..."
                             ) : active ? (
                               <>
-                                <Ban size={13} />
+                                <Ban size={12} />
                                 Suspend
                               </>
                             ) : (
                               <>
-                                <CheckCircle2 size={13} />
+                                <CheckCircle2 size={12} />
                                 Activate
                               </>
                             )}
@@ -513,13 +586,15 @@ function Companies() {
               ) : (
                 <tr>
                   <td colSpan={6} className="px-5 py-16 text-center">
-                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-[14px] bg-[#EEF3F8] text-[#163A63]">
-                      <Building2 size={22} />
+                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#EEF1FF] text-[#1936B8]">
+                      <Building2 size={21} />
                     </div>
-                    <p className="mt-3 text-[13px] font-semibold text-[#343444]">
+
+                    <p className="mt-3 text-[12px] font-semibold text-[#27272A]">
                       No companies found
                     </p>
-                    <p className="mt-1 text-[11px] text-[#9999AA]">
+
+                    <p className="mt-1 text-[10px] text-[#A1A1AA]">
                       {companiesData.length === 0
                         ? "The API returned an empty companies list."
                         : "Try changing your search or industry filter."}
@@ -531,11 +606,13 @@ function Companies() {
           </table>
         </div>
 
-        {/* Pagination */}
-        <div className="flex flex-col gap-3 border-t border-[#F0F0F5] px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-[11px] text-[#9999AA]">
+        {/* =====================================================
+            PAGINATION
+        ===================================================== */}
+        <div className="flex flex-col gap-3 border-t border-[#EEEEF1] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <p className="text-[10px] text-[#A1A1AA]">
             Showing{" "}
-            <span className="font-semibold text-[#555568]">
+            <span className="font-semibold text-[#52525B]">
               {filteredCompanies.length === 0
                 ? 0
                 : (currentPage - 1) * pageSize + 1}
@@ -543,7 +620,7 @@ function Companies() {
               {Math.min(currentPage * pageSize, filteredCompanies.length)}
             </span>{" "}
             of{" "}
-            <span className="font-semibold text-[#555568]">
+            <span className="font-semibold text-[#52525B]">
               {filteredCompanies.length}
             </span>{" "}
             companies
@@ -554,12 +631,13 @@ function Companies() {
               type="button"
               disabled={currentPage === 1}
               onClick={() => setCurrentPage((page) => page - 1)}
-              className="rounded-[10px] border border-[#EAEAF2] p-2 text-[#777789] transition hover:bg-[#EEF3F8] hover:text-[#163A63] disabled:cursor-not-allowed disabled:opacity-40"
+              aria-label="Previous page"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#EAEAF0] text-[#71717A] transition hover:border-[#1936B8]/20 hover:bg-[#EEF1FF] hover:text-[#1936B8] disabled:cursor-not-allowed disabled:opacity-40"
             >
-              <ChevronLeft size={16} />
+              <ChevronLeft size={15} />
             </button>
 
-            <span className="min-w-[65px] text-center text-[11px] font-semibold text-[#555568]">
+            <span className="min-w-[60px] text-center text-[10px] font-semibold text-[#52525B]">
               {currentPage} / {totalPages}
             </span>
 
@@ -569,43 +647,50 @@ function Companies() {
               onClick={() =>
                 setCurrentPage((page) => Math.min(page + 1, totalPages))
               }
-              className="rounded-[10px] border border-[#EAEAF2] p-2 text-[#777789] transition hover:bg-[#EEF3F8] hover:text-[#163A63] disabled:cursor-not-allowed disabled:opacity-40"
+              aria-label="Next page"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#EAEAF0] text-[#71717A] transition hover:border-[#1936B8]/20 hover:bg-[#EEF1FF] hover:text-[#1936B8] disabled:cursor-not-allowed disabled:opacity-40"
             >
-              <ChevronRight size={16} />
+              <ChevronRight size={15} />
             </button>
           </div>
         </div>
       </section>
 
-      {/* Company details modal */}
+      {/* =====================================================
+          COMPANY DETAILS MODAL
+      ===================================================== */}
       {selectedCompany && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-[#17172B]/35 p-4 backdrop-blur-[3px]"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-[#18181B]/40 p-4 backdrop-blur-[3px]"
           onClick={() => setSelectedCompany(null)}
         >
           <div
-            className="w-full max-w-lg overflow-hidden rounded-[22px] border border-white/60 bg-white shadow-[0_25px_80px_rgba(20,20,50,0.18)]"
+            className="max-h-[90vh] w-full max-w-[540px] overflow-y-auto rounded-2xl border border-[#EAEAF0] bg-white shadow-[0_24px_80px_rgba(0,0,0,0.16)]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between border-b border-[#F0F0F5] px-6 py-5">
-              <div className="flex items-center gap-3">
-                <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-[14px] bg-[#EEF3F8] text-sm font-bold text-[#163A63]">
+            {/* Modal Header */}
+            <div className="flex items-start justify-between border-b border-[#EEEEF1] px-6 py-5">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#EEEEF1] bg-[#F7F7F9] text-sm font-bold text-[#1936B8]">
                   {selectedCompany.name?.charAt(0)?.toUpperCase() ?? "C"}
+
                   {selectedCompany.logo_url && (
                     <img
                       src={selectedCompany.logo_url}
                       alt={`${selectedCompany.name || "Company"} logo`}
                       onError={(event) => event.currentTarget.remove()}
-                      className="absolute inset-0 h-full w-full object-contain p-1"
+                      className="absolute inset-0 h-full w-full bg-white object-contain p-1"
                     />
                   )}
                 </div>
-                <div>
-                  <h3 className="text-[15px] font-bold text-[#242433]">
-                    {selectedCompany.name}
+
+                <div className="min-w-0">
+                  <h3 className="truncate text-[15px] font-bold tracking-[-0.3px] text-[#18181B]">
+                    {selectedCompany.name || "Unnamed Company"}
                   </h3>
-                  <p className="mt-1 text-[11px] text-[#9999AA]">
-                    Company information
+
+                  <p className="mt-1 text-[11px] text-[#9999A3]">
+                    Company account information
                   </p>
                 </div>
               </div>
@@ -613,87 +698,214 @@ function Companies() {
               <button
                 type="button"
                 onClick={() => setSelectedCompany(null)}
-                className="rounded-[10px] p-2 text-[#9999AA] transition hover:bg-[#F3F3F8] hover:text-[#343444]"
+                className="ml-3 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#9999A3] transition hover:bg-[#F4F4F5] hover:text-[#18181B]"
                 aria-label="Close details"
               >
-                <X size={18} />
+                <X size={17} />
               </button>
             </div>
 
+            {/* Company Summary */}
             <div className="px-6 py-5">
-              {[
-                { label: "Email Address", value: selectedCompany.email },
-                { label: "Phone Number", value: selectedCompany.phone },
-                { label: "Industry", value: selectedCompany.industry },
-                {
-                  label: "Location",
-                  value: getLocation(selectedCompany),
-                },
-                {
-                  label: "Company Size",
-                  value: selectedCompany.company_size,
-                },
-                {
-                  label: "Registration Number",
-                  value: selectedCompany.registration_number,
-                },
-                {
-                  label: "Founded Year",
-                  value: selectedCompany.founded_year,
-                },
-                { label: "Website", value: selectedCompany.website },
-                {
-                  label: "Registration Date",
-                  value: formatDate(selectedCompany.created_at),
-                },
-                {
-                  label: "Account Status",
-                  value: isCompanyActive(selectedCompany)
-                    ? "Active"
-                    : "Suspended",
-                },
-              ].map((item) => (
-                <div
-                  key={item.label}
-                  className="flex items-center justify-between gap-4 border-b border-[#F0F0F5] py-4 last:border-0"
-                >
-                  <span className="text-[11px] text-[#9999AA]">
-                    {item.label}
-                  </span>
-                  <span className="max-w-[65%] break-words text-right text-[11px] font-semibold text-[#424253]">
-                    {item.value || "—"}
-                  </span>
+              <div className="mb-5 flex items-center justify-between rounded-xl border border-[#EEEEF1] bg-[#FAFAFB] px-4 py-3">
+                <div>
+                  <p className="text-[10px] text-[#9999A3]">Account status</p>
+
+                  <div className="mt-1.5 flex items-center gap-1.5">
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        isCompanyActive(selectedCompany)
+                          ? "bg-[#22A06B]"
+                          : "bg-[#E05252]"
+                      }`}
+                    />
+
+                    <span
+                      className={`text-[11px] font-semibold ${
+                        isCompanyActive(selectedCompany)
+                          ? "text-[#16804A]"
+                          : "text-[#D14343]"
+                      }`}
+                    >
+                      {isCompanyActive(selectedCompany)
+                        ? "Active"
+                        : "Suspended"}
+                    </span>
+                  </div>
                 </div>
-              ))}
+
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EEF1FF] text-[#1936B8]">
+                  <Building2 size={17} />
+                </div>
+              </div>
+
+              {/* Company Details */}
+              <div className="mb-3">
+                <h4 className="text-[11px] font-bold uppercase tracking-[0.8px] text-[#A1A1AA]">
+                  Company details
+                </h4>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {/* Email */}
+                <div className="rounded-xl border border-[#EEEEF1] p-3.5">
+                  <div className="flex items-center gap-2 text-[#9999A3]">
+                    <Mail size={14} />
+                    <span className="text-[10px]">Email address</span>
+                  </div>
+
+                  <p className="mt-2 break-all text-[11px] font-semibold text-[#27272A]">
+                    {selectedCompany.email || "—"}
+                  </p>
+                </div>
+
+                {/* Phone */}
+                <div className="rounded-xl border border-[#EEEEF1] p-3.5">
+                  <div className="flex items-center gap-2 text-[#9999A3]">
+                    <Phone size={14} />
+                    <span className="text-[10px]">Phone number</span>
+                  </div>
+
+                  <p className="mt-2 break-words text-[11px] font-semibold text-[#27272A]">
+                    {selectedCompany.phone || "—"}
+                  </p>
+                </div>
+
+                {/* Industry */}
+                <div className="rounded-xl border border-[#EEEEF1] p-3.5">
+                  <div className="flex items-center gap-2 text-[#9999A3]">
+                    <BriefcaseBusiness size={14} />
+                    <span className="text-[10px]">Industry</span>
+                  </div>
+
+                  <p className="mt-2 text-[11px] font-semibold text-[#27272A]">
+                    {selectedCompany.industry || "—"}
+                  </p>
+                </div>
+
+                {/* Location */}
+                <div className="rounded-xl border border-[#EEEEF1] p-3.5">
+                  <div className="flex items-center gap-2 text-[#9999A3]">
+                    <MapPin size={14} />
+                    <span className="text-[10px]">Location</span>
+                  </div>
+
+                  <p className="mt-2 text-[11px] font-semibold text-[#27272A]">
+                    {getLocation(selectedCompany)}
+                  </p>
+                </div>
+
+                {/* Company Size */}
+                <div className="rounded-xl border border-[#EEEEF1] p-3.5">
+                  <div className="flex items-center gap-2 text-[#9999A3]">
+                    <Users size={14} />
+                    <span className="text-[10px]">Company size</span>
+                  </div>
+
+                  <p className="mt-2 text-[11px] font-semibold text-[#27272A]">
+                    {selectedCompany.company_size || "—"}
+                  </p>
+                </div>
+
+                {/* Registration Number */}
+                <div className="rounded-xl border border-[#EEEEF1] p-3.5">
+                  <div className="flex items-center gap-2 text-[#9999A3]">
+                    <Hash size={14} />
+                    <span className="text-[10px]">Registration number</span>
+                  </div>
+
+                  <p className="mt-2 text-[11px] font-semibold text-[#27272A]">
+                    {selectedCompany.registration_number || "—"}
+                  </p>
+                </div>
+
+                {/* Founded Year */}
+                <div className="rounded-xl border border-[#EEEEF1] p-3.5">
+                  <div className="flex items-center gap-2 text-[#9999A3]">
+                    <CalendarDays size={14} />
+                    <span className="text-[10px]">Founded year</span>
+                  </div>
+
+                  <p className="mt-2 text-[11px] font-semibold text-[#27272A]">
+                    {selectedCompany.founded_year || "—"}
+                  </p>
+                </div>
+
+                {/* Website */}
+                <div className="rounded-xl border border-[#EEEEF1] p-3.5">
+                  <div className="flex items-center gap-2 text-[#9999A3]">
+                    <Globe size={14} />
+                    <span className="text-[10px]">Website</span>
+                  </div>
+
+                  {selectedCompany.website ? (
+                    <a
+                      href={
+                        selectedCompany.website.startsWith("http")
+                          ? selectedCompany.website
+                          : `https://${selectedCompany.website}`
+                      }
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-2 block break-all text-[11px] font-semibold text-[#1936B8] hover:underline"
+                    >
+                      {selectedCompany.website}
+                    </a>
+                  ) : (
+                    <p className="mt-2 text-[11px] font-semibold text-[#27272A]">
+                      —
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Registration Date */}
+              <div className="mt-3 flex items-center justify-between gap-4 rounded-xl border border-[#EEEEF1] px-4 py-3.5">
+                <div className="flex items-center gap-2 text-[#9999A3]">
+                  <CalendarDays size={14} />
+                  <span className="text-[10px]">Registration date</span>
+                </div>
+
+                <span className="text-[11px] font-semibold text-[#27272A]">
+                  {formatDate(selectedCompany.created_at)}
+                </span>
+              </div>
             </div>
 
-            <div className="border-t border-[#F0F0F5] bg-[#FAFAFD] px-6 py-4">
-              <div className="flex gap-3">
-                <button
-                  type="button"
-                  onClick={() => setSelectedCompany(null)}
-                  className="flex-1 rounded-[12px] border border-[#EAEAF2] bg-white py-3 text-[12px] font-semibold text-[#626274] transition hover:bg-[#F3F3F8]"
-                >
-                  Close Details
-                </button>
+            {/* Modal Footer */}
+            <div className="flex flex-col-reverse gap-2 border-t border-[#EEEEF1] bg-[#FAFAFB] px-6 py-4 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={() => setSelectedCompany(null)}
+                className="rounded-lg border border-[#E4E4E7] bg-white px-4 py-2.5 text-[11px] font-semibold text-[#52525B] transition hover:bg-[#F4F4F5]"
+              >
+                Close
+              </button>
 
-                <button
-                  type="button"
-                  disabled={updatingCompanyId === selectedCompany.id}
-                  onClick={() => handleToggleCompanyStatus(selectedCompany)}
-                  className={`flex-1 rounded-[12px] py-3 text-[12px] font-semibold text-white transition disabled:opacity-50 ${
-                    isCompanyActive(selectedCompany)
-                      ? "bg-red-600 hover:bg-red-700"
-                      : "bg-emerald-600 hover:bg-emerald-700"
-                  }`}
-                >
-                  {updatingCompanyId === selectedCompany.id
-                    ? "Updating..."
-                    : isCompanyActive(selectedCompany)
-                      ? "Suspend Company"
-                      : "Activate Company"}
-                </button>
-              </div>
+              <button
+                type="button"
+                disabled={updatingCompanyId === selectedCompany.id}
+                onClick={() => handleToggleCompanyStatus(selectedCompany)}
+                className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-[11px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                  isCompanyActive(selectedCompany)
+                    ? "bg-[#D14343] text-white hover:bg-[#B83232]"
+                    : "bg-[#16804A] text-white hover:bg-[#116B3D]"
+                }`}
+              >
+                {updatingCompanyId === selectedCompany.id ? (
+                  "Updating..."
+                ) : isCompanyActive(selectedCompany) ? (
+                  <>
+                    <Ban size={13} />
+                    Suspend Company
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 size={13} />
+                    Activate Company
+                  </>
+                )}
+              </button>
             </div>
           </div>
         </div>

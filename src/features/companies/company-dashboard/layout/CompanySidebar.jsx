@@ -90,11 +90,13 @@ export default function CompanySidebar({ collapsed = false }) {
           "/v1/notifications/unread-applications-count",
         );
 
-        const count = Number(response.data?.unread_count);
+        const count = Number(
+          response?.data?.unread_count ?? response?.unread_count,
+        );
 
         if (
           isMounted &&
-          response.data?.success === true &&
+          (response?.success ?? response?.data?.success) === true &&
           Number.isFinite(count) &&
           count >= 0
         ) {
@@ -188,8 +190,8 @@ export default function CompanySidebar({ collapsed = false }) {
   return (
     <aside
       className={`
-        sticky top-0 z-30 flex h-screen shrink-0 flex-col
-        border-r border-[#E4E4E7] bg-white
+        sticky top-0 z-50 flex h-screen shrink-0 flex-col
+        shadow-lg bg-white
         transition-[width] duration-300 ease-in-out
         ${collapsed ? "w-[76px]" : "w-[260px]"}
       `}
@@ -197,8 +199,7 @@ export default function CompanySidebar({ collapsed = false }) {
       {/* BRAND HEADER */}
       <div
         className={`
-    relative flex h-[76px] shrink-0 items-center
-    border-b border-[#E4E4E7] bg-white
+    relative flex h-[76px] shrink-0 items-center bg-white
     transition-all duration-300
     ${collapsed ? "justify-center px-2" : "px-5"}
   `}

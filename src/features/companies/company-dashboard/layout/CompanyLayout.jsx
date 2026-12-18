@@ -89,7 +89,7 @@ export default function CompanyLayout({ children }) {
       {/* MAIN WORKSPACE */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* TOP HEADER */}
-        <header className="sticky top-0 z-40 flex h-[76px] shrink-0 items-center justify-between border-b border-[#E4E4E7] bg-white px-4 sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-40 flex h-[76px] shrink-0 items-center justify-between bg-white px-4 sm:px-6 lg:px-8">
           {/* LEFT SECTION */}
           <div className="flex min-w-0 items-center gap-4">
             {/* SIDEBAR TOGGLE */}

@@ -217,6 +217,10 @@ export default function ApplicantDetails() {
   const profilePhotoRef = useRef(null);
 
   const [applicant, setApplicant] = useState(null);
+  const [resumePreviewUrl, setResumePreviewUrl] = useState("");
+  const [loadingResumePreview, setLoadingResumePreview] = useState(false);
+  const [downloadingCertificationId, setDownloadingCertificationId] =
+    useState(null);
   const [interview, setInterview] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -238,6 +242,13 @@ export default function ApplicantDetails() {
     expected_start_date: "",
     employer_message: "",
   });
+
+  useEffect(
+    () => () => {
+      if (resumePreviewUrl) URL.revokeObjectURL(resumePreviewUrl);
+    },
+    [resumePreviewUrl],
+  );
 
   const handleOfferChange = (e) => {
     const { name, value } = e.target;
@@ -322,6 +333,7 @@ export default function ApplicantDetails() {
         about: profile.bio || "",
         status: statusMap[statusKey] || statusValue,
         position: application.job?.title || "",
+        job: application.job || {},
         applied: application.applied_at
           ? formatDate(application.applied_at)
           : "",
@@ -426,7 +438,12 @@ export default function ApplicantDetails() {
         responseType: "blob",
       });
 
-      const blob = response.data ?? response;
+      const blob =
+        response instanceof Blob
+          ? response
+          : response?.data instanceof Blob
+            ? response.data
+            : new Blob([response?.data ?? response]);
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
 
@@ -437,12 +454,80 @@ export default function ApplicantDetails() {
       link.click();
       link.remove();
 
-      URL.revokeObjectURL(url);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (err) {
       setError(
         err.response?.data?.message ||
           "Unable to download the applicant's resume.",
       );
+    }
+  };
+
+  const previewResume = async () => {
+    if (!applicant?.resume) return;
+
+    try {
+      setLoadingResumePreview(true);
+      setError("");
+
+      const response = await api.get(`/v1/company/applicants/${id}/resume`, {
+        responseType: "blob",
+      });
+      const blob =
+        response instanceof Blob
+          ? response
+          : response?.data instanceof Blob
+            ? response.data
+            : new Blob([response?.data ?? response]);
+      const nextPreviewUrl = URL.createObjectURL(blob);
+
+      setResumePreviewUrl(nextPreviewUrl);
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          "Unable to preview the applicant's resume.",
+      );
+    } finally {
+      setLoadingResumePreview(false);
+    }
+  };
+
+  const downloadCertification = async (certification) => {
+    if (!certification?.id) return;
+
+    try {
+      setDownloadingCertificationId(certification.id);
+      setError("");
+
+      const response = await api.get(
+        `/v1/company/applicants/${id}/certifications/${certification.id}/download`,
+        { responseType: "blob" },
+      );
+      const blob =
+        response instanceof Blob
+          ? response
+          : response?.data instanceof Blob
+            ? response.data
+            : new Blob([response?.data ?? response]);
+      const extension = blob.type.split("/")[1]?.split(";")[0] || "file";
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.download = `certification-${certification.id}.${extension}`;
+
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          "Unable to download the applicant's certification.",
+      );
+    } finally {
+      setDownloadingCertificationId(null);
     }
   };
 
@@ -531,6 +616,12 @@ export default function ApplicantDetails() {
 
   const openOfferModal = () => {
     setError("");
+    setOfferForm((previous) => ({
+      ...previous,
+      salary_min: applicant?.job?.payment_min ?? "",
+      salary_max: applicant?.job?.payment_max ?? "",
+      location: applicant?.job?.location || "",
+    }));
     setShowOfferModal(true);
   };
 
@@ -1238,11 +1329,11 @@ export default function ApplicantDetails() {
                     </p>
 
                     <p className="mt-2 text-xs text-[#A1A1AA]">
-                      {item.start_date || ""}
+                      {formatDate(item.start_date)}
                       {item.is_current
                         ? " – Present"
                         : item.end_date
-                          ? ` – ${item.end_date}`
+                          ? ` – ${formatDate(item.end_date)}`
                           : ""}
                     </p>
 
@@ -1276,9 +1367,21 @@ export default function ApplicantDetails() {
                       <Award size={17} />
                     </div>
 
-                    <p className="text-sm font-semibold text-[#3F3F46]">
+                    <p className="min-w-0 flex-1 text-sm font-semibold text-[#3F3F46]">
                       {item.title || "Certification"}
                     </p>
+
+                    <button
+                      type="button"
+                      onClick={() => downloadCertification(item)}
+                      disabled={downloadingCertificationId === item.id}
+                      className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-xs font-semibold text-[#52525B] transition hover:border-[#1936B8] hover:text-[#1936B8] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <Download size={14} />
+                      {downloadingCertificationId === item.id
+                        ? "Downloading..."
+                        : "Download"}
+                    </button>
                   </div>
                 ))}
               </div>
@@ -1294,43 +1397,67 @@ export default function ApplicantDetails() {
             icon={FileText}
             action={
               applicant.resume && (
-                <button
-                  type="button"
-                  onClick={downloadResume}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#18181B] px-3.5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#27272A]"
-                >
-                  <Download size={14} />
-                  Download Resume
-                </button>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={previewResume}
+                    disabled={loadingResumePreview}
+                    className="inline-flex items-center gap-2 rounded-xl border border-[#E4E4E7] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#52525B] transition hover:bg-[#F4F4F5] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {loadingResumePreview ? (
+                      <LoaderCircle size={14} className="animate-spin" />
+                    ) : (
+                      <ExternalLink size={14} />
+                    )}
+                    {loadingResumePreview ? "Loading..." : "View Resume"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={downloadResume}
+                    className="inline-flex items-center gap-2 rounded-xl bg-[#18181B] px-3.5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#27272A]"
+                  >
+                    <Download size={14} />
+                    Download Resume
+                  </button>
+                </div>
               )
             }
           >
             {applicant.resume ? (
-              <div className="flex flex-col gap-3 rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-[#52525B] shadow-sm">
-                    <FileText size={20} />
+              <>
+                <div className="flex flex-col gap-3 rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-[#52525B] shadow-sm">
+                      <FileText size={20} />
+                    </div>
+
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-[#27272A]">
+                        {applicant.resume.file_name || "Submitted resume"}
+                      </p>
+                      <p className="mt-1 text-xs text-[#A1A1AA]">
+                        Application resume
+                      </p>
+                    </div>
                   </div>
 
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-[#27272A]">
-                      {applicant.resume.file_name || "Submitted resume"}
-                    </p>
-                    <p className="mt-1 text-xs text-[#A1A1AA]">
-                      Application resume
-                    </p>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={downloadResume}
+                    className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-xs font-semibold text-[#52525B] transition hover:bg-[#F4F4F5]"
+                  >
+                    <Download size={14} />
+                    Download
+                  </button>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={downloadResume}
-                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-xs font-semibold text-[#52525B] transition hover:bg-[#F4F4F5]"
-                >
-                  <Download size={14} />
-                  Download
-                </button>
-              </div>
+                {resumePreviewUrl && (
+                  <iframe
+                    src={resumePreviewUrl}
+                    title={`${applicant.resume.file_name || "Applicant resume"} preview`}
+                    className="mt-4 h-[700px] w-full rounded-xl border border-[#E4E4E7] bg-white"
+                  />
+                )}
+              </>
             ) : (
               <EmptyState message="No resume was attached to this application." />
             )}

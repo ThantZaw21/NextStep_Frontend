@@ -6,6 +6,9 @@ import { getAuthenticatedUser } from "./services/api/authApi";
 const Register = lazy(() => import("./features/auth/pages/Register"));
 const VerifyOtp = lazy(() => import("./features/auth/pages/VerifyOtp"));
 const Login = lazy(() => import("./features/auth/pages/Login"));
+const GoogleCallback = lazy(
+  () => import("./features/auth/pages/GoogleCallback"),
+);
 const CompanyRegister = lazy(
   () => import("./features/auth/pages/CompanyRegister"),
 );
@@ -131,18 +134,23 @@ const SeekerNotifications = lazy(
 const CompanySuspended = lazy(
   () => import("./features/auth/pages/CompanySuspended"),
 );
-const UserSuspended = lazy(
-  () => import("./features/auth/pages/UserSuspended"),
+const UserSuspended = lazy(() => import("./features/auth/pages/UserSuspended"));
+
+const ForgotPassword = lazy(
+  () => import("./features/auth/pages/ForgotPassword"),
 );
+
+const VerifyPasswordOtp = lazy(
+  () => import("./features/auth/pages/VerifyPasswordOtp"),
+);
+
+const ResetPassword = lazy(() => import("./features/auth/pages/ResetPassword"));
 
 function UserStatusMonitor() {
   const { pathname } = useLocation();
 
   useEffect(() => {
-    if (
-      !localStorage.getItem("auth_token") ||
-      pathname === "/user/suspended"
-    ) {
+    if (!localStorage.getItem("auth_token") || pathname === "/user/suspended") {
       return undefined;
     }
 
@@ -192,194 +200,198 @@ function App() {
       <UserStatusMonitor />
       <Suspense>
         <Routes>
-        {/* Public pages */}
-        <Route element={<PublicLayout />}>
-          <Route path="/" element={<PublicLandingPage />} />
-          <Route path="/internships" element={<FindInternships />} />
-          <Route path="/companies" element={<Companies />} />
-          <Route path="/companies/:id" element={<CompanyPublicProfile />} />
-          <Route path="/contact" element={<ContactUs />} />
-          <Route path="/about" element={<AboutUs />} />
-          <Route path="/howitworks" element={<HowItWorks />} />
-          <Route path="/dashboard" element={<JobSeekerDashboard />} />
-          <Route path="/jobs/:id" element={<JobDetails />} />
-          <Route path="/jobs" element={<FindJobs />} />
-        </Route>
-        {/* Authentication */}
-        <Route path="/register" element={<Register />} />
-        <Route path="/company/register" element={<CompanyRegister />} />
-        <Route path="/verify-email" element={<VerifyOtp />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/user/suspended" element={<UserSuspended />} />
-        {/* Company dashboard */}
-        <Route
-          path="/company/dashboard"
-          element={
-            <CompanyLayout>
-              <CompanyOverview />
-            </CompanyLayout>
-          }
-        />
-        <Route
-          path="/company/jobs"
-          element={
-            <CompanyLayout>
-              <JobManagement />
-            </CompanyLayout>
-          }
-        />
-        <Route path="/company/suspended" element={<CompanySuspended />} />
-        <Route
-          path="/company/applicants"
-          element={
-            <CompanyLayout>
-              <Applicants />
-            </CompanyLayout>
-          }
-        />
-        <Route
-          path="/company/candidates"
-          element={
-            <CompanyLayout>
-              <Candidates />
-            </CompanyLayout>
-          }
-        />
-        <Route
-          path="/company/interviews"
-          element={
-            <CompanyLayout>
-              <Interviews />
-            </CompanyLayout>
-          }
-        />
-        <Route
-          path="/company/shortlisted"
-          element={
-            <CompanyLayout>
-              <Shortlisted />
-            </CompanyLayout>
-          }
-        />
-        <Route
-          path="/company/profile"
-          element={
-            <CompanyLayout>
-              <CompanyProfile />
-            </CompanyLayout>
-          }
-        />
-        <Route
-          path="/company/team"
-          element={
-            <CompanyLayout>
-              <TeamManagement />
-            </CompanyLayout>
-          }
-        />
-        <Route
-          path="/company/notifications"
-          element={
-            <CompanyLayout>
-              <Notifications />
-            </CompanyLayout>
-          }
-        />
-        {/* Applicant Details */}
-        <Route
-          path="/company/applicants/:id"
-          element={
-            <CompanyLayout>
-              <ApplicantDetails />
-            </CompanyLayout>
-          }
-        />
-        {/* Schedule or Reschedule Interview */}
-        <Route
-          path="/company/applicants/:id/schedule-interview"
-          element={
-            <CompanyLayout>
-              <ScheduleInterview />
-            </CompanyLayout>
-          }
-        />
-        <Route
-          path="/company/jobs/create"
-          element={
-            <CompanyLayout>
-              <CreateJob />
-            </CompanyLayout>
-          }
-        />
-        <Route
-          path="/company/jobs/:id/edit"
-          element={
-            <CompanyLayout>
-              <CreateJob />
-            </CompanyLayout>
-          }
-        />
-        <Route path="/invitations/accept" element={<AcceptInvitation />} />
-        {/* admin part */}
-        {/* Admin Dashboard */}
-        <Route
-          path="/admin/dashboard"
-          element={
-            <AdminLayout>
-              <AdminOverview />
-            </AdminLayout>
-          }
-        />
-        <Route
-          path="/admin/companies"
-          element={
-            <AdminLayout>
-              <CompaniesManagement />
-            </AdminLayout>
-          }
-        />
-        <Route
-          path="/admin/users"
-          element={
-            <AdminLayout>
-              <Users />
-            </AdminLayout>
-          }
-        />
-        <Route
-          path="/admin/posts"
-          element={
-            <AdminLayout>
-              <Posts />
-            </AdminLayout>
-          }
-        />
-        <Route
-          path="/admin/reports"
-          element={
-            <AdminLayout>
-              <ReportsModeration />
-            </AdminLayout>
-          }
-        />
-        <Route
-          path="/admin/notifications"
-          element={
-            <AdminLayout>
-              <AdminNotifications />
-            </AdminLayout>
-          }
-        />
-        <Route
-          path="/admin/audit-logs"
-          element={
-            <AdminLayout>
-              <AuditLogs />
-            </AdminLayout>
-          }
-        />
-        {/* //notifications */}
-        <Route path="/notifications" element={<SeekerNotifications />} />
+          {/* Public pages */}
+          <Route element={<PublicLayout />}>
+            <Route path="/" element={<PublicLandingPage />} />
+            <Route path="/internships" element={<FindInternships />} />
+            <Route path="/companies" element={<Companies />} />
+            <Route path="/companies/:id" element={<CompanyPublicProfile />} />
+            <Route path="/contact" element={<ContactUs />} />
+            <Route path="/about" element={<AboutUs />} />
+            <Route path="/howitworks" element={<HowItWorks />} />
+            <Route path="/dashboard" element={<JobSeekerDashboard />} />
+            <Route path="/jobs/:id" element={<JobDetails />} />
+            <Route path="/jobs" element={<FindJobs />} />
+          </Route>
+          {/* Authentication */}
+          <Route path="/register" element={<Register />} />
+          <Route path="/company/register" element={<CompanyRegister />} />
+          <Route path="/verify-email" element={<VerifyOtp />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/auth/google/callback" element={<GoogleCallback />} />
+          <Route path="/user/suspended" element={<UserSuspended />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/verify-password-otp" element={<VerifyPasswordOtp />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+          {/* Company dashboard */}
+          <Route
+            path="/company/dashboard"
+            element={
+              <CompanyLayout>
+                <CompanyOverview />
+              </CompanyLayout>
+            }
+          />
+          <Route
+            path="/company/jobs"
+            element={
+              <CompanyLayout>
+                <JobManagement />
+              </CompanyLayout>
+            }
+          />
+          <Route path="/company/suspended" element={<CompanySuspended />} />
+          <Route
+            path="/company/applicants"
+            element={
+              <CompanyLayout>
+                <Applicants />
+              </CompanyLayout>
+            }
+          />
+          <Route
+            path="/company/candidates"
+            element={
+              <CompanyLayout>
+                <Candidates />
+              </CompanyLayout>
+            }
+          />
+          <Route
+            path="/company/interviews"
+            element={
+              <CompanyLayout>
+                <Interviews />
+              </CompanyLayout>
+            }
+          />
+          <Route
+            path="/company/shortlisted"
+            element={
+              <CompanyLayout>
+                <Shortlisted />
+              </CompanyLayout>
+            }
+          />
+          <Route
+            path="/company/profile"
+            element={
+              <CompanyLayout>
+                <CompanyProfile />
+              </CompanyLayout>
+            }
+          />
+          <Route
+            path="/company/team"
+            element={
+              <CompanyLayout>
+                <TeamManagement />
+              </CompanyLayout>
+            }
+          />
+          <Route
+            path="/company/notifications"
+            element={
+              <CompanyLayout>
+                <Notifications />
+              </CompanyLayout>
+            }
+          />
+          {/* Applicant Details */}
+          <Route
+            path="/company/applicants/:id"
+            element={
+              <CompanyLayout>
+                <ApplicantDetails />
+              </CompanyLayout>
+            }
+          />
+          {/* Schedule or Reschedule Interview */}
+          <Route
+            path="/company/applicants/:id/schedule-interview"
+            element={
+              <CompanyLayout>
+                <ScheduleInterview />
+              </CompanyLayout>
+            }
+          />
+          <Route
+            path="/company/jobs/create"
+            element={
+              <CompanyLayout>
+                <CreateJob />
+              </CompanyLayout>
+            }
+          />
+          <Route
+            path="/company/jobs/:id/edit"
+            element={
+              <CompanyLayout>
+                <CreateJob />
+              </CompanyLayout>
+            }
+          />
+          <Route path="/invitations/accept" element={<AcceptInvitation />} />
+          {/* admin part */}
+          {/* Admin Dashboard */}
+          <Route
+            path="/admin/dashboard"
+            element={
+              <AdminLayout>
+                <AdminOverview />
+              </AdminLayout>
+            }
+          />
+          <Route
+            path="/admin/companies"
+            element={
+              <AdminLayout>
+                <CompaniesManagement />
+              </AdminLayout>
+            }
+          />
+          <Route
+            path="/admin/users"
+            element={
+              <AdminLayout>
+                <Users />
+              </AdminLayout>
+            }
+          />
+          <Route
+            path="/admin/posts"
+            element={
+              <AdminLayout>
+                <Posts />
+              </AdminLayout>
+            }
+          />
+          <Route
+            path="/admin/reports"
+            element={
+              <AdminLayout>
+                <ReportsModeration />
+              </AdminLayout>
+            }
+          />
+          <Route
+            path="/admin/notifications"
+            element={
+              <AdminLayout>
+                <AdminNotifications />
+              </AdminLayout>
+            }
+          />
+          <Route
+            path="/admin/audit-logs"
+            element={
+              <AdminLayout>
+                <AuditLogs />
+              </AdminLayout>
+            }
+          />
+          {/* //notifications */}
+          <Route path="/notifications" element={<SeekerNotifications />} />
         </Routes>
       </Suspense>
     </>

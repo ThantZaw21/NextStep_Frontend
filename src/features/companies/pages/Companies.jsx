@@ -1,18 +1,26 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import axiosClient from "../../../services/axios";
 import {
   Search,
   MapPin,
   ArrowUpRight,
-  Building2,
-  Users,
-  SlidersHorizontal,
   X,
+  Users,
   ChevronDown,
+  Building2,
 } from "lucide-react";
+import axiosClient from "../../../services/axios";
 
-const getCompanyLocation = (address) =>
+const ALL = "All";
+
+const COVERS = [
+  "from-[#0F1B4C] via-[#1936B8] to-[#5278E8]",
+  "from-[#18181B] via-[#30394D] to-[#59677F]",
+  "from-[#1936B8] via-[#4166D5] to-[#91A9F5]",
+  "from-[#10233F] via-[#1D426D] to-[#4385B9]",
+];
+
+const getLocation = (address) =>
   [
     address?.township?.name,
     address?.district?.name,
@@ -20,94 +28,160 @@ const getCompanyLocation = (address) =>
     address?.country?.name,
   ]
     .filter(Boolean)
-    .join(", ") || "Location not specified";
+    .join(", ");
 
-const CompanyLogo = ({ company, large = false }) => {
-  const [imageError, setImageError] = useState(false);
+const toCompany = (c) => ({
+  id: c.id,
+  name: c.name || "Unnamed company",
+  industry: c.industry || "Other",
+  location: getLocation(c.address),
+  size: c.company_size,
+  founded: c.founded_year,
+  description: c.description || "",
+  logo: c.logo || c.logo_url || null,
+});
+
+function Logo({ company }) {
+  const [failed, setFailed] = useState(false);
 
   return (
-    <div
-      className={`flex shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#E5E5E5] bg-white ${
-        large ? "h-16 w-16" : "h-14 w-14"
-      }`}
-    >
-      {!imageError && company.logo ? (
+    <div className="flex h-[68px] w-[68px] shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/80 bg-white/90 shadow-[0_8px_24px_-10px_rgba(15,23,42,0.3)] backdrop-blur-xl">
+      {company.logo && !failed ? (
         <img
           src={company.logo}
           alt={`${company.name} logo`}
-          className="h-full w-full object-contain p-2"
-          onError={() => setImageError(true)}
+          onError={() => setFailed(true)}
+          className="h-full w-full object-contain p-2.5"
         />
       ) : (
-        <Building2
-          size={large ? 28 : 24}
-          className="text-[#1936B8]"
-          strokeWidth={1.8}
-        />
+        <span className="text-2xl font-semibold tracking-tight text-[#1936B8]">
+          {company.name.charAt(0).toUpperCase()}
+        </span>
       )}
     </div>
   );
-};
+}
 
 function CompanyCard({ company }) {
+  const [failed, setFailed] = useState(false);
+
   return (
-    <article className="group flex h-full flex-col rounded-[24px] border border-[#E5E5E5] bg-white p-5 transition duration-300 hover:-translate-y-1 hover:border-[#1936B8]/40 hover:shadow-[0_16px_40px_rgba(24,24,27,0.07)] sm:p-6">
-      {/* Company Header */}
-      <div className="flex items-start justify-between gap-3">
-        <CompanyLogo company={company} />
+    <li>
+      <Link
+        to={`/companies/${company.id}`}
+        className="group relative block overflow-hidden rounded-[26px] border border-white/90 bg-white/75 p-5 shadow-[0_12px_35px_-18px_rgba(15,23,42,0.22)] backdrop-blur-2xl transition-all duration-500 hover:-translate-y-1.5 hover:border-[#1936B8]/25 hover:shadow-[0_25px_55px_-20px_rgba(25,54,184,0.24)]"
+      >
+        {/* Glass reflections */}
+        <div className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-[#1936B8]/[0.07] blur-3xl transition-all duration-500 group-hover:bg-[#1936B8]/[0.14]" />
+        <div className="pointer-events-none absolute -left-16 bottom-0 h-36 w-36 rounded-full bg-sky-300/10 blur-3xl" />
 
-        {company.featured && (
-          <span className="rounded-full bg-[#1936B8]/[0.06] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#1936B8]">
-            Featured
+        {/* Header */}
+        <div className="relative flex items-start justify-between">
+          <div className="flex items-center gap-4">
+            <div className="relative flex h-[68px] w-[68px] items-center justify-center rounded-[20px] border border-white bg-gradient-to-br from-white via-white to-slate-100 shadow-[0_8px_22px_-10px_rgba(15,23,42,0.3)]">
+              <div className="absolute inset-0 rounded-[20px] bg-gradient-to-br from-white/80 to-transparent" />
+              {company.logo && !failed ? (
+                <img
+                  src={company.logo}
+                  alt={`${company.name} logo`}
+                  onError={() => setFailed(true)}
+                  className="relative h-full w-full rounded-[20px] object-contain p-3"
+                />
+              ) : (
+                <span className="relative text-2xl font-bold text-[#1936B8]">
+                  {company.name.charAt(0).toUpperCase()}
+                </span>
+              )}
+            </div>
+
+            <div className="min-w-0 pt-1">
+              <h3 className="max-w-[190px] truncate text-[17px] font-bold tracking-tight text-[#18181B] transition-colors group-hover:text-[#1936B8]">
+                {company.name}
+              </h3>
+              <p className="mt-1 text-xs font-medium text-slate-500">
+                {company.industry}
+              </p>
+              {company.founded && (
+                <p className="mt-1 text-[10px] font-medium tracking-wide text-slate-400">
+                  ESTABLISHED {company.founded}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200/70 bg-white/70 text-slate-400 shadow-sm backdrop-blur-xl transition-all duration-300 group-hover:rotate-45 group-hover:border-[#1936B8] group-hover:bg-[#1936B8] group-hover:text-white">
+            <ArrowUpRight size={17} />
           </span>
-        )}
-      </div>
-
-      {/* Company Information */}
-      <div className="mt-5 flex-1">
-        <h3 className="text-lg font-semibold tracking-tight text-[#18181B] transition group-hover:text-[#1936B8]">
-          {company.name}
-        </h3>
-
-        <p className="mt-1 text-xs font-medium text-[#A1A1AA]">
-          {company.category}
-        </p>
-
-        <p className="mt-3 line-clamp-2 text-sm leading-6 text-[#71717A]">
-          {company.description}
-        </p>
-
-        {/* Details */}
-        <div className="mt-5 space-y-3">
-          <div className="flex items-center gap-2 text-xs text-[#52525B]">
-            <MapPin size={15} className="shrink-0 text-[#1936B8]" />
-            <span className="line-clamp-1">{company.location}</span>
-          </div>
-
-          <div className="flex items-center gap-2 text-xs text-[#52525B]">
-            <Users size={15} className="shrink-0 text-[#1936B8]" />
-            {company.employees} employees
-          </div>
         </div>
-      </div>
 
-      {/* Footer */}
-      <div className="mt-6 flex items-center justify-between gap-3 border-t border-[#F0F0F1] pt-4">
-        <p className="text-xs text-[#A1A1AA]">
-          {company.founded_year
-            ? `Established ${company.founded_year}`
-            : "Company profile"}
-        </p>
+        {/* Description */}
+        <div className="relative mt-7">
+          <div className="mb-3 h-px w-full bg-gradient-to-r from-[#1936B8]/25 via-slate-200/70 to-transparent" />
 
-        <Link
-          to={`/companies/${company.id}`}
-          className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#1936B8] px-4 py-2.5 text-xs font-semibold text-white shadow-sm shadow-blue-900/10 transition hover:-translate-y-0.5 hover:bg-[#142B91] hover:shadow-md"
-        >
-          View Profile
-          <ArrowUpRight size={14} />
-        </Link>
+          <p className="line-clamp-3 min-h-[60px] text-[13px] leading-[1.8] text-slate-600">
+            {company.description ||
+              "Discover this company and explore its career opportunities."}
+          </p>
+        </div>
+
+        {/* Bottom details */}
+        <div className="relative mt-6 flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white bg-white/80 text-[#1936B8] shadow-sm">
+              <MapPin size={14} />
+            </span>
+            <span className="truncate text-xs font-medium text-slate-500">
+              {company.location || "Location not listed"}
+            </span>
+          </div>
+
+          {company.size && (
+            <span className="flex shrink-0 items-center gap-1.5 rounded-full border border-white bg-white/75 px-3 py-2 text-[11px] font-semibold text-slate-600 shadow-sm">
+              <Users size={13} className="text-[#1936B8]" />
+              {company.size}
+            </span>
+          )}
+        </div>
+
+        {/* Bottom accent */}
+        <div className="absolute bottom-0 left-0 h-[3px] w-0 bg-gradient-to-r from-[#1936B8] to-blue-300 transition-all duration-500 group-hover:w-full" />
+      </Link>
+    </li>
+  );
+}
+
+function CardSkeleton() {
+  return (
+    <li className="animate-pulse overflow-hidden rounded-[24px] border border-white bg-white/70 shadow-sm">
+      <div className="h-[104px] bg-slate-200/80" />
+      <div className="px-5 pb-5 sm:px-6">
+        <div className="-mt-9 h-[68px] w-[68px] rounded-2xl border-4 border-white bg-slate-200" />
+        <div className="mt-5 h-4 w-1/2 rounded bg-slate-200" />
+        <div className="mt-2 h-3 w-1/3 rounded bg-slate-200" />
+        <div className="mt-5 h-3 w-full rounded bg-slate-200" />
+        <div className="mt-2 h-3 w-4/5 rounded bg-slate-200" />
+        <div className="mt-7 h-3 w-2/3 rounded bg-slate-200" />
       </div>
-    </article>
+    </li>
+  );
+}
+
+function Select({ label, value, onChange, children }) {
+  return (
+    <label className="relative block min-w-0">
+      <span className="sr-only">{label}</span>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="h-12 w-full cursor-pointer appearance-none rounded-xl border border-transparent bg-transparent pl-4 pr-10 text-sm font-medium text-slate-600 outline-none transition hover:bg-white/60 focus-visible:border-[#1936B8]/20 focus-visible:bg-white/80 focus-visible:ring-2 focus-visible:ring-[#1936B8]/15"
+      >
+        {children}
+      </select>
+      <ChevronDown
+        size={15}
+        className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+      />
+    </label>
   );
 }
 
@@ -116,375 +190,229 @@ export default function Companies() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("All Industries");
-  const [selectedLocation, setSelectedLocation] = useState("All Locations");
-  const [sortBy, setSortBy] = useState("Most Openings");
-  const [showFilters, setShowFilters] = useState(false);
+  const [industry, setIndustry] = useState(ALL);
+  const [location, setLocation] = useState(ALL);
+  const [sortBy, setSortBy] = useState("name");
 
-  useEffect(() => {
-    let active = true;
+  const fetchCompanies = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError("");
 
-    const fetchCompanies = async () => {
-      try {
-        setLoading(true);
-        setError("");
+      const response = await axiosClient.get("/v1/public/companies");
+      const payload = response?.data ?? response;
+      const records =
+        payload?.companies ?? payload?.data?.companies ?? payload?.data ?? [];
+      const list = Array.isArray(records) ? records : records?.data;
 
-        const response = await axiosClient.get("/v1/public/companies");
-
-        // Handle normal Axios and unwrapped Axios responses.
-        const payload = response?.data ?? response;
-
-        // Extract company records from the API response.
-        const records =
-          payload?.companies ?? payload?.data?.companies ?? payload?.data ?? [];
-
-        const companies = Array.isArray(records)
-          ? records
-          : Array.isArray(records?.data)
-            ? records.data
-            : [];
-
-        if (active) {
-          setCompanies(
-            companies.map((company) => ({
-              ...company,
-              category: company.industry || "Other",
-              location: getCompanyLocation(company.address),
-              employees: company.company_size || "Not specified",
-              openings: 0,
-              description:
-                company.description || "More company information coming soon.",
-              logo: company.logo || company.logo_url || null,
-              featured: false,
-            })),
-          );
-        }
-      } catch (fetchError) {
-        if (active) {
-          setError(
-            fetchError.message || "Unable to load companies. Please try again.",
-          );
-        }
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
-      }
-    };
-
-    fetchCompanies();
-
-    return () => {
-      active = false;
-    };
+      setCompanies(Array.isArray(list) ? list.map(toCompany) : []);
+    } catch (e) {
+      setError(
+        e.response?.data?.message ||
+          e.message ||
+          "Please check your connection and try again.",
+      );
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  const categories = useMemo(
-    () => [
-      "All Industries",
-      ...new Set(companies.map((company) => company.category).filter(Boolean)),
-    ],
+  useEffect(() => {
+    fetchCompanies();
+  }, [fetchCompanies]);
+
+  const industries = useMemo(
+    () => [...new Set(companies.map((c) => c.industry))].sort(),
     [companies],
   );
 
   const locations = useMemo(
-    () => [
-      "All Locations",
-      ...new Set(companies.map((company) => company.location).filter(Boolean)),
-    ],
+    () => [...new Set(companies.map((c) => c.location).filter(Boolean))].sort(),
     [companies],
   );
 
-  const filteredCompanies = useMemo(() => {
-    let result = companies.filter((company) => {
-      const matchesSearch =
-        company.name.toLowerCase().includes(search.toLowerCase()) ||
-        company.category.toLowerCase().includes(search.toLowerCase()) ||
-        company.description.toLowerCase().includes(search.toLowerCase());
+  const results = useMemo(() => {
+    const term = search.trim().toLowerCase();
 
-      const matchesCategory =
-        selectedCategory === "All Industries" ||
-        company.category === selectedCategory;
+    return companies
+      .filter(
+        (c) =>
+          (industry === ALL || c.industry === industry) &&
+          (location === ALL || c.location === location) &&
+          `${c.name} ${c.industry} ${c.description}`
+            .toLowerCase()
+            .includes(term),
+      )
+      .sort((a, b) =>
+        sortBy === "newest"
+          ? (b.founded || 0) - (a.founded || 0)
+          : a.name.localeCompare(b.name),
+      );
+  }, [companies, search, industry, location, sortBy]);
 
-      const matchesLocation =
-        selectedLocation === "All Locations" ||
-        company.location === selectedLocation;
-
-      return matchesSearch && matchesCategory && matchesLocation;
-    });
-
-    if (sortBy === "Most Openings") {
-      result.sort((a, b) => b.openings - a.openings);
-    } else if (sortBy === "Company Name") {
-      result.sort((a, b) => a.name.localeCompare(b.name));
-    }
-
-    return result;
-  }, [companies, search, selectedCategory, selectedLocation, sortBy]);
+  const filtered = search !== "" || industry !== ALL || location !== ALL;
 
   const clearFilters = () => {
     setSearch("");
-    setSelectedCategory("All Industries");
-    setSelectedLocation("All Locations");
-    setSortBy("Most Openings");
+    setIndustry(ALL);
+    setLocation(ALL);
   };
 
-  const hasActiveFilters =
-    search !== "" ||
-    selectedCategory !== "All Industries" ||
-    selectedLocation !== "All Locations";
-
   return (
-    <main className="min-h-screen bg-[#FAFAFA] pb-20 pt-28 text-[#18181B] sm:pt-32">
-      {/* Hero Section */}
-      <section className="mx-auto max-w-7xl px-5 sm:px-7 lg:px-1">
-        <div className="relative overflow-hidden rounded-[32px] border border-[#27272A] bg-[#18181B] px-6 py-12 shadow-[0_12px_35px_rgba(24,24,27,0.10)] sm:px-10 sm:py-16 lg:px-14">
-          {/* Decorative Background */}
-          <div className="pointer-events-none absolute -right-20 -top-32 h-80 w-80 rounded-full border border-white/[0.07]" />
-          <div className="pointer-events-none absolute -right-8 -top-20 h-56 w-56 rounded-full border border-white/[0.07]" />
-          <div className="pointer-events-none absolute -bottom-32 right-1/4 h-72 w-72 rounded-full bg-[#1936B8]/15 blur-3xl" />
-
-          <div className="relative z-10 max-w-2xl">
-            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-4 py-2 text-xs font-medium text-blue-200">
-              <Building2 size={15} />
-              Discover organizations
-            </div>
-
-            <h1 className="text-3xl font-semibold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl">
-              Find the right company
-              <span className="text-[#6685F0]"> for your future.</span>
-            </h1>
-
-            <p className="mt-5 max-w-xl text-sm leading-7 text-zinc-300 sm:text-base">
-              Explore organizations, learn about their work culture, and
-              discover career opportunities that match your ambitions.
-            </p>
-
-            <div className="mt-8 flex flex-wrap items-center gap-6">
-              <div>
-                <p className="text-2xl font-semibold text-white">
-                  {companies.length}+
-                </p>
-                <p className="mt-1 text-xs text-zinc-400">Companies listed</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Decorative Icon */}
-          <div className="pointer-events-none absolute bottom-8 right-10 hidden h-44 w-44 items-center justify-center rounded-[40px] border border-white/[0.08] bg-white/[0.03] lg:flex">
-            <Building2
-              size={90}
-              strokeWidth={0.8}
-              className="text-[#6685F0]/70"
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* Search & Filters */}
-      <section className="sticky top-[100px] z-40 mx-auto mt-10 max-w-7xl px-5 sm:px-7 lg:px-1">
-        <div className="rounded-[24px] border border-[#E5E5E5] bg-white p-4 shadow-[0_4px_20px_rgba(24,24,27,0.04)] sm:p-5">
-          <div className="flex flex-col gap-3 lg:flex-row">
-            {/* Search */}
-            <div className="relative flex-1">
-              <Search
-                size={19}
-                className="absolute left-4 top-1/2 -translate-y-1/2 text-[#1936B8]"
-              />
-
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search companies or industries..."
-                className="h-12 w-full rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] pl-11 pr-4 text-sm text-[#18181B] outline-none transition placeholder:text-[#A1A1AA] focus:border-[#1936B8] focus:bg-white focus:ring-4 focus:ring-[#1936B8]/10"
-              />
-            </div>
-
-            {/* Location */}
-            <div className="relative lg:w-56">
-              <MapPin
-                size={17}
-                className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#1936B8]"
-              />
-
-              <select
-                value={selectedLocation}
-                onChange={(e) => setSelectedLocation(e.target.value)}
-                className="h-12 w-full appearance-none rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] pl-11 pr-10 text-sm text-[#52525B] outline-none transition focus:border-[#1936B8] focus:bg-white focus:ring-4 focus:ring-[#1936B8]/10"
-              >
-                {locations.map((location) => (
-                  <option key={location} value={location}>
-                    {location}
-                  </option>
-                ))}
-              </select>
-
-              <ChevronDown
-                size={16}
-                className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[#A1A1AA]"
-              />
-            </div>
-
-            {/* Mobile Filter Button */}
-            <button
-              type="button"
-              onClick={() => setShowFilters((prev) => !prev)}
-              className="flex h-12 items-center justify-center gap-2 rounded-xl border border-[#E5E5E5] px-5 text-sm font-medium text-[#52525B] transition hover:border-[#1936B8]/30 hover:bg-[#1936B8]/[0.05] hover:text-[#1936B8] lg:hidden"
-            >
-              <SlidersHorizontal size={17} />
-              Filters
-            </button>
-          </div>
-
-          {/* Category Filters */}
-          <div
-            className={`mt-4 flex flex-wrap gap-2 ${
-              showFilters ? "flex" : "hidden lg:flex"
-            }`}
-          >
-            {categories.map((category) => (
-              <button
-                key={category}
-                type="button"
-                onClick={() => setSelectedCategory(category)}
-                className={`rounded-full px-4 py-2 text-xs font-medium transition ${
-                  selectedCategory === category
-                    ? "bg-[#1936B8]/[0.07] text-[#1936B8] ring-1 ring-inset ring-[#1936B8]/25"
-                    : "bg-[#F4F4F5] text-[#52525B] hover:bg-[#1936B8]/[0.05] hover:text-[#1936B8]"
-                }`}
-              >
-                {category}
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Company Results */}
-      <section className="mx-auto mt-10 max-w-7xl px-5 sm:px-7 lg:px-1">
-        {/* Results Header */}
-        <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <main className="min-h-screen bg-[#F6F7FB] bg-[radial-gradient(ellipse_at_12%_5%,rgba(25,54,184,0.07),transparent_32%),radial-gradient(ellipse_at_90%_35%,rgba(120,150,255,0.08),transparent_30%)] pb-20 text-[#18181B]">
+      <header className="mx-auto max-w-7xl px-4 pb-8 pt-28 sm:px-6 sm:pt-32">
+        <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
           <div>
-            <h2 className="text-xl font-semibold tracking-tight text-[#18181B]">
-              Explore companies
-            </h2>
-
-            <p className="mt-1 text-sm text-[#71717A]">
-              Showing{" "}
-              <span className="font-semibold text-[#1936B8]">
-                {filteredCompanies.length}
-              </span>{" "}
-              companies
+            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-[#1936B8]">
+              Company directory
             </p>
-          </div>
-
-          <div className="flex items-center gap-3">
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={clearFilters}
-                className="flex items-center gap-1 text-xs font-medium text-[#71717A] transition hover:text-[#1936B8]"
-              >
-                <X size={14} />
-                Clear filters
-              </button>
-            )}
-
-            <div className="relative">
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
-                className="h-10 appearance-none rounded-xl border border-[#E5E5E5] bg-white pl-4 pr-9 text-xs font-medium text-[#52525B] outline-none transition focus:border-[#1936B8] focus:ring-2 focus:ring-[#1936B8]/10"
-              >
-                <option>Most Openings</option>
-                <option>Company Name</option>
-              </select>
-
-              <ChevronDown
-                size={14}
-                className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#A1A1AA]"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Company Grid */}
-        {loading ? (
-          <div className="rounded-[24px] border border-[#E5E5E5] bg-white px-6 py-16 text-center text-sm text-[#71717A]">
-            Loading companies...
-          </div>
-        ) : error ? (
-          <div className="rounded-[24px] border border-red-200 bg-white px-6 py-16 text-center">
-            <p className="text-sm text-red-600">{error}</p>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="mt-4 rounded-xl bg-[#1936B8] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#142B91]"
-            >
-              Try again
-            </button>
-          </div>
-        ) : filteredCompanies.length > 0 ? (
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-            {filteredCompanies.map((company) => (
-              <CompanyCard key={company.id} company={company} />
-            ))}
-          </div>
-        ) : (
-          <div className="rounded-[24px] border border-dashed border-[#D4D4D8] bg-white px-6 py-20 text-center">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#1936B8]/[0.06] text-[#1936B8]">
-              <Building2 size={28} />
-            </div>
-
-            <h3 className="mt-5 text-lg font-semibold text-[#18181B]">
-              No companies found
-            </h3>
-
-            <p className="mt-2 text-sm text-[#71717A]">
-              Try changing your search or filters.
-            </p>
-
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="mt-5 rounded-xl bg-[#1936B8] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#142B91]"
-            >
-              Clear all filters
-            </button>
-          </div>
-        )}
-      </section>
-
-      {/* Employer CTA */}
-      <section className="mx-auto mt-20 max-w-7xl px-5 sm:px-7 lg:px-8">
-        <div className="relative flex flex-col items-start justify-between gap-6 overflow-hidden rounded-[28px] border border-[#E5E5E5] bg-white p-7 sm:p-10 md:flex-row md:items-center">
-          <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-[#1936B8]/[0.05] blur-3xl" />
-
-          <div className="relative max-w-xl">
-            <span className="inline-flex items-center rounded-full bg-[#1936B8]/[0.06] px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-[#1936B8]">
-              For employers
-            </span>
-
-            <h2 className="mt-3 text-2xl font-semibold tracking-tight text-[#18181B] sm:text-3xl">
-              Build your team with{" "}
-              <span className="text-[#1936B8]">NextStep.</span>
-            </h2>
-
-            <p className="mt-3 text-sm leading-7 text-[#71717A]">
-              Connect with talented candidates, publish opportunities, and find
-              the right people for your organization.
+            <h1 className="text-3xl font-semibold tracking-[-0.04em] sm:text-4xl">
+              Discover companies.
+            </h1>
+            <p className="mt-2 text-sm text-slate-500 sm:text-base">
+              Find the teams, people, and opportunities worth exploring.
             </p>
           </div>
 
           <Link
             to="/company/register"
-            className="relative inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#1936B8] px-6 py-3.5 text-sm font-semibold text-white shadow-sm shadow-blue-900/10 transition hover:-translate-y-0.5 hover:bg-[#142B91] hover:shadow-md"
+            className="inline-flex w-fit items-center gap-2 rounded-full border border-white/90 bg-white/70 px-5 py-3 text-sm font-semibold text-[#18181B] shadow-[0_6px_24px_-14px_rgba(15,23,42,0.3)] backdrop-blur-xl transition hover:border-[#1936B8]/20 hover:bg-white hover:text-[#1936B8]"
           >
             Register your company
-            <ArrowUpRight size={17} />
+            <ArrowUpRight size={16} />
           </Link>
         </div>
+      </header>
+
+      <section className="mx-auto max-w-7xl px-4 sm:px-6">
+        {/* Liquid glass search and filter toolbar */}
+        <div className="grid gap-1 rounded-2xl border border-white/90 bg-white/65 p-2 shadow-[0_12px_40px_-20px_rgba(15,23,42,0.2)] backdrop-blur-2xl md:grid-cols-[minmax(0,1fr)_230px_190px] md:divide-x md:divide-slate-200/60">
+          <label className="relative block min-w-0">
+            <Search
+              size={18}
+              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#1936B8]"
+            />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search companies or industries..."
+              aria-label="Search companies"
+              className="h-12 w-full rounded-xl bg-transparent pl-12 pr-4 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus-visible:bg-white/70 focus-visible:ring-2 focus-visible:ring-[#1936B8]/15"
+            />
+          </label>
+
+          <Select label="Location" value={location} onChange={setLocation}>
+            <option value={ALL}>All locations</option>
+            {locations.map((l) => (
+              <option key={l} value={l}>
+                {l}
+              </option>
+            ))}
+          </Select>
+
+          <Select label="Sort companies" value={sortBy} onChange={setSortBy}>
+            <option value="name">Name, A to Z</option>
+            <option value="newest">Newest founded</option>
+          </Select>
+        </div>
+
+        {/* Industry filters */}
+        <div className="mt-7 flex items-center gap-2 overflow-x-auto pb-2">
+          <span className="mr-2 shrink-0 text-xs font-semibold uppercase tracking-wider text-slate-400">
+            Industry
+          </span>
+
+          {[ALL, ...industries].map((name) => (
+            <button
+              key={name}
+              type="button"
+              onClick={() => setIndustry(name)}
+              aria-pressed={industry === name}
+              className={`shrink-0 rounded-full border px-4 py-2 text-xs font-medium transition duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1936B8] ${
+                industry === name
+                  ? "border-[#1936B8] bg-[#1936B8] text-white shadow-[0_4px_14px_-5px_rgba(25,54,184,0.65)]"
+                  : "border-white/90 bg-white/60 text-slate-600 shadow-sm backdrop-blur-lg hover:border-[#1936B8]/25 hover:bg-white hover:text-[#1936B8]"
+              }`}
+            >
+              {name === ALL ? "All industries" : name}
+            </button>
+          ))}
+        </div>
+
+        {/* Results heading */}
+        <div className="mb-5 mt-7 flex min-h-7 items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Building2 size={17} className="text-[#1936B8]" />
+            <p
+              className="text-sm font-semibold text-slate-800"
+              aria-live="polite"
+            >
+              {loading
+                ? "Loading companies..."
+                : `${results.length} ${results.length === 1 ? "company" : "companies"} found`}
+            </p>
+          </div>
+
+          {filtered && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-[#1936B8] transition hover:bg-white/80"
+            >
+              <X size={14} />
+              Clear filters
+            </button>
+          )}
+        </div>
+
+        {error ? (
+          <div className="rounded-2xl border border-white/90 bg-white/65 px-6 py-14 text-center shadow-sm backdrop-blur-xl">
+            <Building2 size={30} className="mx-auto text-slate-300" />
+            <p className="mt-4 font-semibold text-slate-800">
+              Companies didn’t load
+            </p>
+            <p className="mt-2 text-sm text-slate-500">{error}</p>
+            <button
+              type="button"
+              onClick={fetchCompanies}
+              className="mt-5 rounded-full bg-[#1936B8] px-6 py-2.5 text-sm font-semibold text-white shadow-lg shadow-[#1936B8]/20 transition hover:bg-[#142C98]"
+            >
+              Try again
+            </button>
+          </div>
+        ) : !loading && results.length === 0 ? (
+          <div className="rounded-2xl border border-white/90 bg-white/65 px-6 py-14 text-center shadow-sm backdrop-blur-xl">
+            <Search size={28} className="mx-auto text-slate-300" />
+            <p className="mt-4 font-semibold text-slate-800">
+              {filtered
+                ? "No companies match your filters"
+                : "No companies listed yet"}
+            </p>
+            <p className="mt-2 text-sm text-slate-500">
+              {filtered
+                ? "Try changing your search or selected filters."
+                : "Companies will appear here when they register."}
+            </p>
+            {filtered && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="mt-4 text-sm font-semibold text-[#1936B8] hover:underline"
+              >
+                Clear all filters
+              </button>
+            )}
+          </div>
+        ) : (
+          <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {loading
+              ? [1, 2, 3, 4, 5, 6].map((i) => <CardSkeleton key={i} />)
+              : results.map((company) => (
+                  <CompanyCard key={company.id} company={company} />
+                ))}
+          </ul>
+        )}
       </section>
     </main>
   );

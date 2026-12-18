@@ -38,6 +38,7 @@ const initialForm = {
   currency: "MMK",
   internship_duration: "",
   application_deadline: "",
+  scheduled_at: "",
   internship_payment_status: "paid",
   student_eligibility: "",
   learning_objectives: "",
@@ -48,6 +49,17 @@ const initialForm = {
 const getRelatedId = (value) => {
   if (value == null) return "";
   return String(typeof value === "object" ? (value.id ?? "") : value);
+};
+
+const toLocalDateTimeInput = (value) => {
+  if (!value) return "";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "";
+
+  date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
+  return date.toISOString().slice(0, 16);
 };
 
 const normalizeCategory = (value) =>
@@ -84,6 +96,7 @@ const mapJobToForm = (job) => ({
   application_deadline: job.application_deadline
     ? String(job.application_deadline).slice(0, 10)
     : "",
+  scheduled_at: toLocalDateTimeInput(job.scheduled_at),
   internship_payment_status: job.internship_payment_status ?? "paid",
   student_eligibility: job.student_eligibility ?? "",
   learning_objectives: job.learning_objectives ?? "",
@@ -488,7 +501,7 @@ export default function CreateJob() {
   };
 
   // Validate form before submission.
-  const validateForm = () => {
+  const validateForm = (action) => {
     const newErrors = {};
 
     if (!form.title.trim()) {
@@ -571,6 +584,13 @@ export default function CreateJob() {
         "Application deadline cannot be in the past.";
     }
 
+    if (
+      action === "scheduled" &&
+      (!form.scheduled_at || new Date(form.scheduled_at) <= new Date())
+    ) {
+      newErrors.scheduled_at = "Choose a future date and time to publish.";
+    }
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -598,6 +618,10 @@ export default function CreateJob() {
       work_type_id: form.work_type_id || null,
       vacancies: Number(form.vacancies),
       application_deadline: form.application_deadline || null,
+      scheduled_at:
+        action === "scheduled"
+          ? new Date(form.scheduled_at).toISOString()
+          : null,
       action,
     };
 
@@ -634,15 +658,23 @@ export default function CreateJob() {
     };
   };
 
-  const handleSubmit = async (event, action = "published") => {
+  const handleSubmit = async (event, action) => {
     event.preventDefault();
 
-    if (!validateForm()) return;
+    const submitAction =
+      action ||
+      (form.scheduled_at
+        ? "scheduled"
+        : isEditing && editingStatus === "draft"
+          ? "draft"
+          : "published");
+
+    if (!validateForm(submitAction)) return;
 
     try {
       setIsSubmitting(true);
 
-      const payload = buildPayload(action);
+      const payload = buildPayload(submitAction);
 
       const response = isEditing
         ? await axiosClient.put(`/v1/company/jobs/${id}`, payload)
@@ -774,10 +806,7 @@ export default function CreateJob() {
 
       <form
         onSubmit={(event) =>
-          handleSubmit(
-            event,
-            isEditing && editingStatus === "draft" ? "draft" : "published",
-          )
+          handleSubmit(event)
         }
       >
         <div className="space-y-6">
@@ -1307,7 +1336,7 @@ export default function CreateJob() {
             <SectionHeader
               icon={CalendarDays}
               title="Application Details"
-              description="Set the final date for candidates to apply."
+              description="Set the application deadline and choose when to publish."
             />
 
             <div className="grid gap-5 sm:grid-cols-2">
@@ -1320,7 +1349,22 @@ export default function CreateJob() {
                 min={new Date().toLocaleDateString("en-CA")}
                 error={errors.application_deadline}
               />
+
+              <FormField
+                label="Schedule Publication (optional)"
+                name="scheduled_at"
+                value={form.scheduled_at}
+                onChange={handleChange}
+                type="datetime-local"
+                min={toLocalDateTimeInput(new Date())}
+                error={errors.scheduled_at}
+              />
             </div>
+            <p className="mt-3 text-xs leading-5 text-zinc-400">
+              Times use your local timezone. Leave this empty to publish
+              immediately (or save as a draft). Scheduled posts go live
+              automatically at the selected time.
+            </p>
           </section>
         </div>
 
@@ -1356,9 +1400,13 @@ export default function CreateJob() {
                 ? isEditing
                   ? "Saving..."
                   : "Submitting..."
-                : isEditing
-                  ? "Save Changes"
-                  : "Publish Opportunity"}
+                : form.scheduled_at
+                  ? isEditing
+                    ? "Update Schedule"
+                    : "Schedule Opportunity"
+                  : isEditing
+                    ? "Save Changes"
+                    : "Publish Opportunity"}
             </button>
           </div>
         </div>

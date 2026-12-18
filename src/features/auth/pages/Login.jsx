@@ -12,6 +12,7 @@ import {
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { login, getAuthenticatedUser } from "../../../services/api/authApi";
 import { saveAuth } from "../../../services/api/authStorage";
+import { useGoogleReCaptcha } from "react-google-recaptcha-v3";
 
 const BRAND = "#1936B8";
 const BRAND_HOVER = "#142B91";
@@ -21,6 +22,8 @@ export default function Login() {
   const [rememberMe, setRememberMe] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+
+  const { executeRecaptcha } = useGoogleReCaptcha();
 
   const location = useLocation();
   const [message] = useState(
@@ -34,29 +37,48 @@ export default function Login() {
   const navigate = useNavigate();
 
   const handleGoogleLogin = () => {
-    setErrorMessage("Google sign-in is for display only in this demo.");
+    const apiBaseUrl =
+      import.meta.env.VITE_API_BASE_URL || "http://localhost:8080/api";
+    const backendUrl = apiBaseUrl.replace(/\/api\/?$/, "").replace(/\/$/, "");
+
+    window.location.assign(`${backendUrl}/auth/google`);
   };
 
   async function handleLogin(e) {
     e.preventDefault();
 
     setErrorMessage("");
+
+    // Check whether the reCAPTCHA script is ready.
+    if (!executeRecaptcha) {
+      setErrorMessage("Security verification is not ready. Please try again.");
+      return;
+    }
+
     setLoading(true);
 
     const form = new FormData(e.currentTarget);
 
     try {
-      // 1. Authenticate user
+      // 1. Generate reCAPTCHA token.
+      const recaptchaToken = await executeRecaptcha("login");
+
+      if (!recaptchaToken) {
+        throw new Error("Security verification failed. Please try again.");
+      }
+
+      // 2. Authenticate user.
       const result = await login({
         email: form.get("email"),
         password: form.get("password"),
         remember: rememberMe,
+        recaptcha_token: recaptchaToken,
       });
 
-      // 2. Save Passport token and authenticated user data
+      // 3. Save Passport token and authenticated user data.
       saveAuth(result);
 
-      // 3. Retrieve authenticated user information
+      // 4. Retrieve authenticated user information.
       const response = await getAuthenticatedUser();
       const user = response.user;
 
@@ -67,17 +89,17 @@ export default function Login() {
       // Save the complete authenticated user, including company memberships.
       saveAuth({ ...result, user });
 
-      // 4. Read global user roles
+      // 5. Read global user roles.
       const roles = (user.roles || []).map((role) =>
         (typeof role === "string" ? role : role.name).toLowerCase(),
       );
 
-      // 5. Read company-specific roles from company_users
+      // 6. Read company-specific roles from company_users.
       const companyRoles = (user.companies || []).map((company) =>
         company.role?.toLowerCase(),
       );
 
-      // 6. Define administrator roles
+      // 7. Define administrator roles.
       const adminRoles = [
         "super-admin",
         "user-administrator",
@@ -85,15 +107,17 @@ export default function Login() {
         "permission-administrator",
       ];
 
-      // 7. Preserve the original destination if login started from another page
+      // 8. Preserve the original destination if login started from another page.
       const requestedRedirect = new URLSearchParams(location.search).get(
         "redirect",
       );
+
       const safeRedirect =
         requestedRedirect?.startsWith("/") &&
         !requestedRedirect.startsWith("//")
           ? requestedRedirect
           : null;
+
       const redirectTo = location.state?.from || safeRedirect;
 
       if (redirectTo) {

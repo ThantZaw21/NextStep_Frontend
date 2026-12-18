@@ -17,6 +17,7 @@
     "motion": "^14.14.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-google-recaptcha-v3": "^1.11.0",
     "react-router-dom": "^7.18.5",
     "tailwindcss": "^4.3.5"
   },
