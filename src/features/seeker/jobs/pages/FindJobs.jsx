@@ -28,6 +28,8 @@ const initialFilters = {
   jobType: [],
   experience: [],
   workplace: [],
+  salaryMin: "",
+  salaryMax: "",
   datePosted: "Any time",
   sortBy: "Newest",
 };
@@ -107,11 +109,131 @@ const getCompanyName = (job) =>
   job.company?.name ?? job.company_name ?? "Company";
 
 const getJobDescription = (job) => {
-  const description = job.description ?? job.job_description ?? "";
+  const description =
+    job.description ?? job.job_description ?? job.summary ?? "";
 
-  return typeof description === "string"
-    ? description.replace(/<[^>]*>/g, "").trim()
-    : "";
+  if (typeof description === "string") {
+    return description;
+  }
+
+  if (typeof description === "object") {
+    return description.text ?? description.content ?? "";
+  }
+
+  return "";
+};
+
+// --------------------------------------------------
+// SMART JOB SEARCH HELPERS
+// --------------------------------------------------
+
+const normalizeSearchText = (value) =>
+  String(value ?? "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9+#.]+/g, " ")
+    .trim()
+    .replace(/\s+/g, " ");
+
+const tokenizeSearch = (value) =>
+  normalizeSearchText(value)
+    .split(" ")
+    .filter((word) => word.length > 0);
+
+// Collect readable text from strings, arrays, and objects.
+const collectSearchText = (value) => {
+  if (!value) return "";
+
+  if (typeof value === "string" || typeof value === "number") {
+    return String(value);
+  }
+
+  if (Array.isArray(value)) {
+    return value.map(collectSearchText).join(" ");
+  }
+
+  if (typeof value === "object") {
+    return Object.values(value).map(collectSearchText).join(" ");
+  }
+
+  return "";
+};
+
+// Extract searchable fields from a job.
+
+const getJobSearchFields = (job) => ({
+  title: normalizeSearchText(job.title),
+
+  skills: normalizeSearchText(
+    collectSearchText(
+      job.skills ?? job.required_skills ?? job.job_skills ?? job.technologies,
+    ),
+  ),
+
+  category: normalizeSearchText(
+    collectSearchText(job.category ?? job.job_category),
+  ),
+});
+
+// --------------------------------------------------
+// JOB RELEVANCE SCORING
+// --------------------------------------------------
+
+const calculateJobRelevance = (job, searchQuery) => {
+  const keywords = tokenizeSearch(searchQuery);
+
+  if (!keywords.length) return 0;
+
+  const fields = getJobSearchFields(job);
+  const weights = {
+    title: 10,
+    skills: 8,
+    category: 5,
+  };
+
+  let score = 0;
+  let matchedKeywords = 0;
+
+  keywords.forEach((keyword) => {
+    let keywordMatched = false;
+
+    Object.entries(fields).forEach(([field, content]) => {
+      if (!content) return;
+
+      const words = tokenizeSearch(content);
+      const exactMatch = content === keyword;
+      const startsWithMatch = words.some((word) => word.startsWith(keyword));
+      const containsMatch = words.some((word) => word.includes(keyword));
+
+      if (exactMatch) {
+        score += weights[field] * 3;
+        keywordMatched = true;
+      } else if (startsWithMatch) {
+        score += weights[field] * 2;
+        keywordMatched = true;
+      } else if (containsMatch) {
+        score += weights[field];
+        keywordMatched = true;
+      }
+    });
+
+    if (keywordMatched) {
+      matchedKeywords++;
+    }
+  });
+
+  // Reward jobs matching all search keywords.
+  if (matchedKeywords === keywords.length) {
+    score += 15;
+  }
+
+  // Additional reward for an exact full-title match.
+  if (fields.title === normalizeSearchText(searchQuery)) {
+    score += 50;
+  }
+
+  return score;
 };
 
 const getLocation = (job) => {
@@ -193,7 +315,39 @@ const getActiveFilterCount = (filters) =>
   filters.jobType.length +
   filters.experience.length +
   filters.workplace.length +
+  (filters.salaryMin !== "" || filters.salaryMax !== "" ? 1 : 0) +
   (filters.datePosted !== "Any time" ? 1 : 0);
+
+const getSalaryBounds = (job) => {
+  const salary = job.salary;
+  if (!salary || typeof salary !== "object") return null;
+
+  const paymentType = String(salary.type || "").toLowerCase();
+  if (paymentType === "unpaid" || paymentType === "negotiable") return null;
+
+  const minimum = salary.minimum == null ? null : Number(salary.minimum);
+  const maximum = salary.maximum == null ? null : Number(salary.maximum);
+  const validMinimum = Number.isFinite(minimum) ? minimum : null;
+  const validMaximum = Number.isFinite(maximum) ? maximum : null;
+
+  return validMinimum == null && validMaximum == null
+    ? null
+    : { minimum: validMinimum, maximum: validMaximum };
+};
+
+const formatSalaryFilterLabel = (minimum, maximum) => {
+  if (minimum !== "" && maximum !== "") {
+    return `Salary: ${Number(minimum).toLocaleString()} - ${Number(
+      maximum,
+    ).toLocaleString()}`;
+  }
+
+  if (minimum !== "") {
+    return `Salary: ${Number(minimum).toLocaleString()}+`;
+  }
+
+  return `Salary: Up to ${Number(maximum).toLocaleString()}`;
+};
 
 const formatPostedDate = (job) => {
   const date = getPostedDate(job);
@@ -430,6 +584,52 @@ function DatePostedDropdown({ value, onChange }) {
   );
 }
 
+function SalaryRangeFilter({
+  minimum,
+  maximum,
+  onMinimumChange,
+  onMaximumChange,
+}) {
+  const hasInvalidRange =
+    minimum !== "" && maximum !== "" && Number(minimum) > Number(maximum);
+
+  return (
+    <div className="min-w-0 rounded-xl border border-[#E4E1FA] bg-white px-2.5 py-1.5 transition focus-within:border-[#BDB3FF]">
+      <p className="mb-1 text-[10px] font-semibold text-[#272343]">
+        Salary Range
+      </p>
+      <div className="flex items-center gap-1.5">
+        <input
+          type="number"
+          min="0"
+          step="any"
+          aria-label="Minimum salary"
+          placeholder="Min"
+          value={minimum}
+          onChange={(event) => onMinimumChange(event.target.value)}
+          className="h-7 w-full min-w-0 rounded-md border border-[#E4E1FA] px-1.5 text-[10px] text-[#272343] outline-none focus:border-[#8F82FF]"
+        />
+        <span className="text-[10px] text-[#9691AA]">-</span>
+        <input
+          type="number"
+          min="0"
+          step="any"
+          aria-label="Maximum salary"
+          placeholder="Max"
+          value={maximum}
+          onChange={(event) => onMaximumChange(event.target.value)}
+          className="h-7 w-full min-w-0 rounded-md border border-[#E4E1FA] px-1.5 text-[10px] text-[#272343] outline-none focus:border-[#8F82FF]"
+        />
+      </div>
+      {hasInvalidRange && (
+        <p className="mt-1 text-[9px] text-red-600">
+          Minimum must not exceed maximum.
+        </p>
+      )}
+    </div>
+  );
+}
+
 // --------------------------------------------------
 // MAIN COMPONENT
 // --------------------------------------------------
@@ -608,21 +808,18 @@ export default function FindJobs() {
     let result = [...jobs];
 
     if (keyword) {
-      const search = keyword.toLowerCase();
+      const searchKeywords = tokenizeSearch(keyword);
 
       result = result.filter((job) => {
-        const searchableText = [
-          job.title,
-          getCompanyName(job),
-          getJobDescription(job),
-          getLocation(job),
-          job.category?.name,
-        ]
-          .filter(Boolean)
-          .join(" ")
-          .toLowerCase();
+        const fields = getJobSearchFields(job);
+        const searchableText = Object.values(fields).join(" ");
 
-        return searchableText.includes(search);
+        // Every keyword must match somewhere in the job.
+        return searchKeywords.every((word) =>
+          searchableText
+            .split(" ")
+            .some((fieldWord) => fieldWord.includes(word)),
+        );
       });
     }
 
@@ -646,6 +843,26 @@ export default function FindJobs() {
       matchesAnyLabel(getWorkplace(job), filters.workplace),
     );
 
+    if (filters.salaryMin !== "" || filters.salaryMax !== "") {
+      const minimum =
+        filters.salaryMin === "" ? null : Number(filters.salaryMin);
+      const maximum =
+        filters.salaryMax === "" ? null : Number(filters.salaryMax);
+
+      result = result.filter((job) => {
+        const salary = getSalaryBounds(job);
+        if (!salary) return false;
+
+        const jobMinimum = salary.minimum ?? Number.NEGATIVE_INFINITY;
+        const jobMaximum = salary.maximum ?? Number.POSITIVE_INFINITY;
+
+        return (
+          (minimum == null || jobMaximum >= minimum) &&
+          (maximum == null || jobMinimum <= maximum)
+        );
+      });
+    }
+
     if (filters.datePosted !== "Any time") {
       const days = {
         "24 hours": 1,
@@ -665,7 +882,12 @@ export default function FindJobs() {
       }
     }
 
-    if (filters.sortBy === "Newest") {
+    if (filters.sortBy === "Relevance" && keyword) {
+      result.sort(
+        (a, b) =>
+          calculateJobRelevance(b, keyword) - calculateJobRelevance(a, keyword),
+      );
+    } else if (filters.sortBy === "Newest") {
       result.sort(
         (a, b) =>
           (getPostedDate(b)?.getTime() ?? 0) -
@@ -724,6 +946,10 @@ export default function FindJobs() {
   const hasSearch = Boolean(searchText.trim()) || Boolean(location.trim());
 
   const hasActiveFilters = activeFilterCount > 0;
+  const salaryRangeLabel =
+    filters.salaryMin !== "" || filters.salaryMax !== ""
+      ? formatSalaryFilterLabel(filters.salaryMin, filters.salaryMax)
+      : "";
 
   // --------------------------------------------------
   // LOADING STATE
@@ -779,7 +1005,6 @@ export default function FindJobs() {
   return (
     <div className="min-h-screen pt-5 overflow-x-clip bg-[#FAFAFA] pb-12">
       <div className="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 lg:px-1">
-
         <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12 xl:gap-6">
           {/* ==========================================
               LEFT SIDE: SEARCH + JOB LISTINGS
@@ -789,7 +1014,7 @@ export default function FindJobs() {
             {/* SEARCH AND FILTER PANEL */}
 
             <div
-              className={`sticky top-4 z-10 rounded-2xl border border-[#E4E1FA] bg-white p-4 shadow-[0_3px_16px_rgba(15,11,46,0.08)] transition-all duration-300 ease-in-out sm:p-5 ${
+              className={`sticky top-28 z-50 rounded-xl border border-[#E4E4E7] bg-white p-3 shadow-[0_4px_20px_rgba(24,24,27,0.08)] transition-all duration-300 ease-in-out sm:p-3.5 ${
                 showSearchPanel
                   ? "translate-y-0 opacity-100"
                   : "-translate-y-[120%] pointer-events-none opacity-0"
@@ -797,19 +1022,19 @@ export default function FindJobs() {
             >
               {/* PANEL HEADER */}
 
-              <div className="mb-4 flex items-center justify-between gap-3">
+              <div className="mb-2.5 flex items-center justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-2">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EEEBFF] text-[#6D5EF8]">
-                      <Search size={17} />
-                    </div>
+                    {/* <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#EEF2FF] text-[#1936B8]">
+                      <Search size={14} />
+                    </div> */}
 
-                    <h2 className="text-sm font-bold text-[#0F0B2E]">
+                    <h2 className="text-xs font-bold text-[#18181B]">
                       Search Jobs
                     </h2>
                   </div>
 
-                  <p className="mt-2 text-xs text-[#77738F]">
+                  <p className="mt-1.5 text-[10px] text-[#71717A]">
                     Find opportunities by title, keyword, or location.
                   </p>
                 </div>
@@ -817,9 +1042,9 @@ export default function FindJobs() {
                 {(hasSearch || hasActiveFilters) && (
                   <button
                     onClick={resetFilters}
-                    className="flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-[#6D5EF8] transition hover:bg-[#F0EEFF]"
+                    className="flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-[10px] font-semibold text-[#1936B8] transition hover:bg-[#EEF2FF]"
                   >
-                    <RotateCcw size={13} />
+                    <RotateCcw size={11} />
                     Reset
                   </button>
                 )}
@@ -827,47 +1052,47 @@ export default function FindJobs() {
 
               {/* SEARCH INPUTS */}
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="flex h-12 min-w-0 items-center gap-3 rounded-xl border border-[#E4E1FA] bg-white px-3.5 transition focus-within:border-[#8F82FF] focus-within:ring-4 focus-within:ring-[#6D5EF8]/10">
-                  <Search size={17} className="shrink-0 text-[#8A82AC]" />
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div className="flex h-9 min-w-0 items-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-2.5 transition focus-within:border-[#1936B8] focus-within:ring-2 focus-within:ring-[#1936B8]/10">
+                  <Search size={14} className="shrink-0 text-[#71717A]" />
 
                   <input
                     value={searchText}
                     onChange={(event) => setSearchText(event.target.value)}
                     placeholder="Job title or keyword"
-                    className="w-full min-w-0 bg-transparent text-sm text-[#272343] outline-none placeholder:text-[#A6A1BB]"
+                    className="w-full min-w-0 bg-transparent text-xs text-[#18181B] outline-none placeholder:text-[#A1A1AA]"
                   />
 
                   {searchText && (
                     <button
                       type="button"
                       onClick={() => setSearchText("")}
-                      className="shrink-0 text-[#9691AA] transition hover:text-[#5B4BE0]"
+                      className="shrink-0 text-[#A1A1AA] transition hover:text-[#1936B8]"
                       aria-label="Clear keyword"
                     >
-                      <X size={15} />
+                      <X size={13} />
                     </button>
                   )}
                 </div>
 
-                <div className="flex h-12 min-w-0 items-center gap-3 rounded-xl border border-[#E4E1FA] bg-white px-3.5 transition focus-within:border-[#8F82FF] focus-within:ring-4 focus-within:ring-[#6D5EF8]/10">
-                  <MapPin size={17} className="shrink-0 text-[#8A82AC]" />
+                <div className="flex h-9 min-w-0 items-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-2.5 transition focus-within:border-[#1936B8] focus-within:ring-2 focus-within:ring-[#1936B8]/10">
+                  <MapPin size={14} className="shrink-0 text-[#71717A]" />
 
                   <input
                     value={location}
                     onChange={(event) => setLocation(event.target.value)}
                     placeholder="City or location"
-                    className="w-full min-w-0 bg-transparent text-sm text-[#272343] outline-none placeholder:text-[#A6A1BB]"
+                    className="w-full min-w-0 bg-transparent text-xs text-[#18181B] outline-none placeholder:text-[#A1A1AA]"
                   />
 
                   {location && (
                     <button
                       type="button"
                       onClick={() => setLocation("")}
-                      className="shrink-0 text-[#9691AA] transition hover:text-[#5B4BE0]"
+                      className="shrink-0 text-[#A1A1AA] transition hover:text-[#1936B8]"
                       aria-label="Clear location"
                     >
-                      <X size={15} />
+                      <X size={13} />
                     </button>
                   )}
                 </div>
@@ -875,17 +1100,17 @@ export default function FindJobs() {
 
               {/* FILTER DROPDOWNS */}
 
-              <div className="mt-4 border-t border-[#F0EEF8] pt-4">
-                <div className="mb-3 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
-                    <SlidersHorizontal size={15} className="text-[#6D5EF8]" />
+              <div className="mt-2.5 border-t border-[#E8EAF0] pt-2.5">
+                <div className="mb-2 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-1.5">
+                    <SlidersHorizontal size={13} className="text-[#1936B8]" />
 
-                    <h3 className="text-xs font-bold text-[#272343]">
+                    <h3 className="text-[10px] font-bold text-[#27272A]">
                       Refine Results
                     </h3>
 
                     {activeFilterCount > 0 && (
-                      <span className="flex h-[19px] min-w-[19px] items-center justify-center rounded-md bg-[#EEEBFF] px-1 text-[10px] font-bold text-[#5B4BE0]">
+                      <span className="flex h-4 min-w-4 items-center justify-center rounded bg-[#EEF2FF] px-1 text-[9px] font-bold text-[#1936B8]">
                         {activeFilterCount}
                       </span>
                     )}
@@ -899,17 +1124,19 @@ export default function FindJobs() {
                           jobType: [],
                           experience: [],
                           workplace: [],
+                          salaryMin: "",
+                          salaryMax: "",
                           datePosted: "Any time",
                         }))
                       }
-                      className="text-[11px] font-semibold text-[#77738F] transition hover:text-[#5B4BE0]"
+                      className="text-[9px] font-semibold text-[#71717A] transition hover:text-[#1936B8]"
                     >
                       Clear filters
                     </button>
                   )}
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
+                <div className="grid grid-cols-2 gap-1.5 xl:grid-cols-4">
                   {filterGroups.map((group) => (
                     <FilterDropdown
                       key={group.key}
@@ -930,14 +1157,31 @@ export default function FindJobs() {
                       }))
                     }
                   />
+
+                  <SalaryRangeFilter
+                    minimum={filters.salaryMin}
+                    maximum={filters.salaryMax}
+                    onMinimumChange={(salaryMin) =>
+                      setFilters((previous) => ({
+                        ...previous,
+                        salaryMin,
+                      }))
+                    }
+                    onMaximumChange={(salaryMax) =>
+                      setFilters((previous) => ({
+                        ...previous,
+                        salaryMax,
+                      }))
+                    }
+                  />
                 </div>
               </div>
 
               {/* ACTIVE FILTER CHIPS */}
 
               {hasActiveFilters && (
-                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#F0EEF8] pt-3">
-                  <span className="mr-1 text-[10px] font-semibold uppercase tracking-wide text-[#9691AA]">
+                <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-[#E8EAF0] pt-2">
+                  <span className="mr-1 text-[9px] font-semibold uppercase tracking-wide text-[#A1A1AA]">
                     Active:
                   </span>
 
@@ -948,10 +1192,11 @@ export default function FindJobs() {
                     ...(filters.datePosted !== "Any time"
                       ? [filters.datePosted]
                       : []),
+                    ...(salaryRangeLabel ? [salaryRangeLabel] : []),
                   ].map((item) => (
                     <span
                       key={item}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E1FA] bg-[#F8F7FF] px-2.5 py-1.5 text-[10px] font-semibold text-[#5B4BE0]"
+                      className="inline-flex items-center gap-1 rounded-md border border-[#E4E4E7] bg-[#F4F4F5] px-1.5 py-1 text-[9px] font-medium text-[#1936B8]"
                     >
                       {item}
                     </span>
@@ -1003,158 +1248,162 @@ export default function FindJobs() {
 
             {/* JOB LISTING CARDS */}
 
-            <div className="space-y-3">
-              {filteredJobs.length > 0 ? (
-                filteredJobs.map((job) => {
-                  const selected = String(selectedJobId) === String(job.id);
+            <div className="overflow-hidden">
+              <div className="space-y-3">
+                {filteredJobs.length > 0 ? (
+                  filteredJobs.map((job) => {
+                    const selected = String(selectedJobId) === String(job.id);
 
-                  const description = getJobDescription(job);
-                  const logo = getLogo(job);
-                  const salary = getSalary(job);
+                    const description = getJobDescription(job);
+                    const logo = getLogo(job);
+                    const salary = getSalary(job);
 
-                  return (
-                    <button
-                      key={job.id}
-                      type="button"
-                      onClick={() => handleSelectJob(job)}
-                      className={`group w-full rounded-2xl border bg-white p-4 text-left transition duration-200 hover:-translate-y-0.5 hover:border-[#B9B0FF] hover:shadow-[0_8px_25px_rgba(15,11,46,0.07)] ${
-                        selected
-                          ? "border-[#8F82FF] shadow-[0_0_0_1px_rgba(109,94,248,0.13),0_4px_15px_rgba(15,11,46,0.04)]"
-                          : "border-[#E4E1FA] shadow-[0_2px_10px_rgba(15,11,46,0.025)]"
-                      }`}
-                    >
-                      {/* CARD HEADER */}
+                    return (
+                      <button
+                        key={job.id}
+                        type="button"
+                        onClick={() => handleSelectJob(job)}
+                        className={`group w-full rounded-2xl border bg-white p-4 text-left transition duration-200 hover:-translate-y-0.5 hover:border-[#B9B0FF] hover:shadow-[0_8px_25px_rgba(15,11,46,0.07)] ${
+                          selected
+                            ? "border-[#8F82FF] shadow-[0_0_0_1px_rgba(109,94,248,0.13),0_4px_15px_rgba(15,11,46,0.04)]"
+                            : "border-[#E4E1FA] shadow-[0_2px_10px_rgba(15,11,46,0.025)]"
+                        }`}
+                      >
+                        {/* CARD HEADER */}
 
-                      <div className="flex items-start gap-3">
-                        <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#EAE8F7] bg-[#F8F7FF]">
-                          {logo ? (
-                            <img
-                              src={logo}
-                              alt={getCompanyName(job)}
-                              className="h-full w-full object-contain p-1.5"
+                        <div className="flex items-start gap-3">
+                          <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#EAE8F7] bg-[#F8F7FF]">
+                            {logo ? (
+                              <img
+                                src={logo}
+                                alt={getCompanyName(job)}
+                                className="h-full w-full object-contain p-1.5"
+                              />
+                            ) : (
+                              <Building2 size={22} className="text-[#8A7DF2]" />
+                            )}
+                          </div>
+
+                          <div className="min-w-0 flex-1">
+                            <h3 className="line-clamp-2 text-[14px] font-bold leading-5 text-[#0F0B2E] transition group-hover:text-[#5B4BE0] sm:text-[15px]">
+                              {job.title || "Untitled Position"}
+                            </h3>
+
+                            <p className="mt-1 truncate text-xs font-medium text-[#77738F]">
+                              {getCompanyName(job)}
+                            </p>
+                          </div>
+
+                          {selected && (
+                            <span className="hidden shrink-0 items-center gap-1 rounded-lg bg-[#EEEBFF] px-2 py-1.5 text-[10px] font-bold text-[#5B4BE0] sm:inline-flex">
+                              <Check size={12} />
+                              Selected
+                            </span>
+                          )}
+                        </div>
+
+                        {/* JOB METADATA */}
+
+                        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-[11px] text-[#77738F]">
+                          <span className="flex items-center gap-1.5">
+                            <MapPin
+                              size={13}
+                              className="shrink-0 text-[#8A82AC]"
                             />
-                          ) : (
-                            <Building2 size={22} className="text-[#8A7DF2]" />
-                          )}
+                            {getLocation(job)}
+                          </span>
+
+                          <span className="flex items-center gap-1.5">
+                            <BriefcaseBusiness
+                              size={13}
+                              className="shrink-0 text-[#8A82AC]"
+                            />
+                            {getJobType(job)}
+                          </span>
+
+                          <span className="flex items-center gap-1.5">
+                            <Clock3
+                              size={13}
+                              className="shrink-0 text-[#8A82AC]"
+                            />
+                            {getExperience(job)}
+                          </span>
                         </div>
 
-                        <div className="min-w-0 flex-1">
-                          <h3 className="line-clamp-2 text-[14px] font-bold leading-5 text-[#0F0B2E] transition group-hover:text-[#5B4BE0] sm:text-[15px]">
-                            {job.title || "Untitled Position"}
-                          </h3>
+                        {/* DESCRIPTION */}
 
-                          <p className="mt-1 truncate text-xs font-medium text-[#77738F]">
-                            {getCompanyName(job)}
+                        {description && (
+                          <p className="mt-3 line-clamp-2 text-xs leading-5 text-[#77738F]">
+                            {description}
                           </p>
-                        </div>
-
-                        {selected && (
-                          <span className="hidden shrink-0 items-center gap-1 rounded-lg bg-[#EEEBFF] px-2 py-1.5 text-[10px] font-bold text-[#5B4BE0] sm:inline-flex">
-                            <Check size={12} />
-                            Selected
-                          </span>
                         )}
-                      </div>
 
-                      {/* JOB METADATA */}
+                        {/* CARD TAGS */}
 
-                      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-[11px] text-[#77738F]">
-                        <span className="flex items-center gap-1.5">
-                          <MapPin
-                            size={13}
-                            className="shrink-0 text-[#8A82AC]"
-                          />
-                          {getLocation(job)}
-                        </span>
-
-                        <span className="flex items-center gap-1.5">
-                          <BriefcaseBusiness
-                            size={13}
-                            className="shrink-0 text-[#8A82AC]"
-                          />
-                          {getJobType(job)}
-                        </span>
-
-                        <span className="flex items-center gap-1.5">
-                          <Clock3
-                            size={13}
-                            className="shrink-0 text-[#8A82AC]"
-                          />
-                          {getExperience(job)}
-                        </span>
-                      </div>
-
-                      {/* DESCRIPTION */}
-
-                      {description && (
-                        <p className="mt-3 line-clamp-2 text-xs leading-5 text-[#77738F]">
-                          {description}
-                        </p>
-                      )}
-
-                      {/* CARD TAGS */}
-
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        {[getWorkplace(job), getExperience(job)]
-                          .filter((value) => value && value !== "Not specified")
-                          .map((value, index) => (
-                            <span
-                              key={`${value}-${index}`}
-                              className="rounded-lg bg-[#F5F4FF] px-2.5 py-1 text-[10px] font-semibold text-[#625D7D]"
-                            >
-                              {value}
-                            </span>
-                          ))}
-                      </div>
-
-                      {/* CARD FOOTER */}
-
-                      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#F0EEF8] pt-3">
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                          <span className="flex items-center gap-1.5 text-[10px] font-medium text-[#9691AA]">
-                            <CalendarDays size={12} />
-                            {formatPostedDate(job)}
-                          </span>
-
-                          {salary && (
-                            <span className="text-xs font-bold text-[#5B4BE0]">
-                              {salary}
-                            </span>
-                          )}
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          {[getWorkplace(job), getExperience(job)]
+                            .filter(
+                              (value) => value && value !== "Not specified",
+                            )
+                            .map((value, index) => (
+                              <span
+                                key={`${value}-${index}`}
+                                className="rounded-lg bg-[#F5F4FF] px-2.5 py-1 text-[10px] font-semibold text-[#625D7D]"
+                              >
+                                {value}
+                              </span>
+                            ))}
                         </div>
 
-                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#6D5EF8] transition group-hover:gap-2">
-                          View details
-                          <ChevronRight size={14} />
-                        </span>
-                      </div>
+                        {/* CARD FOOTER */}
+
+                        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#F0EEF8] pt-3">
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                            <span className="flex items-center gap-1.5 text-[10px] font-medium text-[#9691AA]">
+                              <CalendarDays size={12} />
+                              {formatPostedDate(job)}
+                            </span>
+
+                            {salary && (
+                              <span className="text-xs font-bold text-[#5B4BE0]">
+                                {salary}
+                              </span>
+                            )}
+                          </div>
+
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#6D5EF8] transition group-hover:gap-2">
+                            View details
+                            <ChevronRight size={14} />
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })
+                ) : (
+                  <div className="rounded-2xl border border-[#E4E1FA] bg-white px-5 py-14 text-center">
+                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F5F4FF] text-[#8A7DF2]">
+                      <Search size={25} />
+                    </div>
+
+                    <h3 className="mt-4 text-base font-bold text-[#0F0B2E]">
+                      No jobs found
+                    </h3>
+
+                    <p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-[#77738F]">
+                      We couldn't find jobs matching your search. Try adjusting
+                      your keywords or filters.
+                    </p>
+
+                    <button
+                      onClick={resetFilters}
+                      className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#EEEBFF] px-4 py-2.5 text-xs font-bold text-[#5B4BE0] transition hover:bg-[#E4DFFF]"
+                    >
+                      <RotateCcw size={13} />
+                      Clear search and filters
                     </button>
-                  );
-                })
-              ) : (
-                <div className="rounded-2xl border border-[#E4E1FA] bg-white px-5 py-14 text-center">
-                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F5F4FF] text-[#8A7DF2]">
-                    <Search size={25} />
                   </div>
-
-                  <h3 className="mt-4 text-base font-bold text-[#0F0B2E]">
-                    No jobs found
-                  </h3>
-
-                  <p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-[#77738F]">
-                    We couldn't find jobs matching your search. Try adjusting
-                    your keywords or filters.
-                  </p>
-
-                  <button
-                    onClick={resetFilters}
-                    className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#EEEBFF] px-4 py-2.5 text-xs font-bold text-[#5B4BE0] transition hover:bg-[#E4DFFF]"
-                  >
-                    <RotateCcw size={13} />
-                    Clear search and filters
-                  </button>
-                </div>
-              )}
+                )}
+              </div>
             </div>
           </section>
 

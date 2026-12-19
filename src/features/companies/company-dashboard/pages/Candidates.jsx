@@ -13,7 +13,6 @@ import {
   UserCheck,
   LoaderCircle,
   Download,
-  CheckCircle2,
   AlertCircle,
   Building2,
   CalendarDays,
@@ -21,10 +20,9 @@ import {
   Award,
   UserRound,
   Sparkles,
-  SlidersHorizontal,
   ChevronRight,
   Phone,
-  Globe,
+  RefreshCw,
 } from "lucide-react";
 
 const formatCandidate = (user) => {
@@ -79,6 +77,247 @@ const formatCandidate = (user) => {
   };
 };
 
+function StatCard({ title, value, icon: Icon, description }) {
+  return (
+    <div className="rounded-xl border border-[#E4E4E7] bg-white p-5 transition-all duration-200 hover:border-[#D4D4D8] hover:shadow-sm">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[12px] font-medium text-[#71717A]">{title}</p>
+          <h3 className="mt-2 text-[27px] font-bold tracking-tight text-[#18181B]">
+            {value}
+          </h3>
+        </div>
+
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#F4F4F5] text-[#52525B]">
+          <Icon size={19} strokeWidth={1.8} />
+        </div>
+      </div>
+
+      <p className="mt-3 text-[11px] text-[#A1A1AA]">{description}</p>
+    </div>
+  );
+}
+
+function CandidateAvatar({ candidate, size = "normal" }) {
+  const dimensions =
+    size === "large"
+      ? "h-[76px] w-[76px] rounded-2xl text-xl"
+      : "h-12 w-12 rounded-xl text-sm";
+
+  return (
+    <div
+      className={`relative flex shrink-0 items-center justify-center overflow-hidden bg-[#F4F4F5] font-bold text-[#52525B] ${dimensions}`}
+    >
+      {candidate.initials}
+
+      {candidate.profilePhoto && (
+        <img
+          src={candidate.profilePhoto}
+          alt={`${candidate.name}'s profile`}
+          onError={(event) => event.currentTarget.remove()}
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+      )}
+    </div>
+  );
+}
+
+function InfoChip({ icon: Icon, value }) {
+  return (
+    <div className="flex min-w-0 items-center gap-2 rounded-lg bg-[#FAFAFA] px-3 py-2.5">
+      <Icon size={14} className="shrink-0 text-[#A1A1AA]" />
+      <span className="truncate text-xs text-[#71717A]">{value}</span>
+    </div>
+  );
+}
+
+function CandidateCard({
+  candidate,
+  contacting,
+  contactDisabled,
+  onContact,
+  onView,
+}) {
+  return (
+    <article className="group flex min-w-0 flex-col rounded-xl border border-[#E4E4E7] bg-white p-5 transition duration-200 hover:border-[#D4D4D8] hover:shadow-sm sm:p-6">
+      {/* Candidate identity */}
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3.5">
+          <CandidateAvatar candidate={candidate} />
+
+          <div className="min-w-0">
+            <h3 className="truncate text-[14px] font-bold text-[#18181B]">
+              {candidate.name}
+            </h3>
+
+            <p className="mt-1 line-clamp-1 text-xs text-[#52525B]">
+              {candidate.title}
+            </p>
+
+            <p className="mt-1 truncate text-[11px] text-[#A1A1AA]">
+              {candidate.email || "Email not provided"}
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={onContact}
+          disabled={contactDisabled}
+          aria-label={`Contact ${candidate.name}`}
+          title="Contact candidate"
+          className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-3 text-[11px] font-semibold text-[#52525B] transition hover:border-[#1936B8] hover:text-[#1936B8] disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {contacting ? (
+            <LoaderCircle size={14} className="animate-spin" />
+          ) : (
+            <Mail size={14} />
+          )}
+          <span className="hidden sm:inline">
+            {contacting ? "Sending..." : "Contact"}
+          </span>
+        </button>
+      </div>
+
+      {/* Candidate information */}
+      <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        <InfoChip icon={MapPin} value={candidate.location} />
+        <InfoChip icon={BriefcaseBusiness} value={candidate.experience} />
+      </div>
+
+      {/* Skills */}
+      <div className="mt-5">
+        <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.1em] text-[#A1A1AA]">
+          Skills & Expertise
+        </p>
+
+        {candidate.skills.length > 0 ? (
+          <div className="flex flex-wrap gap-1.5">
+            {candidate.skills.slice(0, 5).map((skill, index) => (
+              <span
+                key={`${skill}-${index}`}
+                className="rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-[10px] font-medium text-[#52525B]"
+              >
+                {skill}
+              </span>
+            ))}
+
+            {candidate.skills.length > 5 && (
+              <span className="rounded-md bg-[#F4F4F5] px-2.5 py-1.5 text-[10px] font-semibold text-[#71717A]">
+                +{candidate.skills.length - 5} more
+              </span>
+            )}
+          </div>
+        ) : (
+          <p className="text-xs text-[#A1A1AA]">No skills added</p>
+        )}
+      </div>
+
+      {/* Education and profile action */}
+      <div className="mt-5 flex items-center justify-between gap-3 border-t border-[#E4E4E7] pt-4">
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5 text-[#71717A]">
+            <GraduationCap size={14} />
+            <span className="text-[10px] font-semibold uppercase tracking-wide">
+              Education
+            </span>
+          </div>
+
+          <p className="mt-1 truncate text-xs font-semibold text-[#27272A]">
+            {candidate.education || "Education not provided"}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={onView}
+          className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-[#1936B8] px-3.5 py-2.5 text-[11px] font-semibold text-white transition hover:bg-[#142A8F]"
+        >
+          View Profile
+          <ArrowUpRight size={13} />
+        </button>
+      </div>
+    </article>
+  );
+}
+
+function ProfileSection({ title, subtitle, icon: Icon, children }) {
+  return (
+    <section className="mt-7">
+      <div className="mb-4 flex items-start gap-3">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F4F4F5] text-[#52525B]">
+          <Icon size={17} />
+        </div>
+
+        <div>
+          <h4 className="text-sm font-bold text-[#18181B]">{title}</h4>
+          <p className="mt-0.5 text-xs text-[#A1A1AA]">{subtitle}</p>
+        </div>
+      </div>
+
+      {children}
+    </section>
+  );
+}
+
+function DetailItem({ icon: Icon, label, value }) {
+  return (
+    <div className="flex min-w-0 items-start gap-3 rounded-lg border border-[#E4E4E7] bg-white p-3.5">
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F4F4F5] text-[#71717A]">
+        <Icon size={16} />
+      </div>
+
+      <div className="min-w-0">
+        <p className="text-[11px] font-medium text-[#A1A1AA]">{label}</p>
+        <p className="mt-1 break-words text-sm font-medium text-[#27272A]">
+          {value}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function EmptySection({ text }) {
+  return (
+    <div className="rounded-lg border border-dashed border-[#D4D4D8] bg-[#FAFAFA] px-4 py-5 text-center">
+      <p className="text-xs text-[#A1A1AA]">{text}</p>
+    </div>
+  );
+}
+
+function CandidateSkeleton() {
+  return (
+    <div className="animate-pulse rounded-xl border border-[#E4E4E7] bg-white p-5 sm:p-6">
+      <div className="flex items-center gap-3">
+        <div className="h-12 w-12 shrink-0 rounded-xl bg-[#F4F4F5]" />
+
+        <div className="min-w-0 flex-1 space-y-2">
+          <div className="h-4 w-32 rounded bg-[#F4F4F5]" />
+          <div className="h-3 w-24 rounded bg-[#F4F4F5]" />
+          <div className="h-3 w-40 rounded bg-[#F4F4F5]" />
+        </div>
+
+        <div className="h-8 w-20 rounded-lg bg-[#F4F4F5]" />
+      </div>
+
+      <div className="mt-5 grid grid-cols-2 gap-2">
+        <div className="h-9 rounded-lg bg-[#F4F4F5]" />
+        <div className="h-9 rounded-lg bg-[#F4F4F5]" />
+      </div>
+
+      <div className="mt-5 flex gap-2">
+        <div className="h-7 w-16 rounded-md bg-[#F4F4F5]" />
+        <div className="h-7 w-20 rounded-md bg-[#F4F4F5]" />
+        <div className="h-7 w-14 rounded-md bg-[#F4F4F5]" />
+      </div>
+
+      <div className="mt-5 border-t border-[#F4F4F5] pt-4">
+        <div className="h-9 rounded-lg bg-[#F4F4F5]" />
+      </div>
+    </div>
+  );
+}
+
 export default function Candidates({ companyId, companyName }) {
   const [search, setSearch] = useState("");
   const [selectedCandidate, setSelectedCandidate] = useState(null);
@@ -111,6 +350,9 @@ export default function Candidates({ companyId, companyName }) {
 
     const fetchCandidates = async () => {
       try {
+        setLoading(true);
+        setLoadError("");
+
         const response = await api.get("/v1/company/candidates");
         const payload = response?.data?.data ?? response?.data ?? {};
 
@@ -132,13 +374,15 @@ export default function Candidates({ companyId, companyName }) {
         const candidatesWithPhotos = await Promise.all(
           formattedCandidates.map(async (candidate) => {
             try {
-              const response = await api.get(
+              const photoResponse = await api.get(
                 `/v1/company/candidates/${candidate.id}/photo`,
                 { responseType: "blob" },
               );
 
               const photoBlob =
-                response instanceof Blob ? response : response?.data;
+                photoResponse instanceof Blob
+                  ? photoResponse
+                  : photoResponse?.data;
 
               if (
                 !active ||
@@ -162,7 +406,7 @@ export default function Candidates({ companyId, companyName }) {
           profilePhotoUrls.current = photoUrls;
           setCandidates(candidatesWithPhotos);
         } else {
-          photoUrls.forEach(URL.revokeObjectURL);
+          photoUrls.forEach((url) => URL.revokeObjectURL(url));
         }
       } catch (error) {
         console.error(
@@ -187,12 +431,11 @@ export default function Candidates({ companyId, companyName }) {
 
     return () => {
       active = false;
-      profilePhotoUrls.current.forEach(URL.revokeObjectURL);
+      profilePhotoUrls.current.forEach((url) => URL.revokeObjectURL(url));
       profilePhotoUrls.current = [];
     };
   }, []);
 
-  // Send the predefined recruitment email.
   // Send the predefined recruitment email.
   const contactCandidate = async (candidate) => {
     if (!companyId) {
@@ -253,9 +496,7 @@ export default function Candidates({ companyId, companyName }) {
     });
   }, [candidates, search]);
 
-  const clearFilters = () => {
-    setSearch("");
-  };
+  const clearSearch = () => setSearch("");
 
   // Download a candidate's resume.
   const downloadCandidateResume = async (candidate, resume) => {
@@ -308,7 +549,7 @@ export default function Candidates({ companyId, companyName }) {
   ).length;
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] space-y-7 pb-8">
+    <div className="mx-auto w-full max-w-[1600px] space-y-6 pb-8">
       {toast && (
         <Toast
           message={toast.message}
@@ -316,30 +557,38 @@ export default function Candidates({ companyId, companyName }) {
           onClose={() => setToast(null)}
         />
       )}
-      {/* PAGE HEADER */}
 
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+      {/* Page header */}
+      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div className="min-w-0">
-          <div className="mb-1.5 flex items-center gap-2 text-xs font-medium text-zinc-400">
+          <div className="mb-2 flex items-center gap-2 text-[11px] font-medium text-[#A1A1AA]">
             <span>Workspace</span>
-            <ChevronRight size={13} className="text-zinc-300" />
-            <span className="text-zinc-600">Candidates</span>
+            <ChevronRight size={13} className="text-[#D4D4D8]" />
+            <span className="text-[#52525B]">Candidates</span>
           </div>
 
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <h1 className="text-2xl font-bold tracking-tight text-[#18181B] sm:text-[27px]">
-              Explore Candidates
-            </h1>
+          <h1 className="text-[25px] font-bold tracking-tight text-[#18181B] sm:text-[28px]">
+            Explore Candidates
+          </h1>
 
-            <p className="text-sm text-zinc-500">
-              Discover and manage potential candidates.{" "}
-            </p>
-          </div>
+          <p className="mt-1.5 text-[13px] text-[#71717A]">
+            Discover and connect with potential candidates for your company.
+          </p>
         </div>
-      </div>
 
-      {/* STATISTICS */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          disabled={loading}
+          className="inline-flex h-9 shrink-0 items-center justify-center gap-2 self-start rounded-lg border border-[#E4E4E7] bg-white px-3.5 text-xs font-semibold text-[#3F3F46] transition hover:border-[#1936B8] hover:text-[#1936B8] disabled:cursor-not-allowed disabled:opacity-50 sm:self-auto"
+        >
+          <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
+          Refresh
+        </button>
+      </header>
+
+      {/* Statistics */}
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard
           title="Total Candidates"
           value={candidates.length}
@@ -360,136 +609,107 @@ export default function Candidates({ companyId, companyName }) {
           icon={UserCheck}
           description="Profiles with additional information"
         />
-      </div>
+      </section>
 
-      {/* DIRECTORY AND SEARCH */}
-      <section className="overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white">
-        <div className="flex flex-col justify-between gap-4 border-b border-[#F0F0F1] px-5 py-5 sm:flex-row sm:items-center sm:px-6">
-          <div>
+      {/* Candidate directory */}
+      <section className="overflow-hidden rounded-xl border border-[#E4E4E7] bg-white">
+        <div className="border-b border-[#E4E4E7] px-5 py-5 sm:px-6">
+          <div className="mb-5">
             <div className="flex items-center gap-2">
-              <h2 className="text-base font-bold text-[#18181B]">
+              <h2 className="text-[14px] font-bold text-[#18181B]">
                 Candidate Directory
               </h2>
-              <span className="rounded-md bg-[#F4F4F5] px-2 py-0.5 text-[11px] font-semibold text-[#52525B]">
+
+              <span className="rounded-md bg-[#F4F4F5] px-2 py-0.5 text-[10px] font-semibold text-[#52525B]">
                 {candidates.length}
               </span>
             </div>
 
-            <p className="mt-1 text-xs text-[#71717A]">
-              Browse professional profiles and find suitable candidates.
+            <p className="mt-1 text-[11px] text-[#71717A]">
+              Browse professional profiles and discover suitable candidates.
             </p>
           </div>
 
-          <div className="flex w-full items-center gap-2 sm:w-auto">
-            <div className="relative min-w-0 flex-1 sm:w-[320px] sm:flex-none">
-              <Search
-                size={17}
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A1A1AA]"
-              />
+          <div className="relative w-full sm:max-w-[420px]">
+            <Search
+              size={16}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-[#A1A1AA]"
+            />
 
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search name, email, skills..."
-                className="h-11 w-full rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] pl-10 pr-10 text-sm text-[#18181B] outline-none transition placeholder:text-[#A1A1AA] focus:border-[#A1A1AA] focus:bg-white focus:ring-2 focus:ring-[#18181B]/5"
-              />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search by name, email, headline, or skills..."
+              className="h-10 w-full rounded-lg border border-[#E4E4E7] bg-white pl-9 pr-9 text-[12px] text-[#18181B] outline-none transition placeholder:text-[#A1A1AA] hover:border-[#D4D4D8] focus:border-[#1936B8] focus:ring-2 focus:ring-[#1936B8]/5"
+            />
 
-              {search && (
-                <button
-                  type="button"
-                  onClick={clearFilters}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#A1A1AA] transition hover:text-[#18181B]"
-                  aria-label="Clear search"
-                >
-                  <X size={15} />
-                </button>
-              )}
-            </div>
-
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#E4E4E7] bg-white text-[#71717A]">
-              <SlidersHorizontal size={17} />
-            </div>
+            {search && (
+              <button
+                type="button"
+                onClick={clearSearch}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#A1A1AA] transition hover:text-[#18181B]"
+                aria-label="Clear search"
+              >
+                <X size={14} />
+              </button>
+            )}
           </div>
         </div>
 
-        <div className="flex flex-col gap-2 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <p className="text-xs text-[#71717A]">
+        {/* Result count */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4E4E7] bg-[#FAFAFA] px-5 py-3 sm:px-6">
+          <p className="text-[11px] text-[#71717A]">
             Showing{" "}
-            <span className="font-semibold text-[#18181B]">
+            <strong className="font-semibold text-[#18181B]">
               {filteredCandidates.length}
-            </span>{" "}
+            </strong>{" "}
             of{" "}
-            <span className="font-semibold text-[#18181B]">
+            <strong className="font-semibold text-[#18181B]">
               {candidates.length}
-            </span>{" "}
+            </strong>{" "}
             candidates
           </p>
 
           {search && (
             <button
               type="button"
-              onClick={clearFilters}
-              className="inline-flex items-center gap-1.5 self-start text-xs font-semibold text-[#52525B] transition hover:text-[#18181B] sm:self-auto"
+              onClick={clearSearch}
+              className="text-[11px] font-semibold text-[#1936B8] transition hover:text-[#142A8F]"
             >
-              <X size={13} />
               Clear search
             </button>
           )}
         </div>
       </section>
 
-      {/* CANDIDATE RESULTS */}
+      {/* Candidate results */}
       {loading ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           {[1, 2, 3, 4, 5, 6].map((item) => (
-            <div
-              key={item}
-              className="animate-pulse rounded-2xl border border-zinc-200 bg-white p-5"
-            >
-              {/* Profile Header */}
-              <div className="flex items-center gap-3">
-                <div className="h-12 w-12 shrink-0 rounded-full bg-zinc-200" />
-
-                <div className="min-w-0 flex-1 space-y-2">
-                  <div className="h-4 w-32 max-w-full rounded bg-zinc-200" />
-                  <div className="h-3 w-24 rounded bg-zinc-100" />
-                </div>
-
-                <div className="h-6 w-16 rounded-full bg-zinc-100" />
-              </div>
-
-              {/* Profile Details */}
-              <div className="mt-5 space-y-3">
-                <div className="h-3 w-3/4 rounded bg-zinc-100" />
-                <div className="h-3 w-1/2 rounded bg-zinc-100" />
-              </div>
-
-              {/* Skills */}
-              <div className="mt-5 flex gap-2">
-                <div className="h-6 w-16 rounded-md bg-zinc-100" />
-                <div className="h-6 w-20 rounded-md bg-zinc-100" />
-                <div className="h-6 w-14 rounded-md bg-zinc-100" />
-              </div>
-
-              {/* Footer */}
-              <div className="mt-5 border-t border-zinc-100 pt-4">
-                <div className="h-9 w-full rounded-lg bg-zinc-100" />
-              </div>
-            </div>
+            <CandidateSkeleton key={item} />
           ))}
         </div>
       ) : loadError ? (
-        <div className="rounded-2xl border border-red-200 bg-white px-5 py-14 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
-            <AlertCircle size={22} />
+        <div className="rounded-xl border border-red-200 bg-white px-5 py-16 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-red-50 text-red-600">
+            <AlertCircle size={21} />
           </div>
 
-          <h3 className="mt-4 text-base font-semibold text-[#18181B]">
+          <h3 className="mt-4 text-[13px] font-bold text-[#18181B]">
             Unable to load candidates
           </h3>
 
-          <p className="mt-2 text-sm text-[#71717A]">{loadError}</p>
+          <p className="mt-1.5 text-xs text-[#71717A]">{loadError}</p>
+
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="mt-5 inline-flex h-9 items-center gap-2 rounded-lg bg-[#1936B8] px-4 text-xs font-semibold text-white transition hover:bg-[#142A8F]"
+          >
+            <RefreshCw size={13} />
+            Try again
+          </button>
         </div>
       ) : filteredCandidates.length > 0 ? (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
@@ -508,16 +728,16 @@ export default function Candidates({ companyId, companyName }) {
           ))}
         </div>
       ) : (
-        <div className="rounded-2xl border border-[#E4E4E7] bg-white px-5 py-16 text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F4F4F5] text-[#71717A]">
-            <Users size={25} />
+        <div className="rounded-xl border border-[#E4E4E7] bg-white px-5 py-16 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#F4F4F5] text-[#71717A]">
+            <Users size={21} />
           </div>
 
-          <h3 className="mt-4 text-base font-bold text-[#18181B]">
+          <h3 className="mt-4 text-[13px] font-bold text-[#18181B]">
             No candidates found
           </h3>
 
-          <p className="mx-auto mt-1 max-w-sm text-sm text-[#71717A]">
+          <p className="mx-auto mt-1.5 max-w-sm text-[11px] leading-5 text-[#71717A]">
             {search
               ? "We couldn't find any candidates matching your search. Try another name, email, or skill."
               : "There are currently no candidate profiles available."}
@@ -526,8 +746,8 @@ export default function Candidates({ companyId, companyName }) {
           {search && (
             <button
               type="button"
-              onClick={clearFilters}
-              className="mt-5 rounded-xl bg-[#18181B] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#27272A]"
+              onClick={clearSearch}
+              className="mt-4 text-[11px] font-semibold text-[#1936B8] transition hover:text-[#142A8F]"
             >
               Clear search
             </button>
@@ -535,7 +755,7 @@ export default function Candidates({ companyId, companyName }) {
         </div>
       )}
 
-      {/* CANDIDATE PROFILE MODAL */}
+      {/* Candidate profile modal */}
       {selectedCandidate && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#18181B]/50 p-3 backdrop-blur-sm sm:p-5"
@@ -548,13 +768,14 @@ export default function Candidates({ companyId, companyName }) {
             className="flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-white/20 bg-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* MODAL HEADER */}
+            {/* Modal header */}
             <div className="flex items-center justify-between border-b border-[#E4E4E7] px-5 py-4 sm:px-7">
               <div>
                 <div className="flex items-center gap-2">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#18181B] text-white">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#1936B8] text-white">
                     <UserRound size={16} />
                   </div>
+
                   <h2
                     id="candidate-profile-title"
                     className="text-base font-bold text-[#18181B]"
@@ -572,16 +793,16 @@ export default function Candidates({ companyId, companyName }) {
                 type="button"
                 onClick={() => setSelectedCandidate(null)}
                 aria-label="Close profile"
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E4E4E7] text-[#71717A] transition hover:bg-[#F4F4F5] hover:text-[#18181B]"
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#E4E4E7] text-[#71717A] transition hover:bg-[#F4F4F5] hover:text-[#18181B]"
               >
-                <X size={17} />
+                <X size={16} />
               </button>
             </div>
 
-            {/* MODAL BODY */}
+            {/* Modal body */}
             <div className="overflow-y-auto p-5 sm:p-7">
-              {/* PROFILE HERO */}
-              <div className="rounded-2xl border border-[#E4E4E7] bg-[#FAFAFA] p-5 sm:p-6">
+              {/* Profile hero */}
+              <div className="rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-5 sm:p-6">
                 <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex min-w-0 items-center gap-4">
                     <CandidateAvatar
@@ -612,20 +833,20 @@ export default function Candidates({ companyId, companyName }) {
                     </div>
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-2 rounded-xl border border-[#E4E4E7] bg-white px-3 py-2 text-xs font-medium text-[#52525B]">
-                    <CalendarDays size={14} className="text-[#71717A]" />
+                  <div className="flex shrink-0 items-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-[11px] font-medium text-[#52525B]">
+                    <CalendarDays size={13} className="text-[#71717A]" />
                     Joined {selectedCandidate.joinedAt}
                   </div>
                 </div>
               </div>
 
-              {/* PERSONAL INFORMATION */}
+              {/* Personal information */}
               <ProfileSection
                 title="Personal Information"
                 subtitle="Contact details and professional information."
                 icon={UserRound}
               >
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <DetailItem
                     icon={Mail}
                     label="Email Address"
@@ -658,7 +879,7 @@ export default function Candidates({ companyId, companyName }) {
                 </div>
               </ProfileSection>
 
-              {/* ABOUT */}
+              {/* About */}
               <ProfileSection
                 title="About"
                 subtitle="Candidate introduction and profile summary."
@@ -669,7 +890,7 @@ export default function Candidates({ companyId, companyName }) {
                 </p>
               </ProfileSection>
 
-              {/* SKILLS */}
+              {/* Skills */}
               <ProfileSection
                 title="Professional Skills"
                 subtitle="Skills listed in the candidate's profile."
@@ -707,7 +928,7 @@ export default function Candidates({ companyId, companyName }) {
                 )}
               </ProfileSection>
 
-              {/* EDUCATION */}
+              {/* Education */}
               <ProfileSection
                 title="Education"
                 subtitle="Academic background and qualifications."
@@ -718,7 +939,7 @@ export default function Candidates({ companyId, companyName }) {
                     {selectedCandidate.educationRecords.map((item, index) => (
                       <div
                         key={item.id || `${item.institution}-${index}`}
-                        className="relative rounded-xl border border-[#E4E4E7] bg-white p-4"
+                        className="rounded-lg border border-[#E4E4E7] bg-white p-4"
                       >
                         <div className="flex items-start gap-3">
                           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F4F4F5] text-[#52525B]">
@@ -754,7 +975,7 @@ export default function Candidates({ companyId, companyName }) {
                 )}
               </ProfileSection>
 
-              {/* WORK EXPERIENCE */}
+              {/* Work experience */}
               <ProfileSection
                 title="Work Experience"
                 subtitle="Previous professional roles and employment history."
@@ -765,7 +986,7 @@ export default function Candidates({ companyId, companyName }) {
                     {selectedCandidate.experienceRecords.map((item, index) => (
                       <div
                         key={item.id || `${item.company_name}-${index}`}
-                        className="rounded-xl border border-[#E4E4E7] bg-white p-4"
+                        className="rounded-lg border border-[#E4E4E7] bg-white p-4"
                       >
                         <div className="flex items-start gap-3">
                           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F4F4F5] text-[#52525B]">
@@ -809,7 +1030,7 @@ export default function Candidates({ companyId, companyName }) {
                 )}
               </ProfileSection>
 
-              {/* RESUMES */}
+              {/* Resumes */}
               <ProfileSection
                 title="Resumes"
                 subtitle="Documents uploaded by the candidate."
@@ -820,7 +1041,7 @@ export default function Candidates({ companyId, companyName }) {
                     {selectedCandidate.resumes.map((resume) => (
                       <div
                         key={resume.id}
-                        className="flex flex-col gap-3 rounded-xl border border-[#E4E4E7] bg-white p-4 sm:flex-row sm:items-center sm:justify-between"
+                        className="flex flex-col gap-3 rounded-lg border border-[#E4E4E7] bg-white p-4 sm:flex-row sm:items-center sm:justify-between"
                       >
                         <div className="flex min-w-0 items-center gap-3">
                           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#F4F4F5] text-[#52525B]">
@@ -870,7 +1091,7 @@ export default function Candidates({ companyId, companyName }) {
                 )}
               </ProfileSection>
 
-              {/* CERTIFICATIONS */}
+              {/* Certifications */}
               {selectedCandidate.certifications.length > 0 && (
                 <ProfileSection
                   title="Certifications"
@@ -881,7 +1102,7 @@ export default function Candidates({ companyId, companyName }) {
                     {selectedCandidate.certifications.map((item, index) => (
                       <div
                         key={item.id || index}
-                        className="flex items-center gap-3 rounded-xl border border-[#E4E4E7] bg-white p-3"
+                        className="flex items-center gap-3 rounded-lg border border-[#E4E4E7] bg-white p-3"
                       >
                         <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#F4F4F5] text-[#52525B]">
                           <Award size={17} />
@@ -896,8 +1117,8 @@ export default function Candidates({ companyId, companyName }) {
                 </ProfileSection>
               )}
 
-              {/* CONTACT ACTION */}
-              <div className="mt-7 rounded-2xl bg-[#18181B] p-5 sm:p-6">
+              {/* Contact action */}
+              <div className="mt-7 rounded-xl bg-[#1936B8] p-5 sm:p-6">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <h4 className="text-sm font-bold text-white">
@@ -912,7 +1133,7 @@ export default function Candidates({ companyId, companyName }) {
                     type="button"
                     onClick={() => contactCandidate(selectedCandidate)}
                     disabled={!companyId || contactingCandidateId !== null}
-                    className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-xs font-bold text-[#18181B] transition hover:bg-[#E4E4E7] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-white px-5 py-3 text-xs font-bold text-[#18181B] transition hover:bg-[#E4E4E7] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {contactingCandidateId === selectedCandidate.id ? (
                       <LoaderCircle size={15} className="animate-spin" />
@@ -936,223 +1157,6 @@ export default function Candidates({ companyId, companyName }) {
           </div>
         </div>
       )}
-    </div>
-  );
-}
-
-// Candidate card
-function CandidateCard({
-  candidate,
-  contacting,
-  contactDisabled,
-  onContact,
-  onView,
-}) {
-  return (
-    <article className="group flex min-w-0 flex-col rounded-2xl border border-[#E4E4E7] bg-white p-5 transition duration-200 hover:border-[#A1A1AA] hover:shadow-[0_8px_30px_rgba(24,24,27,0.05)] sm:p-6">
-      {/* Identity */}
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3.5">
-          <CandidateAvatar candidate={candidate} />
-
-          <div className="min-w-0">
-            <h3 className="truncate text-sm font-bold text-[#18181B]">
-              {candidate.name}
-            </h3>
-
-            <p className="mt-1 line-clamp-1 text-sm text-[#52525B]">
-              {candidate.title}
-            </p>
-
-            <p className="mt-1 truncate text-xs text-[#A1A1AA]">
-              {candidate.email || "Email not provided"}
-            </p>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={onContact}
-          disabled={contactDisabled}
-          aria-label={`Contact ${candidate.name}`}
-          title="Contact candidate"
-          className="inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border border-[#E4E4E7] bg-white px-3 text-xs font-semibold text-[#52525B] transition hover:border-[#18181B] hover:bg-[#18181B] hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {contacting ? (
-            <LoaderCircle size={14} className="animate-spin" />
-          ) : (
-            <Mail size={14} />
-          )}
-
-          <span className="hidden sm:inline">
-            {contacting ? "Sending..." : "Contact"}
-          </span>
-        </button>
-      </div>
-
-      {/* Details */}
-      <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-        <InfoChip icon={MapPin} value={candidate.location} />
-        <InfoChip icon={BriefcaseBusiness} value={candidate.experience} />
-      </div>
-
-      {/* Skills */}
-      <div className="mt-5">
-        <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.12em] text-[#A1A1AA]">
-          Skills & Expertise
-        </p>
-
-        {candidate.skills.length ? (
-          <div className="flex flex-wrap gap-1.5">
-            {candidate.skills.slice(0, 5).map((skill, index) => (
-              <span
-                key={`${skill}-${index}`}
-                className="rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] px-2.5 py-1.5 text-[11px] font-medium text-[#52525B]"
-              >
-                {skill}
-              </span>
-            ))}
-
-            {candidate.skills.length > 5 && (
-              <span className="rounded-lg bg-[#F4F4F5] px-2.5 py-1.5 text-[11px] font-semibold text-[#71717A]">
-                +{candidate.skills.length - 5} more
-              </span>
-            )}
-          </div>
-        ) : (
-          <p className="text-xs text-[#A1A1AA]">No skills added</p>
-        )}
-      </div>
-
-      {/* Footer */}
-      <div className="mt-5 flex items-center justify-between gap-3 border-t border-[#F0F0F1] pt-4">
-        <div className="min-w-0">
-          <div className="flex items-center gap-1.5 text-[#71717A]">
-            <GraduationCap size={14} />
-            <span className="text-[10px] font-semibold uppercase tracking-wide">
-              Education
-            </span>
-          </div>
-
-          <p className="mt-1 truncate text-xs font-semibold text-[#27272A]">
-            {candidate.education || "Education not provided"}
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={onView}
-          className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#18181B] px-3.5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#27272A]"
-        >
-          View Profile
-          <ArrowUpRight size={14} />
-        </button>
-      </div>
-    </article>
-  );
-}
-
-// Candidate avatar
-function CandidateAvatar({ candidate, size = "normal" }) {
-  const dimensions =
-    size === "large"
-      ? "h-[76px] w-[76px] rounded-2xl text-xl"
-      : "h-12 w-12 rounded-xl text-sm";
-
-  return (
-    <div
-      className={`relative flex shrink-0 items-center justify-center overflow-hidden bg-[#F4F4F5] font-bold text-[#52525B] ${dimensions}`}
-    >
-      {candidate.initials}
-
-      {candidate.profilePhoto && (
-        <img
-          src={candidate.profilePhoto}
-          alt={`${candidate.name}'s profile`}
-          onError={(event) => event.currentTarget.remove()}
-          className="absolute inset-0 h-full w-full object-cover"
-        />
-      )}
-    </div>
-  );
-}
-
-// Statistics card
-function StatCard({ title, value, icon: Icon, description }) {
-  return (
-    <div className="rounded-2xl border border-[#E4E4E7] bg-white p-5 transition hover:border-[#D4D4D8]">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-sm font-medium text-[#71717A]">{title}</p>
-
-          <h3 className="mt-3 text-3xl font-bold tracking-tight text-[#18181B]">
-            {value}
-          </h3>
-        </div>
-
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F4F4F5] text-[#52525B]">
-          <Icon size={19} />
-        </div>
-      </div>
-
-      <p className="mt-3 text-xs text-[#A1A1AA]">{description}</p>
-    </div>
-  );
-}
-
-// Small candidate information chip
-function InfoChip({ icon: Icon, value }) {
-  return (
-    <div className="flex min-w-0 items-center gap-2 rounded-lg bg-[#FAFAFA] px-3 py-2.5">
-      <Icon size={14} className="shrink-0 text-[#A1A1AA]" />
-      <span className="truncate text-xs text-[#71717A]">{value}</span>
-    </div>
-  );
-}
-
-// Profile modal section
-function ProfileSection({ title, subtitle, icon: Icon, children }) {
-  return (
-    <section className="mt-7">
-      <div className="mb-4 flex items-start gap-3">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F4F4F5] text-[#52525B]">
-          <Icon size={17} />
-        </div>
-
-        <div>
-          <h4 className="text-sm font-bold text-[#18181B]">{title}</h4>
-          <p className="mt-0.5 text-xs text-[#A1A1AA]">{subtitle}</p>
-        </div>
-      </div>
-
-      {children}
-    </section>
-  );
-}
-
-// Profile information item
-function DetailItem({ icon: Icon, label, value }) {
-  return (
-    <div className="flex min-w-0 items-start gap-3 rounded-xl border border-[#E4E4E7] bg-white p-3.5">
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F4F4F5] text-[#71717A]">
-        <Icon size={16} />
-      </div>
-
-      <div className="min-w-0">
-        <p className="text-[11px] font-medium text-[#A1A1AA]">{label}</p>
-        <p className="mt-1 break-words text-sm font-medium text-[#27272A]">
-          {value}
-        </p>
-      </div>
-    </div>
-  );
-}
-
-// Empty profile section
-function EmptySection({ text }) {
-  return (
-    <div className="rounded-xl border border-dashed border-[#D4D4D8] bg-[#FAFAFA] px-4 py-5 text-center">
-      <p className="text-xs text-[#A1A1AA]">{text}</p>
     </div>
   );
 }

@@ -31,12 +31,12 @@ export default function CompanySection() {
       <div className="mx-auto max-w-7xl px-5 sm:px-7 lg:px-8">
         {/* Heading */}
         <div className="mx-auto mb-10 max-w-2xl text-center sm:mb-12">
-          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#1936B8]/15 bg-[#1936B8]/[0.05] px-3.5 py-1.5">
+          {/* <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#1936B8]/15 bg-[#1936B8]/[0.05] px-3.5 py-1.5">
             <span className="h-1.5 w-1.5 rounded-full bg-[#1936B8]" />
             <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#1936B8]">
               Our company network
             </span>
-          </div>
+          </div> */}
 
           <h2 className="text-2xl font-semibold tracking-tight text-[#18181B] sm:text-3xl">
             Connect with companies

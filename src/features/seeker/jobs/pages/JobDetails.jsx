@@ -604,11 +604,20 @@ export default function JobDetails({ jobId, embedded = false }) {
   const salaryInfo = job?.salary || {};
   const paymentType = salaryInfo.type || "";
   const paymentPeriod = salaryInfo.period || "";
-  const salary = formatSalary(salaryInfo);
-
   const internshipPaymentStatus = getClassificationLabel(
     job?.internship_payment_status,
   );
+  const internshipPaymentStatusValue = internshipPaymentStatus.toLowerCase();
+  const hasSalaryAmount =
+    salaryInfo.minimum != null || salaryInfo.maximum != null;
+  const salary =
+    isInternship && internshipPaymentStatusValue === "unpaid"
+      ? "Unpaid"
+      : isInternship &&
+          internshipPaymentStatusValue === "paid" &&
+          !hasSalaryAmount
+        ? "Paid"
+        : formatSalary(salaryInfo);
 
   const recruiter =
     typeof job?.assigned_recruiter === "object"
@@ -1152,7 +1161,7 @@ export default function JobDetails({ jobId, embedded = false }) {
             <button
               onClick={openApplicationModal}
               disabled={applicationButtonDisabled}
-              className={`flex h-12 flex-1 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold text-white transition ${
+              className={`flex h-12 sm:flex-none sm:w-fit  items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold text-white transition ${
                 applicationButtonDisabled
                   ? "cursor-not-allowed bg-[#AAA5C4]"
                   : "bg-[#1936B8] shadow-[0_4px_12px_rgba(109,94,248,0.18)] hover:bg-[#5B4BE0] active:scale-[0.99]"

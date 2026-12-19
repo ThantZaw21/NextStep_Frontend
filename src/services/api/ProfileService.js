@@ -6,6 +6,8 @@ const profileService = {
 
   updateProfile: (data) => axiosClient.put("/v1/profile", data),
 
+  getCareerStatuses: () => axiosClient.get("/v1/profile/career-statuses"),
+
   uploadProfilePhoto: (formData) =>
     axiosClient.post("/v1/profile/photo", formData),
 

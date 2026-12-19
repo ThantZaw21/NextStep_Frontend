@@ -140,6 +140,7 @@ export default function Profile() {
     careerStatus: "",
     bio: "",
   });
+  const [careerStatusOptions, setCareerStatusOptions] = useState([]);
 
   const [educations, setEducations] = useState([]);
   const [experiences, setExperiences] = useState([]);
@@ -786,11 +787,19 @@ export default function Profile() {
         setIsLoading(true);
         setLoadError("");
 
-        const response = await profileService.getProfile();
+        const [response, careerStatusesResponse] = await Promise.all([
+          profileService.getProfile(),
+          profileService.getCareerStatuses(),
+        ]);
         const profile = response?.data?.data ?? response?.data ?? response;
+        const careerStatuses =
+          careerStatusesResponse?.data?.data ??
+          careerStatusesResponse?.data ??
+          [];
 
         if (!isMounted) return;
 
+        setCareerStatusOptions(careerStatuses);
         setPersonal({
           name: profile.name ?? "",
           email: profile.email ?? "",
@@ -918,6 +927,9 @@ export default function Profile() {
         phone: personal.phone || null,
         location: personal.location || null,
         headline: personal.headline || null,
+        career_status_id: personal.careerStatus
+          ? Number(personal.careerStatus)
+          : null,
         bio: personal.bio || null,
       });
 
@@ -963,6 +975,11 @@ export default function Profile() {
   const selectedCareerInterestOptions = industries
     .flatMap((industry) => industry.job_categories ?? [])
     .filter((category) => careerInterests.includes(Number(category.id)));
+
+  const careerStatusLabel =
+    careerStatusOptions.find(
+      (status) => String(status.id) === personal.careerStatus,
+    )?.label ?? "";
 
   const visibleResumes = resumes.filter(
     (resume) => !deletedResumeIds.includes(resume.id),
@@ -1144,15 +1161,22 @@ export default function Profile() {
                   />
                 </Field>
 
-                {/* <Field label="Career status">
-                  <input
-                    type="text"
-                    className={`${inputClass} cursor-not-allowed bg-[#F4F4F5]`}
+                <Field label="Career status">
+                  <select
+                    className={inputClass}
                     value={personal.careerStatus}
-                    readOnly
-                    placeholder="Career status not configured"
-                  />
-                </Field> */}
+                    onChange={(event) =>
+                      updatePersonal("careerStatus", event.target.value)
+                    }
+                  >
+                    <option value="">Select your career status</option>
+                    {careerStatusOptions.map((status) => (
+                      <option key={status.id} value={String(status.id)}>
+                        {status.label}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
               </>
             ) : (
               <>
@@ -1161,7 +1185,7 @@ export default function Profile() {
                 <Info label="Phone number" value={personal.phone} />
                 <Info label="Location" value={personal.location} />
                 <Info label="Professional headline" value={personal.headline} />
-                <Info label="Career status" value={personal.careerStatus} />
+                <Info label="Career status" value={careerStatusLabel} />
               </>
             )}
           </div>

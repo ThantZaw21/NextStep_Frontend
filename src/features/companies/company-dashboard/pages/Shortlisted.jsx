@@ -284,14 +284,14 @@ export default function Shortlisted() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] space-y-7">
+    <div className="mx-auto w-full max-w-[1600px] space-y-6 pb-8">
       {/* Page Heading */}
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div className="min-w-0">
-          <div className="mb-1.5 flex items-center gap-2 text-xs font-medium text-zinc-400">
+          <div className="mb-2 flex items-center gap-2 text-xs font-medium text-[#A1A1AA]">
             <span>Workspace</span>
-            <ChevronRight size={13} className="text-zinc-300" />
-            <span className="text-zinc-600">Shortlists</span>
+            <ChevronRight size={13} className="text-[#D4D4D8]" />
+            <span className="text-[#52525B]">Shortlists</span>
           </div>
 
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -299,8 +299,8 @@ export default function Shortlisted() {
               Shortlisted Applicants
             </h1>
 
-            <p className="text-sm text-zinc-500">
-              Track and manage shortlisted candidates.{" "}
+            <p className="text-sm text-[#71717A]">
+              Track and manage shortlisted candidates.
             </p>
           </div>
         </div>
@@ -308,14 +308,14 @@ export default function Shortlisted() {
 
       {/* Action Feedback */}
       {successMessage && (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] px-4 py-3 text-sm text-[#166534]">
           <span>{successMessage}</span>
 
           <button
             type="button"
             onClick={() => setSuccessMessage("")}
             aria-label="Dismiss success message"
-            className="shrink-0 transition hover:text-green-900"
+            className="shrink-0 transition hover:text-[#14532D]"
           >
             <X size={16} />
           </button>
@@ -323,14 +323,14 @@ export default function Shortlisted() {
       )}
 
       {actionError && (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-sm text-[#B91C1C]">
           <span>{actionError}</span>
 
           <button
             type="button"
             onClick={() => setActionError("")}
             aria-label="Dismiss error message"
-            className="shrink-0 transition hover:text-red-900"
+            className="shrink-0 transition hover:text-[#7F1D1D]"
           >
             <X size={16} />
           </button>
@@ -338,9 +338,9 @@ export default function Shortlisted() {
       )}
 
       {/* Shortlist Overview */}
-      <section className="overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white">
-        <div className="flex flex-col gap-5 px-5 py-5 sm:px-6 sm:py-5">
-          <div className="flex items-center justify-between">
+      <section className="overflow-hidden rounded-xl border border-[#E4E4E7] bg-white">
+        <div className="px-5 py-5 sm:px-6">
+          <div className="mb-5 flex items-center justify-between">
             <div>
               <h2 className="text-[15px] font-bold text-[#18181B]">
                 Shortlist overview
@@ -351,12 +351,14 @@ export default function Shortlisted() {
               </p>
             </div>
 
-            <BookmarkCheck size={19} className="text-[#A1A1AA]" />
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#F4F4F5] text-[#1936B8]">
+              <BookmarkCheck size={18} strokeWidth={1.8} />
+            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-3 sm:gap-0">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F4F4F5] text-[#27272A]">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#EEF2FF] text-[#1936B8]">
                 <BookmarkCheck size={18} strokeWidth={1.8} />
               </div>
 
@@ -371,7 +373,7 @@ export default function Shortlisted() {
             </div>
 
             <div className="flex items-center gap-3 sm:border-l sm:border-[#E4E4E7] sm:pl-6">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F4F4F5] text-[#52525B]">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#F4F4F5] text-[#52525B]">
                 <BriefcaseBusiness size={18} strokeWidth={1.8} />
               </div>
 
@@ -386,7 +388,7 @@ export default function Shortlisted() {
             </div>
 
             <div className="flex items-center gap-3 sm:border-l sm:border-[#E4E4E7] sm:pl-6">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F4F4F5] text-[#52525B]">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#F4F4F5] text-[#52525B]">
                 <GraduationCap size={19} strokeWidth={1.8} />
               </div>
 
@@ -404,7 +406,7 @@ export default function Shortlisted() {
       </section>
 
       {/* Main Content */}
-      <section className="overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white">
+      <section className="overflow-hidden rounded-xl border border-[#E4E4E7] bg-white">
         {/* Search and Filters */}
         <div className="flex flex-col gap-5 border-b border-[#E4E4E7] px-5 py-5 sm:px-6">
           <div>
@@ -429,7 +431,7 @@ export default function Shortlisted() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search candidates..."
-                className="h-10 w-full rounded-xl border border-[#E4E4E7] bg-white pl-9 pr-4 text-[13px] text-[#18181B] outline-none transition placeholder:text-[#A1A1AA] hover:border-[#D4D4D8] focus:border-[#18181B] focus:ring-2 focus:ring-[#18181B]/5"
+                className="h-10 w-full rounded-lg border border-[#E4E4E7] bg-white pl-9 pr-4 text-[13px] text-[#18181B] outline-none transition placeholder:text-[#A1A1AA] hover:border-[#A1A1AA] focus:border-[#1936B8] focus:ring-2 focus:ring-[#1936B8]/10"
               />
             </div>
 
@@ -443,7 +445,7 @@ export default function Shortlisted() {
               <select
                 value={positionFilter}
                 onChange={(e) => setPositionFilter(e.target.value)}
-                className="h-10 w-full cursor-pointer appearance-none rounded-xl border border-[#E4E4E7] bg-white pl-9 pr-9 text-[13px] font-medium text-[#3F3F46] outline-none transition hover:border-[#D4D4D8] focus:border-[#18181B] sm:w-60"
+                className="h-10 w-full cursor-pointer appearance-none rounded-lg border border-[#E4E4E7] bg-white pl-9 pr-9 text-[13px] font-medium text-[#3F3F46] outline-none transition hover:border-[#A1A1AA] focus:border-[#1936B8] focus:ring-2 focus:ring-[#1936B8]/10 sm:w-60"
               >
                 {positions.map((position) => (
                   <option key={position} value={position}>
@@ -482,7 +484,7 @@ export default function Shortlisted() {
                   setSearch("");
                   setPositionFilter("All");
                 }}
-                className="text-xs font-semibold text-[#52525B] transition hover:text-[#18181B]"
+                className="text-xs font-semibold text-[#1936B8] transition hover:text-[#142A91]"
               >
                 Clear filters
               </button>
@@ -518,7 +520,7 @@ export default function Shortlisted() {
         {/* Error */}
         {!loading && error && (
           <div className="px-5 py-16 text-center">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-600">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-[#FEF2F2] text-[#DC2626]">
               <AlertCircle size={24} />
             </div>
 
@@ -531,7 +533,7 @@ export default function Shortlisted() {
             <button
               type="button"
               onClick={fetchShortlistedApplicants}
-              className="mt-5 inline-flex h-9 items-center gap-2 rounded-xl bg-[#18181B] px-4 text-xs font-semibold text-white transition hover:bg-[#27272A]"
+              className="mt-5 inline-flex h-9 items-center gap-2 rounded-lg bg-[#1936B8] px-4 text-xs font-semibold text-white transition hover:bg-[#142A91] focus:outline-none focus:ring-2 focus:ring-[#1936B8]/20 focus:ring-offset-2"
             >
               <RefreshCw size={14} />
               Try again
@@ -551,7 +553,7 @@ export default function Shortlisted() {
                   >
                     <div className="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
                       {/* Candidate Profile */}
-                      <div className="flex min-w-0 items-start gap-4">
+                      <div className="flex min-w-0 items-start gap-4 xl:w-[31%]">
                         <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#E4E4E7] bg-[#F4F4F5] text-sm font-bold text-[#52525B]">
                           {candidate.profilePhoto ? (
                             <img
@@ -621,8 +623,8 @@ export default function Shortlisted() {
                       </div>
 
                       {/* Applied Date */}
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F4F4F5] text-[#52525B]">
+                      <div className="flex items-center gap-3 xl:min-w-[150px]">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#EEF2FF] text-[#1936B8]">
                           <CalendarDays size={16} />
                         </div>
 
@@ -643,10 +645,10 @@ export default function Shortlisted() {
                           type="button"
                           onClick={() => handleViewApplicant(candidate)}
                           disabled={!candidate.id}
-                          className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-3.5 text-xs font-semibold text-[#3F3F46] transition hover:border-[#18181B] hover:bg-[#18181B] hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                          className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#1936B8] px-4 text-xs font-semibold text-white transition hover:bg-[#142A91] focus:outline-none focus:ring-2 focus:ring-[#1936B8]/20 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           <Eye size={14} />
-                          View
+                          View applicant
                         </button>
                       </div>
                     </div>
@@ -654,7 +656,7 @@ export default function Shortlisted() {
                 ))
               ) : (
                 <div className="px-5 py-16 text-center">
-                  <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F4F4F5] text-[#71717A]">
+                  <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#1936B8]">
                     <BookmarkCheck size={23} strokeWidth={1.7} />
                   </div>
 
@@ -672,7 +674,7 @@ export default function Shortlisted() {
                       setSearch("");
                       setPositionFilter("All");
                     }}
-                    className="mt-4 text-xs font-semibold text-[#52525B] transition hover:text-[#18181B]"
+                    className="mt-4 text-xs font-semibold text-[#1936B8] transition hover:text-[#142A91]"
                   >
                     Clear filters
                   </button>
@@ -681,7 +683,7 @@ export default function Shortlisted() {
             </div>
 
             {/* Footer */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E4E4E7] px-5 py-4 sm:px-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E4E4E7] bg-[#FAFAFA] px-5 py-4 sm:px-6">
               <p className="text-[11px] text-[#71717A]">
                 {filteredCandidates.length} of {candidates.length} candidates
                 displayed
@@ -698,19 +700,19 @@ export default function Shortlisted() {
       {/* Candidate Details Modal */}
       {selectedCandidate && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[3px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#18181B]/50 p-4 backdrop-blur-[3px]"
           onClick={() => {
             if (!actionLoading) setSelectedCandidate(null);
           }}
         >
           <div
-            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#E4E4E7] bg-white shadow-2xl"
+            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-[#E4E4E7] bg-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
             <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[#E4E4E7] bg-white px-5 py-5 sm:px-7">
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#A1A1AA]">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#1936B8]">
                   Shortlisted profile
                 </p>
 
@@ -780,7 +782,7 @@ export default function Shortlisted() {
 
                 <div className="grid gap-5 border-t border-[#E4E4E7] pt-5 sm:grid-cols-2">
                   <div className="flex min-w-0 items-start gap-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F4F4F5] text-[#52525B]">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#EEF2FF] text-[#1936B8]">
                       <Mail size={16} />
                     </div>
 
@@ -796,7 +798,7 @@ export default function Shortlisted() {
                   </div>
 
                   <div className="flex min-w-0 items-start gap-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F4F4F5] text-[#52525B]">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F4F4F5] text-[#52525B]">
                       <MapPin size={16} />
                     </div>
 
@@ -810,7 +812,7 @@ export default function Shortlisted() {
                   </div>
 
                   <div className="flex min-w-0 items-start gap-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F4F4F5] text-[#52525B]">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F4F4F5] text-[#52525B]">
                       <BriefcaseBusiness size={16} />
                     </div>
 
@@ -824,7 +826,7 @@ export default function Shortlisted() {
                   </div>
 
                   <div className="flex min-w-0 items-start gap-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F4F4F5] text-[#52525B]">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F4F4F5] text-[#52525B]">
                       <GraduationCap size={17} />
                     </div>
 
@@ -845,7 +847,7 @@ export default function Shortlisted() {
                   Professional summary
                 </h3>
 
-                <div className="rounded-xl bg-[#FAFAFA] px-4 py-4">
+                <div className="rounded-lg bg-[#FAFAFA] px-4 py-4">
                   <p className="whitespace-pre-wrap text-[13px] leading-6 text-[#52525B]">
                     {selectedCandidate.summary}
                   </p>
@@ -862,7 +864,7 @@ export default function Shortlisted() {
                   {selectedCandidate.skills.map((skill) => (
                     <span
                       key={skill}
-                      className="rounded-md border border-[#E4E4E7] bg-[#F4F4F5] px-3 py-1.5 text-xs font-medium text-[#52525B]"
+                      className="rounded-md border border-[#DCE3FF] bg-[#F5F7FF] px-3 py-1.5 text-xs font-medium text-[#1936B8]"
                     >
                       {skill}
                     </span>
@@ -886,7 +888,7 @@ export default function Shortlisted() {
                   <div className="space-y-4 border-t border-[#E4E4E7] pt-4">
                     {selectedCandidate.educations.map((item, index) => (
                       <div key={index} className="flex gap-3">
-                        <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F4F4F5] text-[#52525B]">
+                        <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#EEF2FF] text-[#1936B8]">
                           <GraduationCap size={17} />
                         </div>
 
@@ -922,7 +924,7 @@ export default function Shortlisted() {
                   <div className="space-y-4 border-t border-[#E4E4E7] pt-4">
                     {selectedCandidate.experiences.map((item, index) => (
                       <div key={index} className="flex gap-3">
-                        <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F4F4F5] text-[#52525B]">
+                        <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F4F4F5] text-[#52525B]">
                           <BriefcaseBusiness size={16} />
                         </div>
 
@@ -954,8 +956,8 @@ export default function Shortlisted() {
                     Selected resume
                   </h3>
 
-                  <div className="flex items-center gap-3 rounded-xl border border-[#E4E4E7] px-4 py-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F4F4F5] text-[#52525B]">
+                  <div className="flex items-center gap-3 rounded-lg border border-[#E4E4E7] px-4 py-3">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#EEF2FF] text-[#1936B8]">
                       <BriefcaseBusiness size={16} />
                     </div>
 
@@ -979,7 +981,7 @@ export default function Shortlisted() {
                     Cover letter
                   </h3>
 
-                  <div className="rounded-xl bg-[#FAFAFA] px-4 py-4">
+                  <div className="rounded-lg bg-[#FAFAFA] px-4 py-4">
                     <p className="whitespace-pre-wrap text-[13px] leading-6 text-[#52525B]">
                       {selectedCandidate.coverLetter}
                     </p>
@@ -999,7 +1001,7 @@ export default function Shortlisted() {
                   </p>
                 </div>
 
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F4F4F5] text-[#52525B]">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#EEF2FF] text-[#1936B8]">
                   <CalendarDays size={17} />
                 </div>
               </section>
@@ -1011,7 +1013,7 @@ export default function Shortlisted() {
                 type="button"
                 onClick={() => removeCandidate(selectedCandidate)}
                 disabled={actionLoading}
-                className="flex h-10 items-center justify-center gap-2 rounded-lg border border-red-200 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex h-10 items-center justify-center gap-2 rounded-lg border border-[#FECACA] bg-white text-xs font-semibold text-[#DC2626] transition hover:bg-[#FEF2F2] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {actionLoading ? (
                   <LoaderCircle size={15} className="animate-spin" />
@@ -1025,7 +1027,7 @@ export default function Shortlisted() {
                 type="button"
                 onClick={() => moveToInterview(selectedCandidate)}
                 disabled={actionLoading}
-                className="flex h-10 items-center justify-center gap-2 rounded-lg bg-[#18181B] text-xs font-semibold text-white transition hover:bg-[#3F3F46] disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex h-10 items-center justify-center gap-2 rounded-lg bg-[#1936B8] text-xs font-semibold text-white transition hover:bg-[#142A91] focus:outline-none focus:ring-2 focus:ring-[#1936B8]/20 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {actionLoading ? (
                   <LoaderCircle size={15} className="animate-spin" />

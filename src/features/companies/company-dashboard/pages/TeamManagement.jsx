@@ -323,7 +323,7 @@ export default function TeamManagement({
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] space-y-5">
+    <div className="mx-auto w-full max-w-[1600px] space-y-6 pb-8">
       {/* Page Header */}
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div className="min-w-0">
@@ -347,7 +347,7 @@ export default function TeamManagement({
           type="button"
           onClick={openInviteModal}
           disabled={companyLoading || !!companyError || !companyId}
-          className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#18181B] px-4 text-sm font-semibold text-white transition hover:bg-[#27272A] disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#1936B8] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#142C96] focus:outline-none focus:ring-2 focus:ring-[#1936B8]/20 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Plus size={16} />
           Invite Team Member
@@ -379,7 +379,7 @@ export default function TeamManagement({
       </div>
 
       {/* Team Table */}
-      <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white">
+      <div className="overflow-hidden rounded-xl border border-[#E4E4E7] bg-white">
         {/* Table Header */}
         <div className="border-b border-zinc-100 px-5 py-5 sm:px-6">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -402,7 +402,7 @@ export default function TeamManagement({
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search members..."
-                  className="h-10 w-full rounded-lg border border-zinc-200 bg-white pl-9 pr-4 text-sm text-zinc-700 outline-none transition placeholder:text-zinc-400 focus:border-[#2563EB] focus:ring-2 focus:ring-blue-50"
+                  className="h-10 w-full rounded-lg border border-zinc-200 bg-white pl-9 pr-4 text-sm text-zinc-700 outline-none transition placeholder:text-zinc-400 focus:border-[#1936B8] focus:ring-2 focus:ring-[#1936B8]/10"
                 />
               </div>
 
@@ -410,7 +410,7 @@ export default function TeamManagement({
                 <select
                   value={activeFilter}
                   onChange={(e) => setActiveFilter(e.target.value)}
-                  className="h-10 w-full appearance-none rounded-lg border border-zinc-200 bg-white px-3 pr-9 text-sm text-zinc-600 outline-none transition focus:border-[#2563EB] focus:ring-2 focus:ring-blue-50"
+                  className="h-10 w-full appearance-none rounded-lg border border-zinc-200 bg-white px-3 pr-9 text-sm text-zinc-600 outline-none transition focus:border-[#1936B8] focus:ring-2 focus:ring-[#1936B8]/10"
                 >
                   <option>All members</option>
                   <option>Active</option>
@@ -474,7 +474,7 @@ export default function TeamManagement({
             <button
               type="button"
               onClick={fetchTeamData}
-              className="mt-4 rounded-lg bg-[#18181B] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#27272A]"
+              className="mt-4 rounded-lg bg-[#1936B8] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#142C96]"
             >
               Try Again
             </button>
@@ -488,7 +488,7 @@ export default function TeamManagement({
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-left">
                 <thead>
-                  <tr className="border-b border-zinc-100 bg-zinc-50/70">
+                  <tr className="border-b border-zinc-100 bg-[#FAFAFA]">
                     <th className="whitespace-nowrap px-5 py-3.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400 sm:px-6">
                       Member
                     </th>
@@ -515,7 +515,7 @@ export default function TeamManagement({
                   {filteredMembers.map((member) => (
                     <tr
                       key={`${member.type}-${member.id}`}
-                      className="transition hover:bg-zinc-50/60"
+                      className="transition hover:bg-zinc-50/70"
                     >
                       <td className="px-5 py-4 sm:px-6">
                         <div className="flex min-w-0 items-center gap-3">
@@ -710,10 +710,10 @@ export default function TeamManagement({
       </div>
 
       {/* Permissions Information */}
-      <div className="rounded-xl border border-zinc-200 bg-zinc-50 px-5 py-4 sm:px-6">
+      <div className="rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] px-5 py-4 sm:px-6">
         <div className="flex items-start gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white">
-            <ShieldCheck size={17} className="text-[#2563EB]" />
+            <ShieldCheck size={17} className="text-[#1936B8]" />
           </div>
 
           <div className="min-w-0">
@@ -777,7 +777,7 @@ export default function TeamManagement({
                     value={inviteEmail}
                     onChange={(e) => setInviteEmail(e.target.value)}
                     placeholder="name@company.com"
-                    className="h-11 w-full rounded-lg border border-zinc-200 pl-10 pr-4 text-sm outline-none transition placeholder:text-zinc-400 focus:border-[#2563EB] focus:ring-2 focus:ring-blue-50 disabled:bg-zinc-50"
+                    className="h-11 w-full rounded-lg border border-zinc-200 pl-10 pr-4 text-sm outline-none transition placeholder:text-zinc-400 focus:border-[#1936B8] focus:ring-2 focus:ring-[#1936B8]/10 disabled:bg-zinc-50"
                   />
                 </div>
               </div>
@@ -791,7 +791,7 @@ export default function TeamManagement({
                   value={inviteRole}
                   onChange={(e) => setInviteRole(e.target.value)}
                   disabled={isInviting || !!inviteSuccess}
-                  className="h-11 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-700 outline-none transition focus:border-[#2563EB] focus:ring-2 focus:ring-blue-50 disabled:bg-zinc-50"
+                  className="h-11 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-700 outline-none transition focus:border-[#1936B8] focus:ring-2 focus:ring-[#1936B8]/10 disabled:bg-zinc-50"
                 >
                   <option value="Recruiter">Recruiter</option>
                 </select>
@@ -857,7 +857,7 @@ export default function TeamManagement({
                 <button
                   type="submit"
                   disabled={isInviting || !!inviteSuccess}
-                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#18181B] py-2.5 text-sm font-semibold text-white transition hover:bg-[#27272A] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#1936B8] py-2.5 text-sm font-semibold text-white transition hover:bg-[#142C96] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {isInviting ? (
                     <>
@@ -884,12 +884,12 @@ export default function TeamManagement({
 
 function StatCard({ title, value, icon: Icon, description }) {
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white px-5 py-4 sm:px-6">
+    <div className="rounded-xl border border-[#E4E4E7] bg-white px-5 py-4 transition-colors hover:border-zinc-300 sm:px-6">
       <div className="flex items-center justify-between">
         <p className="text-xs font-medium text-zinc-500">{title}</p>
 
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-zinc-50">
-          <Icon size={17} className="text-zinc-500" />
+        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#F4F4F5]">
+          <Icon size={17} className="text-zinc-600" />
         </div>
       </div>
 

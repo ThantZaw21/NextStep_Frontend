@@ -6,7 +6,6 @@ import {
   Search,
   MapPin,
   Bookmark,
-  ArrowUpRight,
   SlidersHorizontal,
   Building2,
   Clock3,
@@ -35,17 +34,17 @@ const initialFilters = {
 };
 
 const filterGroups = [
-  {
-    key: "category",
-    title: "Internship Category",
-    options: [
-      "Mobile Development",
-      "Web Development",
-      "Data Science",
-      "Cybersecurity",
-    ],
-    icon: GraduationCap,
-  },
+  // {
+  //   key: "category",
+  //   title: "Internship Category",
+  //   options: [
+  //     "Mobile Development",
+  //     "Web Development",
+  //     "Data Science",
+  //     "Cybersecurity",
+  //   ],
+  //   icon: GraduationCap,
+  // },
   {
     key: "workplace",
     title: "Workplace",
@@ -55,13 +54,25 @@ const filterGroups = [
   {
     key: "duration",
     title: "Duration",
-    options: ["3 Months", "4 Months", "6 Months"],
+    options: [
+      "1 Month",
+      "2 Month",
+      "3 Months",
+      "4 Months",
+      "5 Month",
+      "6 Months",
+    ],
     icon: Clock3,
   },
   {
     key: "education",
     title: "Education Level",
-    options: ["Undergraduate", "Final Year Student", "Fresh Graduated"],
+    options: [
+      "Undergraduate",
+      "Final Year Student",
+      "Fresh Graduated",
+      "Graduated",
+    ],
     icon: GraduationCap,
   },
 ];
@@ -281,17 +292,27 @@ const getDescription = (internship) => {
 
 function getPaymentDetails(internship) {
   const salary = internship.salary;
+  const paymentStatus = String(
+    internship.internship_payment_status ?? "",
+  ).toLowerCase();
+  const paymentType = String(salary?.type ?? internship.payment_type ?? "")
+    .toLowerCase()
+    .replaceAll("_", " ");
+
+  if (paymentStatus === "unpaid" || paymentType === "unpaid") {
+    return { label: "Compensation", amount: "Unpaid" };
+  }
 
   if (salary) {
-    if (salary.type?.toLowerCase() === "negotiable") {
+    if (paymentType === "negotiable") {
       return { label: "Stipend", amount: "Negotiable" };
     }
 
-    if (salary.type?.toLowerCase() === "unpaid") {
-      return { label: "Compensation", amount: "Unpaid" };
-    }
-
     if (salary.minimum == null && salary.maximum == null) {
+      if (paymentStatus === "paid" || paymentType === "salary") {
+        return { label: "Compensation", amount: "Paid" };
+      }
+
       return {
         label: salary.period || "Stipend",
         amount: "Not specified",
@@ -323,11 +344,7 @@ function getPaymentDetails(internship) {
     };
   }
 
-  if (internship.payment_type === "Unpaid") {
-    return { label: "Compensation", amount: "Unpaid" };
-  }
-
-  if (internship.payment_type === "Negotiable") {
+  if (paymentType === "negotiable") {
     return { label: "Stipend", amount: "Negotiable" };
   }
 
@@ -335,6 +352,10 @@ function getPaymentDetails(internship) {
   const maximum = internship.payment_max;
 
   if (minimum == null && maximum == null) {
+    if (paymentStatus === "paid" || paymentType === "salary") {
+      return { label: "Compensation", amount: "Paid" };
+    }
+
     return { label: "Stipend", amount: "Not specified" };
   }
 
@@ -369,6 +390,28 @@ const getActiveFilterCount = (filters) =>
   filters.duration.length +
   filters.education.length +
   (filters.datePosted !== "Any time" ? 1 : 0);
+
+const matchesWorkplace = (value, selectedValues) => {
+  const workplace = normalizeFilterValue(getLabel(value));
+
+  return selectedValues.some((selected) => {
+    const option = normalizeFilterValue(selected);
+
+    if (option === "on site") {
+      return workplace.includes("on site") || workplace.includes("onsite");
+    }
+
+    if (option === "remote") {
+      return workplace.includes("remote");
+    }
+
+    if (option === "hybrid") {
+      return workplace.includes("hybrid");
+    }
+
+    return workplace === option;
+  });
+};
 
 // --------------------------------------------------
 // FILTER DROPDOWN
@@ -707,15 +750,12 @@ export default function FindInternships() {
 
       setError("");
 
-      const params = { page: 1 };
-
-      if (search.trim()) {
-        params.search = search.trim();
-      }
-
-      if (location.trim()) {
-        params.location = location.trim();
-      }
+      // Send keyword and location filters to the Laravel API.
+      const params = {
+        page: 1,
+        ...(search.trim() && { search: search.trim() }),
+        ...(location.trim() && { location: location.trim() }),
+      };
 
       const firstResponse = await axiosClient.get("/v1/jobs", {
         params,
@@ -724,6 +764,7 @@ export default function FindInternships() {
       let allInternships = getDataFromResponse(firstResponse);
       const lastPage = getLastPage(firstResponse);
 
+      // Fetch all remaining pages.
       if (lastPage > 1) {
         const remainingRequests = [];
 
@@ -782,7 +823,7 @@ export default function FindInternships() {
 
           skills: Array.isArray(internship.skills) ? internship.skills : [],
 
-          posted: getPostedLabel(internship.created_at),
+          posted: getPostedLabel(internship.created_at ?? internship.posted_at),
 
           featured: Boolean(internship.featured),
         }));
@@ -834,11 +875,7 @@ export default function FindInternships() {
   }, [searchText]);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      fetchInternships();
-    }, 350);
-
-    return () => window.clearTimeout(timer);
+    fetchInternships();
   }, [fetchInternships]);
 
   // --------------------------------------------------
@@ -914,7 +951,7 @@ export default function FindInternships() {
 
     if (filters.workplace.length > 0) {
       result = result.filter((internship) =>
-        matchesAnyLabel(internship.workplace, filters.workplace),
+        matchesWorkplace(internship.workplace, filters.workplace),
       );
     }
 
@@ -1067,11 +1104,11 @@ export default function FindInternships() {
               LEFT SIDE: SEARCH + INTERNSHIP LISTINGS
           ========================================== */}
 
-          <section className="min-w-0 mt-23 lg:col-span-6">
+          <section className="min-w-0 lg:col-span-6">
             {/* SEARCH AND FILTER PANEL */}
 
             <div
-              className={`sticky top-4 z-30 rounded-2xl border border-[#E4E1FA] bg-white p-4 shadow-[0_3px_16px_rgba(15,11,46,0.08)] transition-all duration-300 ease-in-out sm:p-5 ${
+              className={`sticky top-29 z-20 rounded-xl border border-[#E4E4E7] bg-white p-3 shadow-[0_4px_20px_rgba(24,24,27,0.08)] transition-all duration-300 ease-in-out sm:p-3.5 ${
                 showSearchPanel
                   ? "translate-y-0 opacity-100"
                   : "pointer-events-none -translate-y-[120%] opacity-0"
@@ -1079,29 +1116,24 @@ export default function FindInternships() {
             >
               {/* PANEL HEADER */}
 
-              <div className="mb-4 flex items-center justify-between gap-3">
+              <div className="mb-2.5 flex items-center justify-between gap-3">
                 <div>
-                  <div className="flex items-center gap-2">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EEEBFF] text-[#6D5EF8]">
-                      <GraduationCap size={17} />
-                    </div>
+                  <h2 className="text-xs font-bold text-[#18181B]">
+                    Search Internships
+                  </h2>
 
-                    <h2 className="text-sm font-bold text-[#0F0B2E]">
-                      Search Internships
-                    </h2>
-                  </div>
-
-                  <p className="mt-2 text-xs text-[#77738F]">
-                    Find internships by title, skill, company, or location.
+                  <p className="mt-1 text-[10px] text-[#71717A]">
+                    Find internships by title, description, company, or
+                    location.
                   </p>
                 </div>
 
                 {(hasSearch || hasActiveFilters) && (
                   <button
                     onClick={resetFilters}
-                    className="flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-[#6D5EF8] transition hover:bg-[#F0EEFF]"
+                    className="flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-[10px] font-semibold text-[#1936B8] transition hover:bg-[#F4F4F5]"
                   >
-                    <RotateCcw size={13} />
+                    <RotateCcw size={11} />
                     Reset
                   </button>
                 )}
@@ -1109,52 +1141,47 @@ export default function FindInternships() {
 
               {/* SEARCH INPUTS */}
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="flex h-12 min-w-0 items-center gap-3 rounded-xl border border-[#E4E1FA] bg-white px-3.5 transition focus-within:border-[#8F82FF] focus-within:ring-4 focus-within:ring-[#6D5EF8]/10">
-                  <Search size={17} className="shrink-0 text-[#8A82AC]" />
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div className="flex h-9 min-w-0 items-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-2.5 transition focus-within:border-[#1936B8] focus-within:ring-2 focus-within:ring-[#1936B8]/10">
+                  <Search size={14} className="shrink-0 text-[#71717A]" />
 
                   <input
                     value={searchText}
                     onChange={(event) => setSearchText(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter") {
-                        setSearch(searchText.trim());
-                      }
-                    }}
                     placeholder="Internship title or keyword"
-                    className="w-full min-w-0 bg-transparent text-sm text-[#272343] outline-none placeholder:text-[#A6A1BB]"
+                    className="w-full min-w-0 bg-transparent text-xs text-[#18181B] outline-none placeholder:text-[#A1A1AA]"
                   />
 
                   {searchText && (
                     <button
                       type="button"
                       onClick={() => setSearchText("")}
-                      className="shrink-0 text-[#9691AA] transition hover:text-[#5B4BE0]"
+                      className="shrink-0 text-[#A1A1AA] transition hover:text-[#1936B8]"
                       aria-label="Clear keyword"
                     >
-                      <X size={15} />
+                      <X size={13} />
                     </button>
                   )}
                 </div>
 
-                <div className="flex h-12 min-w-0 items-center gap-3 rounded-xl border border-[#E4E1FA] bg-white px-3.5 transition focus-within:border-[#8F82FF] focus-within:ring-4 focus-within:ring-[#6D5EF8]/10">
-                  <MapPin size={17} className="shrink-0 text-[#8A82AC]" />
+                <div className="flex h-9 min-w-0 items-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-2.5 transition focus-within:border-[#1936B8] focus-within:ring-2 focus-within:ring-[#1936B8]/10">
+                  <MapPin size={14} className="shrink-0 text-[#71717A]" />
 
                   <input
                     value={location}
                     onChange={(event) => setLocation(event.target.value)}
                     placeholder="City or location"
-                    className="w-full min-w-0 bg-transparent text-sm text-[#272343] outline-none placeholder:text-[#A6A1BB]"
+                    className="w-full min-w-0 bg-transparent text-xs text-[#18181B] outline-none placeholder:text-[#A1A1AA]"
                   />
 
                   {location && (
                     <button
                       type="button"
                       onClick={() => setLocation("")}
-                      className="shrink-0 text-[#9691AA] transition hover:text-[#5B4BE0]"
+                      className="shrink-0 text-[#A1A1AA] transition hover:text-[#1936B8]"
                       aria-label="Clear location"
                     >
-                      <X size={15} />
+                      <X size={13} />
                     </button>
                   )}
                 </div>
@@ -1162,17 +1189,17 @@ export default function FindInternships() {
 
               {/* FILTER DROPDOWNS */}
 
-              <div className="mt-4 border-t border-[#F0EEF8] pt-4">
-                <div className="mb-3 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
-                    <SlidersHorizontal size={15} className="text-[#6D5EF8]" />
+              <div className="mt-2.5 border-t border-[#F4F4F5] pt-2.5">
+                <div className="mb-2 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-1.5">
+                    <SlidersHorizontal size={13} className="text-[#1936B8]" />
 
-                    <h3 className="text-xs font-bold text-[#272343]">
+                    <h3 className="text-[10px] font-bold text-[#27272A]">
                       Refine Results
                     </h3>
 
                     {activeFilterCount > 0 && (
-                      <span className="flex h-[19px] min-w-[19px] items-center justify-center rounded-md bg-[#EEEBFF] px-1 text-[10px] font-bold text-[#5B4BE0]">
+                      <span className="flex h-4 min-w-4 items-center justify-center rounded px-1 text-[9px] font-bold text-[#1936B8] bg-[#EEF2FF]">
                         {activeFilterCount}
                       </span>
                     )}
@@ -1190,14 +1217,14 @@ export default function FindInternships() {
                           datePosted: "Any time",
                         }))
                       }
-                      className="text-[11px] font-semibold text-[#77738F] transition hover:text-[#5B4BE0]"
+                      className="text-[9px] font-semibold text-[#71717A] transition hover:text-[#1936B8]"
                     >
                       Clear filters
                     </button>
                   )}
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
+                <div className="grid grid-cols-2 gap-1.5 xl:grid-cols-4">
                   {filterGroups.map((group) => (
                     <FilterDropdown
                       key={group.key}
@@ -1224,8 +1251,8 @@ export default function FindInternships() {
               {/* ACTIVE FILTER CHIPS */}
 
               {hasActiveFilters && (
-                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#F0EEF8] pt-3">
-                  <span className="mr-1 text-[10px] font-semibold uppercase tracking-wide text-[#9691AA]">
+                <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-[#F4F4F5] pt-2">
+                  <span className="mr-1 text-[9px] font-semibold uppercase tracking-wide text-[#A1A1AA]">
                     Active:
                   </span>
 
@@ -1240,7 +1267,7 @@ export default function FindInternships() {
                   ].map((item) => (
                     <span
                       key={item}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E1FA] bg-[#F8F7FF] px-2.5 py-1.5 text-[10px] font-semibold text-[#5B4BE0]"
+                      className="inline-flex items-center gap-1 rounded-md border border-[#E4E4E7] bg-[#F4F4F5] px-1.5 py-1 text-[9px] font-medium text-[#1936B8]"
                     >
                       {item}
                     </span>
@@ -1388,7 +1415,7 @@ export default function FindInternships() {
                             </span>
                           )}
 
-                          <BookmarkButton internshipId={internship.id} />
+                          {/* <BookmarkButton internshipId={internship.id} /> */}
                         </div>
                       </div>
 
@@ -1513,7 +1540,7 @@ export default function FindInternships() {
               RIGHT SIDE: SELECTED INTERNSHIP DETAILS
           ========================================== */}
 
-          <section className="hidden min-w-0 self-stretch lg:col-span-6 pt-5 lg:block">
+          <section className="hidden min-w-0 self-stretch lg:col-span-6 lg:block">
             <div className="sticky top-24 h-[calc(100vh-7rem)]">
               <div className="h-full min-w-0 overflow-y-auto overscroll-contain rounded-2xl break-words">
                 {selectedInternshipId ? (

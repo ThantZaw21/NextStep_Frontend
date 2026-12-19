@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import axiosClient from "../../../../services/axios";
 import Toast from "../../../../components/common/Toast";
-import { useLocation } from "react-router-dom";
 
 import {
   Plus,
@@ -20,65 +19,68 @@ import {
   ChevronDown,
   Trash2,
   X,
-  Building2,
   CheckCircle2,
   FileText,
   CirclePause,
   CircleX,
   RefreshCw,
-  ArrowUpRight,
 } from "lucide-react";
 
-// Status styles
+// --------------------------------------------------
+// STATUS CONFIGURATION
+// --------------------------------------------------
+
 const statusStyles = {
   Active: "border-emerald-200 bg-emerald-50 text-emerald-700",
   Published: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  Draft: "border-[#E4E4E7] bg-[#F4F4F5] text-[#52525B]",
+  Draft: "border-zinc-200 bg-zinc-50 text-zinc-600",
   Scheduled: "border-blue-200 bg-blue-50 text-blue-700",
   Paused: "border-amber-200 bg-amber-50 text-amber-700",
   Closed: "border-red-200 bg-red-50 text-red-700",
 };
 
-// Available status transitions
 const statusTransitions = {
-  Active: ["Paused", "Closed"],
-  Draft: ["Active"],
+  Draft: ["Published"],
   Scheduled: [],
-  Paused: ["Active", "Closed"],
-  Closed: [],
   Published: [],
 };
 
-// Statistics card
+// --------------------------------------------------
+// STATISTICS CARD
+// --------------------------------------------------
+
 function StatCard({ label, value, icon: Icon, description }) {
   return (
-    <div className="group rounded-2xl border border-[#E4E4E7] bg-white p-5 transition-all duration-200 hover:border-[#D4D4D8] hover:shadow-[0_5px_20px_rgba(0,0,0,0.035)] sm:p-6">
-      <div className="flex items-start justify-between">
+    <div className="group flex min-h-[154px] flex-col justify-between rounded-2xl border border-[#E4E4E7] bg-white p-5 transition-all duration-200 hover:border-[#D4D4D8] hover:shadow-[0_5px_20px_rgba(0,0,0,0.035)] sm:p-6">
+      <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-[13px] font-medium text-[#71717A]">{label}</p>
+          <p className="text-[12px] font-medium text-[#71717A]">{label}</p>
 
           <h3 className="mt-3 text-[30px] font-semibold leading-none tracking-tight text-[#18181B] tabular-nums">
             {value.toLocaleString()}
           </h3>
         </div>
 
-        <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] text-[#52525B] transition-colors group-hover:bg-[#F4F4F5]">
-          <Icon size={21} strokeWidth={1.7} />
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F0F3FF] text-[#1936B8] transition-colors group-hover:bg-[#1936B8] group-hover:text-white">
+          <Icon size={19} strokeWidth={1.8} />
         </div>
       </div>
 
-      <p className="mt-5 border-t border-[#F0F0F1] pt-3 text-xs text-[#A1A1AA]">
+      <p className="mt-5 border-t border-[#F0F0F1] pt-3 text-[11px] text-[#A1A1AA]">
         {description}
       </p>
     </div>
   );
 }
 
-// Posting status badge
+// --------------------------------------------------
+// STATUS BADGE
+// --------------------------------------------------
+
 function StatusBadge({ status }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-semibold ${
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-semibold ${
         statusStyles[status] || statusStyles.Draft
       }`}
     >
@@ -88,7 +90,10 @@ function StatusBadge({ status }) {
   );
 }
 
-// Reusable filter dropdown
+// --------------------------------------------------
+// FILTER DROPDOWN
+// --------------------------------------------------
+
 function FilterSelect({ icon: Icon, value, onChange, children }) {
   return (
     <div className="relative">
@@ -102,7 +107,7 @@ function FilterSelect({ icon: Icon, value, onChange, children }) {
       <select
         value={value}
         onChange={onChange}
-        className={`h-10 w-full appearance-none rounded-xl border border-[#E4E4E7] bg-white pr-9 text-[13px] text-[#52525B] outline-none transition hover:border-[#A1A1AA] focus:border-[#18181B] focus:ring-4 focus:ring-[#18181B]/5 sm:w-auto ${
+        className={`h-10 w-full appearance-none rounded-xl border border-[#E4E4E7] bg-white pr-9 text-[12px] font-medium text-[#52525B] outline-none transition hover:border-[#A1A1AA] focus:border-[#1936B8] focus:ring-4 focus:ring-[#1936B8]/5 sm:w-auto ${
           Icon ? "pl-9" : "pl-3"
         }`}
       >
@@ -117,7 +122,10 @@ function FilterSelect({ icon: Icon, value, onChange, children }) {
   );
 }
 
-// Status transition icon
+// --------------------------------------------------
+// STATUS TRANSITION ICON
+// --------------------------------------------------
+
 function getStatusIcon(status) {
   const icons = {
     Active: CheckCircle2,
@@ -128,7 +136,10 @@ function getStatusIcon(status) {
   return icons[status] || RefreshCw;
 }
 
-// Reusable posting list
+// --------------------------------------------------
+// POSTING LIST
+// --------------------------------------------------
+
 function PostingList({
   postings,
   icon: Icon,
@@ -150,25 +161,25 @@ function PostingList({
           return (
             <article
               key={posting.id}
-              className="group px-5 py-5 transition-colors hover:bg-[#FAFAFA] sm:px-6"
+              className="group px-5 py-5 transition-colors hover:bg-[#FAFBFD] sm:px-6"
             >
               <div className="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
                 {/* POSTING INFORMATION */}
                 <div className="flex min-w-0 items-start gap-3.5">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#E4E4E7] bg-[#F7F7F8] text-[#52525B]">
-                    <Icon size={20} strokeWidth={1.7} />
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#F0F3FF] text-[#1936B8]">
+                    <Icon size={19} strokeWidth={1.8} />
                   </div>
 
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2.5">
-                      <h3 className="text-sm font-semibold text-[#18181B] transition-colors group-hover:text-[#52525B] sm:text-[15px]">
+                      <h3 className="text-[13px] font-semibold text-[#18181B] transition-colors group-hover:text-[#1936B8] sm:text-sm">
                         {posting.title}
                       </h3>
 
                       <StatusBadge status={posting.status} />
                     </div>
 
-                    <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[#71717A]">
+                    <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-[#71717A]">
                       <span className="inline-flex items-center gap-1.5">
                         <BriefcaseBusiness
                           size={13}
@@ -196,19 +207,19 @@ function PostingList({
                     </div>
 
                     {posting.status === "Scheduled" && posting.scheduledAt && (
-                      <p className="mt-2 text-xs font-medium text-blue-700">
+                      <p className="mt-2 text-[11px] font-medium text-blue-700">
                         Publishes {posting.scheduledAt}
                       </p>
                     )}
 
-                    <p className="mt-2 text-xs text-[#A1A1AA]">
+                    <p className="mt-2 text-[11px] text-[#71717A]">
                       {posting.salary}
                       <span className="mx-2 text-[#D4D4D8]">•</span>
                       {posting.workplace}
                     </p>
 
                     {posting.postingType === "internship" && (
-                      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#71717A]">
+                      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-[#71717A]">
                         {posting.duration && (
                           <span>Duration: {posting.duration}</span>
                         )}
@@ -223,11 +234,11 @@ function PostingList({
 
                 {/* APPLICANTS AND ACTIONS */}
                 <div className="flex flex-wrap items-center justify-between gap-4 xl:justify-end xl:gap-7">
-                  <div>
+                  <div className="min-w-[75px]">
                     <div className="flex items-center gap-1.5">
                       <Users size={14} className="text-[#71717A]" />
 
-                      <span className="text-base font-semibold tabular-nums text-[#18181B]">
+                      <span className="text-[15px] font-semibold tabular-nums text-[#18181B]">
                         {posting.applicants}
                       </span>
                     </div>
@@ -242,9 +253,9 @@ function PostingList({
                       type="button"
                       title="View Applicants"
                       onClick={() => navigate("/company/applicants")}
-                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#E4E4E7] bg-white text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#18181B]"
+                      className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E4E4E7] bg-white text-[#52525B] transition hover:border-[#1936B8]/20 hover:bg-[#F0F3FF] hover:text-[#1936B8]"
                     >
-                      <Users size={16} />
+                      <Users size={15} />
                     </button>
 
                     <button
@@ -252,9 +263,9 @@ function PostingList({
                       title={`Edit ${posting.title}`}
                       aria-label={`Edit ${posting.title}`}
                       onClick={() => editPosting(posting.id)}
-                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#E4E4E7] bg-white text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#18181B]"
+                      className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E4E4E7] bg-white text-[#52525B] transition hover:border-[#1936B8]/20 hover:bg-[#F0F3FF] hover:text-[#1936B8]"
                     >
-                      <Pencil size={16} />
+                      <Pencil size={15} />
                     </button>
 
                     {/* MORE ACTIONS */}
@@ -269,20 +280,20 @@ function PostingList({
                             openMenu === posting.id ? null : posting.id,
                           )
                         }
-                        className={`flex h-9 w-9 items-center justify-center rounded-lg border transition ${
+                        className={`flex h-9 w-9 items-center justify-center rounded-xl border transition ${
                           openMenu === posting.id
-                            ? "border-[#A1A1AA] bg-[#F4F4F5] text-[#18181B]"
-                            : "border-[#E4E4E7] bg-white text-[#52525B] hover:bg-[#F4F4F5]"
+                            ? "border-[#1936B8]/20 bg-[#F0F3FF] text-[#1936B8]"
+                            : "border-[#E4E4E7] bg-white text-[#52525B] hover:border-[#D4D4D8] hover:bg-[#F4F4F5]"
                         }`}
                       >
-                        <MoreHorizontal size={18} />
+                        <MoreHorizontal size={17} />
                       </button>
 
                       {openMenu === posting.id && (
                         <div className="absolute right-0 top-11 z-30 w-48 overflow-hidden rounded-xl border border-[#E4E4E7] bg-white py-1.5 shadow-[0_12px_35px_rgba(0,0,0,0.09)]">
                           {transitions.length > 0 && (
                             <>
-                              <p className="px-3.5 pb-1.5 pt-2 text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
+                              <p className="px-3.5 pb-1.5 pt-2 text-[9px] font-bold uppercase tracking-wider text-[#A1A1AA]">
                                 Change status
                               </p>
 
@@ -296,7 +307,7 @@ function PostingList({
                                     onClick={() =>
                                       updateStatus(posting.id, status)
                                     }
-                                    className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#18181B]"
+                                    className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-[11px] font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#18181B]"
                                   >
                                     <StatusIcon size={14} />
                                     Mark as {status}
@@ -311,7 +322,7 @@ function PostingList({
                           <button
                             type="button"
                             onClick={() => deletePosting(posting.id)}
-                            className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-xs font-medium text-red-600 transition hover:bg-red-50"
+                            className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-[11px] font-medium text-red-600 transition hover:bg-red-50"
                           >
                             <Trash2 size={14} />
                             Delete posting
@@ -326,8 +337,8 @@ function PostingList({
           );
         })
       ) : (
-        <div className="px-5 py-16 text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-[#E4E4E7] bg-[#F7F7F8] text-[#71717A]">
+        <div className="px-5 py-16 text-center sm:px-6">
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-[#F0F3FF] text-[#1936B8]">
             <Icon size={21} />
           </div>
 
@@ -335,7 +346,7 @@ function PostingList({
             {emptyMessage}
           </h3>
 
-          <p className="mt-1.5 text-xs text-[#A1A1AA]">
+          <p className="mt-1.5 text-[11px] text-[#A1A1AA]">
             No {postingLabel.toLowerCase()} match your current filters.
           </p>
         </div>
@@ -343,6 +354,10 @@ function PostingList({
     </div>
   );
 }
+
+// ==================================================
+// JOB MANAGEMENT PAGE
+// ==================================================
 
 export default function JobManagement() {
   const navigate = useNavigate();
@@ -357,17 +372,19 @@ export default function JobManagement() {
   const [statusFilter, setStatusFilter] = useState("All");
   const [openMenu, setOpenMenu] = useState(null);
 
-  // Toast notification
   const [toast, setToast] = useState(null);
 
   const [confirmDelete, setConfirmDelete] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
+  // --------------------------------------------------
+  // TOAST
+  // --------------------------------------------------
+
   const showToast = (message, type = "success") => {
     setToast({ message, type });
   };
 
-  // Automatically dismiss toast after 3 seconds.
   useEffect(() => {
     if (!toast) return;
 
@@ -386,14 +403,16 @@ export default function JobManagement() {
 
     showToast(incomingToast.message, incomingToast.type);
 
-    // Clear navigation state to prevent showing the same toast again.
     navigate(location.pathname, {
       replace: true,
       state: null,
     });
   }, [location.state, location.pathname, navigate]);
 
-  // Fetch company jobs and internships
+  // --------------------------------------------------
+  // FETCH JOBS
+  // --------------------------------------------------
+
   const fetchCompanyJobs = useCallback(async () => {
     try {
       setLoading(true);
@@ -417,7 +436,6 @@ export default function JobManagement() {
           title: job.title,
           department: job.category?.name || "Uncategorized",
 
-          // Keep job type and employment type separate.
           postingType,
           employmentType: job.employment_type?.label || null,
 
@@ -425,7 +443,6 @@ export default function JobManagement() {
           workplace: job.work_type?.label || "Not specified",
           salary,
 
-          // The current API response does not include application counts.
           applicants: job.applications_count ?? 0,
 
           posted: job.created_at
@@ -436,6 +453,7 @@ export default function JobManagement() {
             job.scheduled_at && job.status?.value === "draft"
               ? "Scheduled"
               : job.status?.label || "Unknown",
+
           scheduledAt: job.scheduled_at
             ? new Date(job.scheduled_at).toLocaleString()
             : "",
@@ -454,12 +472,14 @@ export default function JobManagement() {
     }
   }, []);
 
-  // Fetch jobs when the page first loads
   useEffect(() => {
     fetchCompanyJobs();
   }, [fetchCompanyJobs]);
 
-  // Dashboard statistics
+  // --------------------------------------------------
+  // STATISTICS
+  // --------------------------------------------------
+
   const stats = useMemo(
     () => [
       {
@@ -484,7 +504,10 @@ export default function JobManagement() {
     [jobs],
   );
 
-  // Separate the two posting types
+  // --------------------------------------------------
+  // POSTING TYPES
+  // --------------------------------------------------
+
   const regularJobs = useMemo(
     () => jobs.filter((job) => job.postingType === "job"),
     [jobs],
@@ -495,10 +518,12 @@ export default function JobManagement() {
     [jobs],
   );
 
-  // Select the current tab's postings
   const currentPostings = activeTab === "job" ? regularJobs : internships;
 
-  // Apply search and status filters
+  // --------------------------------------------------
+  // SEARCH AND FILTER
+  // --------------------------------------------------
+
   const filteredPostings = useMemo(() => {
     return currentPostings.filter((posting) => {
       const term = search.trim().toLowerCase();
@@ -515,16 +540,29 @@ export default function JobManagement() {
     });
   }, [currentPostings, search, statusFilter]);
 
-  // Frontend-only status update for now
-  const updateStatus = (id, status) => {
-    setJobs((current) =>
-      current.map((job) => (job.id === id ? { ...job, status } : job)),
-    );
+  // --------------------------------------------------
+  // STATUS UPDATE
+  // --------------------------------------------------
 
+  const updateStatus = async (id, status) => {
     setOpenMenu(null);
+
+    try {
+      await axiosClient.put(`/v1/company/jobs/${id}`, {
+        action: status.toLowerCase(),
+      });
+      await fetchCompanyJobs();
+      showToast("Post published successfully.", "success");
+    } catch (error) {
+      console.error("Failed to publish job posting:", error);
+      showToast(error.message || "Failed to publish post.", "error");
+    }
   };
 
-  // Delete a posting from the database.
+  // --------------------------------------------------
+  // DELETE POSTING
+  // --------------------------------------------------
+
   const deletePosting = async (id) => {
     const posting = jobs.find((item) => item.id === id);
 
@@ -566,11 +604,18 @@ export default function JobManagement() {
     }
   };
 
+  // --------------------------------------------------
+  // EDIT POSTING
+  // --------------------------------------------------
+
   const editPosting = (id) => {
     navigate(`/company/jobs/${id}/edit`);
   };
 
-  // Clear search and filters
+  // --------------------------------------------------
+  // FILTER HELPERS
+  // --------------------------------------------------
+
   const clearFilters = () => {
     setSearch("");
     setStatusFilter("All");
@@ -578,7 +623,6 @@ export default function JobManagement() {
 
   const hasFilters = search !== "" || statusFilter !== "All";
 
-  // Change tabs and reset the search state
   const changeTab = (tab) => {
     setActiveTab(tab);
     setSearch("");
@@ -588,29 +632,34 @@ export default function JobManagement() {
 
   const isJobTab = activeTab === "job";
 
+  // ==================================================
+  // RENDER
+  // ==================================================
+
   return (
-    <div className="space-y-7">
+    <div className="w-full space-y-6">
+      {/* -------------------------------------------- */}
       {/* DELETE CONFIRMATION MODAL */}
+      {/* -------------------------------------------- */}
+
       {confirmDelete && (
         <div
           className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4 backdrop-blur-[3px]"
           onClick={() => !isDeleting && setConfirmDelete(null)}
         >
           <div
-            className="w-full max-w-sm rounded-2xl border border-gray-100 bg-white p-6 shadow-2xl"
+            className="w-full max-w-sm rounded-2xl border border-[#E4E4E7] bg-white p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Icon */}
             <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-red-50">
               <Trash2 size={21} className="text-red-500" />
             </div>
 
-            {/* Content */}
             <h2 className="text-lg font-bold text-[#18181B]">
               Delete job posting?
             </h2>
 
-            <p className="mt-2 text-sm leading-6 text-gray-500">
+            <p className="mt-2 text-sm leading-6 text-[#71717A]">
               Are you sure you want to delete{" "}
               <span className="font-semibold text-[#18181B]">
                 "{confirmDelete.title}"
@@ -618,13 +667,12 @@ export default function JobManagement() {
               ? This action cannot be undone.
             </p>
 
-            {/* Actions */}
             <div className="mt-6 flex justify-end gap-2.5">
               <button
                 type="button"
                 disabled={isDeleting}
                 onClick={() => setConfirmDelete(null)}
-                className="rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-600 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-xl border border-[#E4E4E7] px-4 py-2.5 text-xs font-semibold text-[#52525B] transition hover:bg-[#F4F4F5] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -633,7 +681,7 @@ export default function JobManagement() {
                 type="button"
                 disabled={isDeleting}
                 onClick={confirmDeletePosting}
-                className="inline-flex min-w-[125px] items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-70"
+                className="inline-flex min-w-[125px] items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-70"
               >
                 {isDeleting ? (
                   <>
@@ -649,31 +697,32 @@ export default function JobManagement() {
         </div>
       )}
 
-      {/* REUSABLE TOAST NOTIFICATION */}
+      {/* TOAST */}
       <Toast
         message={toast?.message}
         type={toast?.type}
         onClose={() => setToast(null)}
       />
 
+      {/* -------------------------------------------- */}
       {/* PAGE HEADER */}
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+      {/* -------------------------------------------- */}
+
+      <header className="flex flex-col justify-between gap-5 border-b border-[#E4E4E7] pb-5 lg:flex-row lg:items-end">
         <div className="min-w-0">
-          <div className="mb-1.5 flex items-center gap-2 text-xs font-medium text-zinc-400">
+          <div className="mb-2 flex items-center gap-2 text-[11px] font-medium text-[#A1A1AA]">
             <span>Workspace</span>
-            <ChevronRight size={13} className="text-zinc-300" />
-            <span className="text-zinc-600">Post Management</span>
+            <ChevronRight size={13} className="text-[#D4D4D8]" />
+            <span className="text-[#52525B]">Post Management</span>
           </div>
 
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <h1 className="text-2xl font-bold tracking-tight text-[#18181B] sm:text-[27px]">
-              Post Management
-            </h1>
+          <h1 className="text-[24px] font-bold tracking-tight text-[#18181B] sm:text-[27px]">
+            Post Management
+          </h1>
 
-            <p className="text-sm text-zinc-500">
-              Create, manage, and track your job postings.
-            </p>
-          </div>
+          <p className="mt-1.5 text-[12px] text-[#71717A] sm:text-[13px]">
+            Create, manage, and track your job postings.
+          </p>
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
@@ -682,95 +731,101 @@ export default function JobManagement() {
             onClick={fetchCompanyJobs}
             disabled={loading}
             title="Refresh jobs"
-            className="flex h-10 w-10 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600 transition hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#E4E4E7] bg-white text-[#52525B] transition hover:border-[#1936B8]/20 hover:bg-[#F0F3FF] hover:text-[#1936B8] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
+            <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
           </button>
 
           <button
             type="button"
             onClick={() => navigate("/company/jobs/create")}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#18181B] px-4 text-sm font-semibold text-white transition hover:bg-[#27272A] active:scale-[0.98]"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#1936B8] px-4 text-[12px] font-semibold text-white transition hover:bg-[#152D99] active:scale-[0.98]"
           >
             <Plus size={16} />
             Post a Job
           </button>
         </div>
-      </div>
+      </header>
 
+      {/* -------------------------------------------- */}
       {/* STATISTICS */}
+      {/* -------------------------------------------- */}
+
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {stats.map((stat) => (
           <StatCard key={stat.label} {...stat} />
         ))}
       </section>
 
-      {/* MAIN LISTING CONTAINER */}
-      <section className="overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white">
+      {/* -------------------------------------------- */}
+      {/* MAIN POSTING CONTAINER */}
+      {/* -------------------------------------------- */}
+
+      <section className="overflow-visible rounded-2xl border border-[#E4E4E7] bg-white">
         {/* TABS */}
         <div className="border-b border-[#E4E4E7] px-5 pt-4 sm:px-6">
           <div className="flex gap-7">
             <button
               type="button"
               onClick={() => changeTab("job")}
-              className={`relative flex items-center gap-2.5 pb-4 text-[13px] font-semibold transition ${
+              className={`relative flex items-center gap-2.5 pb-4 text-[12px] font-semibold transition ${
                 isJobTab
-                  ? "text-[#18181B]"
+                  ? "text-[#1936B8]"
                   : "text-[#71717A] hover:text-[#18181B]"
               }`}
             >
-              <BriefcaseBusiness size={17} />
+              <BriefcaseBusiness size={16} />
               Jobs
               <span
                 className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                   isJobTab
-                    ? "bg-[#18181B] text-white"
+                    ? "bg-[#F0F3FF] text-[#1936B8]"
                     : "bg-[#F4F4F5] text-[#71717A]"
                 }`}
               >
                 {regularJobs.length}
               </span>
               {isJobTab && (
-                <span className="absolute bottom-0 left-0 h-0.5 w-full rounded-full bg-[#18181B]" />
+                <span className="absolute bottom-0 left-0 h-0.5 w-full rounded-full bg-[#1936B8]" />
               )}
             </button>
 
             <button
               type="button"
               onClick={() => changeTab("internship")}
-              className={`relative flex items-center gap-2.5 pb-4 text-[13px] font-semibold transition ${
+              className={`relative flex items-center gap-2.5 pb-4 text-[12px] font-semibold transition ${
                 !isJobTab
-                  ? "text-[#18181B]"
+                  ? "text-[#1936B8]"
                   : "text-[#71717A] hover:text-[#18181B]"
               }`}
             >
-              <GraduationCap size={18} />
+              <GraduationCap size={17} />
               Internships
               <span
                 className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                   !isJobTab
-                    ? "bg-[#18181B] text-white"
+                    ? "bg-[#F0F3FF] text-[#1936B8]"
                     : "bg-[#F4F4F5] text-[#71717A]"
                 }`}
               >
                 {internships.length}
               </span>
               {!isJobTab && (
-                <span className="absolute bottom-0 left-0 h-0.5 w-full rounded-full bg-[#18181B]" />
+                <span className="absolute bottom-0 left-0 h-0.5 w-full rounded-full bg-[#1936B8]" />
               )}
             </button>
           </div>
         </div>
 
-        {/* CURRENT TAB HEADING AND FILTERS */}
+        {/* SECTION HEADING AND FILTERS */}
         <div className="border-b border-[#F0F0F1] p-5 sm:p-6">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
             <div>
-              <h2 className="text-[15px] font-semibold text-[#18181B]">
+              <h2 className="text-[14px] font-semibold text-[#18181B]">
                 {isJobTab ? "Job Postings" : "Internship Postings"}
               </h2>
 
-              <p className="mt-1 text-xs text-[#A1A1AA]">
+              <p className="mt-1 text-[11px] text-[#A1A1AA]">
                 {isJobTab
                   ? "Manage your regular employment opportunities."
                   : "Manage your student internship opportunities."}
@@ -779,9 +834,9 @@ export default function JobManagement() {
 
             <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
               {/* SEARCH */}
-              <div className="relative sm:w-[260px]">
+              <div className="relative sm:w-[250px]">
                 <Search
-                  size={16}
+                  size={15}
                   className="absolute left-3 top-1/2 -translate-y-1/2 text-[#A1A1AA]"
                 />
 
@@ -790,7 +845,7 @@ export default function JobManagement() {
                   placeholder={`Search ${isJobTab ? "jobs" : "internships"}...`}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-[#E4E4E7] bg-white pl-9 pr-9 text-[13px] text-[#18181B] outline-none transition placeholder:text-[#A1A1AA] hover:border-[#D4D4D8] focus:border-[#18181B] focus:ring-4 focus:ring-[#18181B]/5"
+                  className="h-10 w-full rounded-xl border border-[#E4E4E7] bg-white pl-9 pr-9 text-[12px] text-[#18181B] outline-none transition placeholder:text-[#A1A1AA] hover:border-[#D4D4D8] focus:border-[#1936B8] focus:ring-4 focus:ring-[#1936B8]/5"
                 />
 
                 {search && (
@@ -800,7 +855,7 @@ export default function JobManagement() {
                     aria-label="Clear search"
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-[#A1A1AA] transition hover:text-[#18181B]"
                   >
-                    <X size={15} />
+                    <X size={14} />
                   </button>
                 )}
               </div>
@@ -813,10 +868,8 @@ export default function JobManagement() {
               >
                 <option value="All">All Status</option>
                 <option value="Published">Published</option>
-                <option value="Active">Active</option>
                 <option value="Scheduled">Scheduled</option>
                 <option value="Draft">Draft</option>
-                <option value="Paused">Paused</option>
                 <option value="Closed">Closed</option>
               </FilterSelect>
 
@@ -824,7 +877,7 @@ export default function JobManagement() {
                 <button
                   type="button"
                   onClick={clearFilters}
-                  className="h-10 px-2 text-xs font-semibold text-[#52525B] transition hover:text-[#18181B]"
+                  className="h-10 px-2 text-[11px] font-semibold text-[#71717A] transition hover:text-[#1936B8]"
                 >
                   Clear filters
                 </button>
@@ -832,8 +885,9 @@ export default function JobManagement() {
             </div>
           </div>
 
-          <div className="mt-4 flex items-center gap-2 border-t border-[#F0F0F1] pt-4 text-xs text-[#71717A]">
-            <FileText size={14} className="text-[#A1A1AA]" />
+          {/* RESULT COUNT */}
+          <div className="mt-4 flex items-center gap-2 border-t border-[#F0F0F1] pt-4 text-[11px] text-[#71717A]">
+            <FileText size={13} className="text-[#A1A1AA]" />
 
             <span>
               Showing{" "}
@@ -849,65 +903,70 @@ export default function JobManagement() {
           </div>
         </div>
 
+        {/* ------------------------------------------ */}
         {/* LOADING STATE */}
+        {/* ------------------------------------------ */}
+
         {loading && (
-          <div className="divide-y divide-zinc-100">
+          <div className="divide-y divide-[#F0F0F1]">
             {[1, 2, 3].map((item) => (
               <div
                 key={item}
                 className="flex animate-pulse items-center gap-4 px-5 py-5 sm:px-6"
               >
-                {/* Company Logo */}
-                <div className="h-12 w-12 shrink-0 rounded-xl bg-zinc-200" />
+                <div className="h-11 w-11 shrink-0 rounded-xl bg-zinc-100" />
 
-                {/* Company Information */}
                 <div className="min-w-0 flex-1 space-y-2">
                   <div className="h-4 w-40 max-w-full rounded bg-zinc-200" />
                   <div className="h-3 w-56 max-w-full rounded bg-zinc-100" />
+
                   <div className="flex gap-2 pt-1">
                     <div className="h-5 w-20 rounded-md bg-zinc-100" />
                     <div className="h-5 w-16 rounded-md bg-zinc-100" />
                   </div>
                 </div>
 
-                {/* Posting Count */}
                 <div className="hidden w-20 space-y-2 md:block">
                   <div className="h-3 w-16 rounded bg-zinc-100" />
                   <div className="h-4 w-10 rounded bg-zinc-200" />
                 </div>
 
-                {/* Status */}
                 <div className="hidden w-20 md:block">
                   <div className="h-6 w-16 rounded-full bg-zinc-200" />
                 </div>
 
-                {/* Action */}
-                <div className="h-8 w-8 shrink-0 rounded-lg bg-zinc-100" />
+                <div className="h-9 w-9 shrink-0 rounded-xl bg-zinc-100" />
               </div>
             ))}
           </div>
         )}
 
+        {/* ------------------------------------------ */}
         {/* ERROR STATE */}
+        {/* ------------------------------------------ */}
+
         {!loading && error && (
           <div className="px-5 py-16 text-center">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-red-50 text-red-600">
               <CircleX size={21} />
             </div>
 
-            <p className="mt-3 text-sm font-medium text-red-600">{error}</p>
+            <p className="mt-3 text-[12px] font-medium text-red-600">{error}</p>
 
             <button
               type="button"
-              onClick={() => window.location.reload()}
-              className="mt-3 text-xs font-semibold text-[#18181B] hover:underline"
+              onClick={fetchCompanyJobs}
+              className="mt-3 text-[11px] font-semibold text-[#1936B8] hover:underline"
             >
               Try again
             </button>
           </div>
         )}
 
-        {/* SELECTED TAB LISTING */}
+        {/* ------------------------------------------ */}
+        {/* POSTING LIST */}
+        {/* ------------------------------------------ */}
+
         {!loading && !error && (
           <PostingList
             postings={filteredPostings}
@@ -927,10 +986,13 @@ export default function JobManagement() {
           />
         )}
 
-        {/* LISTING FOOTER */}
+        {/* ------------------------------------------ */}
+        {/* LIST FOOTER */}
+        {/* ------------------------------------------ */}
+
         {!loading && !error && (
           <div className="border-t border-[#E4E4E7] bg-[#FAFAFA] px-5 py-3.5 sm:px-6">
-            <p className="text-[11px] text-[#A1A1AA]">
+            <p className="text-[10px] text-[#A1A1AA]">
               {filteredPostings.length} {isJobTab ? "jobs" : "internships"}{" "}
               displayed
             </p>
@@ -938,7 +1000,10 @@ export default function JobManagement() {
         )}
       </section>
 
+      {/* -------------------------------------------- */}
       {/* CLOSE ACTION MENU WHEN CLICKING OUTSIDE */}
+      {/* -------------------------------------------- */}
+
       {openMenu !== null && (
         <button
           type="button"
@@ -948,14 +1013,19 @@ export default function JobManagement() {
         />
       )}
 
+      {/* -------------------------------------------- */}
       {/* PAGE FOOTER */}
-      <div className="flex flex-col justify-between gap-2 border-t border-[#E4E4E7] pt-4 sm:flex-row sm:items-center">
-        <p className="text-[11px] text-[#A1A1AA]">Recruitment workspace</p>
+      {/* -------------------------------------------- */}
 
-        <p className="text-[11px] text-[#A1A1AA]">
-          {regularJobs.length} Jobs · {internships.length} Internships
+      <footer className="flex flex-col justify-between gap-2 border-t border-[#E4E4E7] pt-4 sm:flex-row sm:items-center">
+        <p className="text-[10px] text-[#A1A1AA]">Recruitment workspace</p>
+
+        <p className="text-[10px] text-[#A1A1AA]">
+          {regularJobs.length} Jobs
+          <span className="mx-2 text-[#D4D4D8]">·</span>
+          {internships.length} Internships
         </p>
-      </div>
+      </footer>
     </div>
   );
 }

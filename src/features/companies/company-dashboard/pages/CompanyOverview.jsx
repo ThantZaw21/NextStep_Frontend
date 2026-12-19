@@ -11,14 +11,9 @@ import {
   MapPin,
   RefreshCw,
   Activity,
-  Clock3,
-  CheckCircle2,
-  TrendingUp,
   MoreHorizontal,
   ArrowUpRight as ExternalArrow,
-  CalendarCheck,
   CircleDot,
-  Search,
 } from "lucide-react";
 
 import axiosClient from "../../../../services/axios";
@@ -30,7 +25,7 @@ const JOBS_ENDPOINT = "/v1/company/jobs";
 
 // Theme
 const THEME = {
-  blue: "#3155D9",
+  blue: "#1936B8",
   cyan: "#0891B2",
   violet: "#8B5CF6",
   green: "#059669",
@@ -222,12 +217,22 @@ const buildStatusData = (applications) => {
 // SMALL COMPONENTS
 // --------------------------------------------------
 
-function BlackButton({ children, onClick, className = "" }) {
+function PrimaryButton({ children, onClick, className = "" }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#18181B] px-4 text-[12px] font-semibold text-white transition-all duration-200 hover:bg-[#333338] hover:shadow-lg hover:shadow-black/10 active:scale-[0.98] ${className}`}
+      className={`
+        inline-flex h-10 items-center justify-center gap-2
+        rounded-xl bg-[#1936B8] px-5
+        text-[12px] font-semibold text-white
+        shadow-[0_3px_10px_rgba(25,54,184,0.16)]
+        transition-all duration-200
+        hover:bg-[#142D99]
+        hover:shadow-[0_5px_16px_rgba(25,54,184,0.22)]
+        active:scale-[0.98]
+        ${className}
+      `}
     >
       {children}
     </button>
@@ -239,17 +244,17 @@ function SectionTitle({ eyebrow, title, description, action }) {
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div>
         {eyebrow && (
-          <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.13em] text-[#9A9DA8]">
+          <p className="mb-1.5 text-[9px] font-bold uppercase tracking-[1.5px] text-[#A1A1AA]">
             {eyebrow}
           </p>
         )}
 
-        <h2 className="text-[16px] font-bold tracking-tight text-[#20212A]">
+        <h2 className="text-[17px] font-bold tracking-[-0.5px] text-[#18181B]">
           {title}
         </h2>
 
         {description && (
-          <p className="mt-1 text-[11px] text-[#92949E]">{description}</p>
+          <p className="mt-1 text-[11px] text-[#71717A]">{description}</p>
         )}
       </div>
 
@@ -283,13 +288,13 @@ function LoadingRows({ count = 4 }) {
 function EmptyState({ icon: Icon, title, description }) {
   return (
     <div className="flex min-h-[230px] flex-col items-center justify-center px-6 text-center">
-      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F3F4F7] text-[#777B89]">
-        <Icon size={21} strokeWidth={1.6} />
+      <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#E9ECF5] bg-[#F5F7FC] text-[#1936B8]">
+        <Icon size={23} strokeWidth={1.6} />
       </div>
 
-      <h3 className="mt-4 text-[13px] font-bold text-[#30313B]">{title}</h3>
+      <h3 className="mt-4 text-[13px] font-bold text-[#27272A]">{title}</h3>
 
-      <p className="mt-1 max-w-[260px] text-[11px] leading-5 text-[#999BA5]">
+      <p className="mt-1 max-w-[260px] text-[11px] leading-5 text-[#71717A]">
         {description}
       </p>
     </div>
@@ -310,50 +315,56 @@ function StatCard({
   index,
 }) {
   return (
-    <div className="group relative overflow-hidden rounded-xl border border-[#E9E9EC] bg-white p-5 transition-all duration-300 hover:-translate-y-1 hover:border-[#D6D8DF] hover:shadow-[0_12px_30px_rgba(0,0,0,0.055)]">
-      {/* Colored top edge */}
-      <div
-        className="absolute left-0 right-0 top-0 h-[3px]"
-        style={{ background: color }}
-      />
-
-      <div className="flex items-start justify-between">
+    <div
+      className="
+        group relative overflow-hidden rounded-2xl
+        border border-[#E9E9ED] bg-white p-5
+        transition-all duration-200
+        hover:-translate-y-0.5
+        hover:border-[#D5DDF5]
+        hover:shadow-[0_8px_25px_rgba(24,24,27,0.045)]
+      "
+    >
+      <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[12px] font-medium text-[#858793]">{title}</p>
+          <p className="text-[11px] font-medium text-[#71717A]">{title}</p>
 
-          <h3 className="mt-4 text-[32px] font-bold leading-none tracking-tight text-[#20212A] tabular-nums">
+          <h3 className="mt-4 text-[31px] font-bold leading-none tracking-[-1.2px] text-[#18181B] tabular-nums">
             {value ?? 0}
           </h3>
 
-          <p className="mt-3 text-[10px] text-[#A0A1AA]">{description}</p>
+          <p className="mt-3 text-[10px] text-[#A1A1AA]">{description}</p>
         </div>
 
         <div
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-110"
-          style={{
-            color,
-            background,
-          }}
+          className="
+            flex h-11 w-11 shrink-0 items-center justify-center
+            rounded-xl transition-transform duration-200
+            group-hover:scale-105
+          "
+          style={{ color, background }}
         >
-          <Icon size={20} strokeWidth={1.8} />
+          <Icon size={20} strokeWidth={1.9} />
         </div>
       </div>
 
-      <div className="mt-5 flex items-center justify-between border-t border-[#F1F1F3] pt-3">
-        <span className="text-[10px] font-medium text-[#A0A1AA]">
+      <div className="mt-5 flex items-center justify-between border-t border-[#F0F0F2] pt-3">
+        <span className="text-[9px] font-medium text-[#A1A1AA]">
           Recruitment metric
         </span>
 
         <span
-          className="flex h-6 w-6 items-center justify-center rounded-lg text-[10px] font-bold"
-          style={{
-            color,
-            background,
-          }}
+          className="flex h-6 w-6 items-center justify-center rounded-lg text-[9px] font-bold"
+          style={{ color, background }}
         >
           0{index + 1}
         </span>
       </div>
+
+      <div
+        className="absolute bottom-0 left-0 h-[2px] w-0 transition-all duration-300 group-hover:w-full"
+        style={{ background: color }}
+      />
     </div>
   );
 }
@@ -373,73 +384,80 @@ function ActivityChart({ data, loading }) {
   );
 
   return (
-    <section className="h-full overflow-hidden rounded-xl border border-[#E8E8EC] bg-white">
+    <section className="h-full overflow-hidden rounded-2xl border border-[#E9E9ED] bg-white">
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#F0F0F2] px-5 py-5 sm:px-6">
         <div>
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EEF2FF] text-[#3155D9]">
-              <Activity size={16} />
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#1936B8]">
+              <Activity size={17} />
             </div>
 
-            <span className="text-[13px] font-bold text-[#292A33]">
-              Application activity
-            </span>
+            <div>
+              <h2 className="text-[13px] font-bold text-[#18181B]">
+                Application activity
+              </h2>
+              <p className="mt-0.5 text-[10px] text-[#A1A1AA]">
+                Recruitment performance
+              </p>
+            </div>
           </div>
 
-          <p className="mt-2 text-[11px] text-[#92949E]">
+          <p className="mt-3 text-[11px] text-[#71717A]">
             Daily application volume across the last seven days
           </p>
         </div>
 
-        <div className="rounded-lg border border-[#EAEAF0] px-3 py-2">
-          <p className="text-[9px] font-medium text-[#999BA5]">PERIOD</p>
-          <p className="mt-0.5 text-[11px] font-bold text-[#353640]">
+        <div className="rounded-xl border border-[#E9E9ED] bg-[#FAFAFB] px-3.5 py-2">
+          <p className="text-[9px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
+            Period
+          </p>
+          <p className="mt-1 text-[11px] font-bold text-[#3F3F46]">
             Last 7 days
           </p>
         </div>
       </div>
 
       {loading ? (
-        <div className="flex h-[310px] items-center justify-center text-xs text-[#999BA5]">
+        <div className="flex h-[310px] items-center justify-center text-xs text-[#71717A]">
           <RefreshCw size={15} className="mr-2 animate-spin" />
           Loading analytics...
         </div>
       ) : (
-        <div className="px-5 pb-5 pt-5 sm:px-6">
-          {/* Chart summary */}
-          <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+        <div className="px-5 pb-5 pt-6 sm:px-6">
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-[10px] font-medium text-[#999BA5]">
+              <p className="text-[10px] font-medium text-[#71717A]">
                 Total applications
               </p>
 
               <div className="mt-1 flex items-baseline gap-2">
-                <span className="text-[34px] font-bold leading-none tracking-tight text-[#20212A] tabular-nums">
+                <span className="text-[36px] font-bold leading-none tracking-[-1.5px] text-[#18181B] tabular-nums">
                   {total}
                 </span>
 
-                <span className="text-[10px] font-medium text-[#999BA5]">
+                <span className="text-[10px] font-medium text-[#A1A1AA]">
                   this week
                 </span>
               </div>
             </div>
 
-            <div className="text-right">
-              <p className="text-[10px] text-[#999BA5]">Busiest day</p>
+            <div className="rounded-xl bg-[#F5F7FC] px-3 py-2 text-right">
+              <p className="text-[9px] font-medium text-[#A1A1AA]">
+                Busiest day
+              </p>
 
-              <p className="mt-1 text-[12px] font-bold text-[#3155D9]">
+              <p className="mt-1 text-[12px] font-bold text-[#1936B8]">
                 {maximum > 0 ? peak.label : "No activity"}
               </p>
             </div>
           </div>
 
-          {/* Bar chart */}
           <div className="relative">
             <div className="absolute inset-0 flex flex-col justify-between pb-8">
               {[0, 1, 2, 3].map((line) => (
                 <div
                   key={line}
-                  className="w-full border-t border-dashed border-[#EDEEF2]"
+                  className="w-full border-t border-dashed border-[#E9E9ED]"
                 />
               ))}
             </div>
@@ -456,26 +474,41 @@ function ActivityChart({ data, loading }) {
                     key={item.key}
                     className="group relative flex h-full flex-col items-center justify-end"
                   >
-                    {/* Hover tooltip */}
-                    <div className="pointer-events-none absolute bottom-[calc(100%+5px)] z-20 mb-1 whitespace-nowrap rounded-lg bg-[#18181B] px-3 py-2 text-white opacity-0 shadow-xl transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100">
+                    {/* TOOLTIP */}
+                    <div
+                      className="
+                        pointer-events-none absolute bottom-[calc(100%+5px)]
+                        z-20 mb-1 whitespace-nowrap rounded-xl
+                        bg-[#18181B] px-3 py-2 text-white
+                        opacity-0 shadow-xl transition-all duration-200
+                        group-hover:translate-y-0 group-hover:opacity-100
+                      "
+                    >
                       <p className="text-[10px] font-medium text-white/60">
                         {item.fullDate}
                       </p>
+
                       <p className="mt-1 text-[12px] font-bold">
                         {item.count}{" "}
                         {item.count === 1 ? "application" : "applications"}
                       </p>
+
                       <div className="absolute -bottom-1 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 bg-[#18181B]" />
                     </div>
 
-                    {/* Bar */}
+                    {/* BAR */}
                     <div className="relative flex h-full w-full items-end justify-center pb-8">
                       <div
-                        className={`relative w-full max-w-[35px] overflow-hidden rounded-t-md transition-all duration-300 group-hover:brightness-110 ${
-                          isPeak
-                            ? "bg-gradient-to-t from-[#2442B9] to-[#7592FF]"
-                            : "bg-gradient-to-t from-[#C9D5FF] to-[#E5EBFF] group-hover:from-[#3155D9] group-hover:to-[#89A2FF]"
-                        }`}
+                        className={`
+                          relative w-full max-w-[36px] overflow-hidden
+                          rounded-t-md transition-all duration-300
+                          group-hover:brightness-110
+                          ${
+                            isPeak
+                              ? "bg-gradient-to-t from-[#1936B8] to-[#7390FA]"
+                              : "bg-gradient-to-t from-[#C8D4FF] to-[#E7EDFF] group-hover:from-[#1936B8] group-hover:to-[#89A2FF]"
+                          }
+                        `}
                         style={{
                           height: `${height}%`,
                           minHeight: item.count > 0 ? "9px" : "3px",
@@ -483,13 +516,13 @@ function ActivityChart({ data, loading }) {
                       />
                     </div>
 
-                    {/* Date label */}
+                    {/* DAY */}
                     <div className="absolute bottom-0 flex w-full justify-center">
                       <span
                         className={`text-[10px] ${
                           index === 6
-                            ? "font-bold text-[#3155D9]"
-                            : "font-medium text-[#999BA5]"
+                            ? "font-bold text-[#1936B8]"
+                            : "font-medium text-[#71717A]"
                         }`}
                       >
                         {item.label}
@@ -501,16 +534,15 @@ function ActivityChart({ data, loading }) {
             </div>
           </div>
 
-          {/* Footer */}
-          <div className="mt-4 flex items-center justify-between border-t border-[#F0F0F2] pt-4">
+          <div className="mt-5 flex items-center justify-between border-t border-[#F0F0F2] pt-4">
             <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-[#3155D9]" />
-              <span className="text-[10px] text-[#92949E]">
+              <span className="h-2 w-2 rounded-full bg-[#1936B8]" />
+              <span className="text-[10px] text-[#71717A]">
                 Applications received
               </span>
             </div>
 
-            <span className="text-[10px] font-medium text-[#A1A2AB]">
+            <span className="text-[10px] font-medium text-[#A1A1AA]">
               Hover over bars for details
             </span>
           </div>
@@ -554,31 +586,35 @@ function StatusChart({ data, loading }) {
     : "#EDEEF2";
 
   return (
-    <section className="h-full overflow-hidden rounded-xl border border-[#E8E8EC] bg-white">
+    <section className="h-full overflow-hidden rounded-2xl border border-[#E9E9ED] bg-white">
       <div className="border-b border-[#F0F0F2] px-5 py-5 sm:px-6">
-        <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F3EEFF] text-[#8B5CF6]">
-            <CircleDot size={16} />
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F3EEFF] text-[#8B5CF6]">
+            <CircleDot size={17} />
           </div>
 
-          <span className="text-[13px] font-bold text-[#292A33]">
-            Application status
-          </span>
+          <div>
+            <h2 className="text-[13px] font-bold text-[#18181B]">
+              Application status
+            </h2>
+            <p className="mt-0.5 text-[10px] text-[#A1A1AA]">
+              Candidate distribution
+            </p>
+          </div>
         </div>
 
-        <p className="mt-2 text-[11px] text-[#92949E]">
+        <p className="mt-3 text-[11px] text-[#71717A]">
           Distribution of candidate applications
         </p>
       </div>
 
       {loading ? (
-        <div className="flex h-[310px] items-center justify-center text-xs text-[#999BA5]">
+        <div className="flex h-[310px] items-center justify-center text-xs text-[#71717A]">
           <RefreshCw size={15} className="mr-2 animate-spin" />
           Loading status...
         </div>
       ) : (
         <div className="px-5 py-6 sm:px-6">
-          {/* Donut */}
           <div className="relative mx-auto flex h-[175px] w-[175px] items-center justify-center">
             <div
               className="h-full w-full rounded-full transition-all duration-300"
@@ -589,26 +625,25 @@ function StatusChart({ data, loading }) {
             />
 
             <div className="absolute inset-[19px] flex flex-col items-center justify-center rounded-full bg-white">
-              <span className="text-[31px] font-bold tracking-tight text-[#20212A] tabular-nums">
+              <span className="text-[31px] font-bold tracking-tight text-[#18181B] tabular-nums">
                 {activeStatus ? activeStatus.count : total}
               </span>
 
-              <span className="mt-0.5 text-[10px] font-medium text-[#92949E]">
+              <span className="mt-0.5 text-[10px] font-medium text-[#71717A]">
                 {activeStatus ? activeStatus.label : "Total applications"}
               </span>
 
               {activeStatus && (
-                <span className="mt-1 text-[10px] font-semibold text-[#3155D9]">
+                <span className="mt-1 text-[10px] font-semibold text-[#1936B8]">
                   {Math.round((activeStatus.count / total) * 100)}%
                 </span>
               )}
             </div>
           </div>
 
-          {/* Legend */}
           <div className="mt-7 space-y-1">
             {segments.length === 0 ? (
-              <p className="py-4 text-center text-[11px] text-[#92949E]">
+              <p className="py-4 text-center text-[11px] text-[#71717A]">
                 No application status data available.
               </p>
             ) : (
@@ -628,9 +663,12 @@ function StatusChart({ data, loading }) {
                         current === item.status ? null : item.status,
                       )
                     }
-                    className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left transition-all ${
-                      active ? "bg-[#F4F5F8]" : "hover:bg-[#FAFAFB]"
-                    }`}
+                    className={`
+                      flex w-full items-center justify-between
+                      rounded-lg px-2.5 py-2 text-left
+                      transition-all
+                      ${active ? "bg-[#EEF2FF]" : "hover:bg-[#FAFAFB]"}
+                    `}
                   >
                     <span className="flex min-w-0 items-center gap-2.5">
                       <span
@@ -638,17 +676,17 @@ function StatusChart({ data, loading }) {
                         style={{ background: item.color }}
                       />
 
-                      <span className="truncate text-[11px] font-medium text-[#666977]">
+                      <span className="truncate text-[11px] font-medium text-[#52525B]">
                         {item.label}
                       </span>
                     </span>
 
                     <span className="flex shrink-0 items-center gap-3">
-                      <span className="text-[11px] font-bold text-[#30313B] tabular-nums">
+                      <span className="text-[11px] font-bold text-[#27272A] tabular-nums">
                         {item.count}
                       </span>
 
-                      <span className="w-8 text-right text-[10px] text-[#A0A1AA] tabular-nums">
+                      <span className="w-8 text-right text-[10px] text-[#A1A1AA] tabular-nums">
                         {Math.round(item.percentage)}%
                       </span>
                     </span>
@@ -658,7 +696,7 @@ function StatusChart({ data, loading }) {
             )}
           </div>
 
-          <p className="mt-4 border-t border-[#F0F0F2] pt-3 text-center text-[10px] text-[#A1A2AB]">
+          <p className="mt-4 border-t border-[#F0F0F2] pt-3 text-center text-[10px] text-[#A1A1AA]">
             Hover or select a status to inspect its share
           </p>
         </div>
@@ -673,20 +711,20 @@ function StatusChart({ data, loading }) {
 
 function RecentApplications({ applications, loading, navigate }) {
   return (
-    <section className="overflow-hidden rounded-xl border border-[#E8E8EC] bg-white">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EEEEF1] px-5 py-5 sm:px-6">
+    <section className="overflow-hidden rounded-2xl border border-[#E9E9ED] bg-white">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F0F0F2] px-5 py-5 sm:px-6">
         <div>
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EEF2FF] text-[#3155D9]">
-              <Users size={16} />
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#1936B8]">
+              <Users size={17} />
             </div>
 
-            <h2 className="text-[14px] font-bold text-[#292A33]">
+            <h2 className="text-[14px] font-bold text-[#18181B]">
               Recent applications
             </h2>
           </div>
 
-          <p className="mt-2 text-[11px] text-[#92949E]">
+          <p className="mt-2 text-[11px] text-[#71717A]">
             The latest candidates applying to your jobs
           </p>
         </div>
@@ -694,7 +732,15 @@ function RecentApplications({ applications, loading, navigate }) {
         <button
           type="button"
           onClick={() => navigate("/company/applicants")}
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E7E7EA] px-3 text-[10px] font-semibold text-[#555660] transition hover:border-[#18181B] hover:bg-[#18181B] hover:text-white"
+          className="
+            inline-flex h-9 items-center gap-1.5
+            rounded-lg border border-[#E9E9ED]
+            bg-white px-3 text-[10px] font-semibold
+            text-[#52525B] transition
+            hover:border-[#C9D3F5]
+            hover:bg-[#F4F6FF]
+            hover:text-[#1936B8]
+          "
         >
           View all
           <ExternalArrow size={13} />
@@ -711,18 +757,17 @@ function RecentApplications({ applications, loading, navigate }) {
         />
       ) : (
         <>
-          {/* Table header */}
           <div className="hidden grid-cols-[minmax(0,1.5fr)_minmax(0,1.3fr)_auto_auto] items-center gap-4 bg-[#FAFAFB] px-6 py-3 md:grid">
-            <span className="text-[9px] font-bold uppercase tracking-wider text-[#A1A2AB]">
+            <span className="text-[9px] font-bold uppercase tracking-wider text-[#A1A1AA]">
               Candidate
             </span>
-            <span className="text-[9px] font-bold uppercase tracking-wider text-[#A1A2AB]">
+            <span className="text-[9px] font-bold uppercase tracking-wider text-[#A1A1AA]">
               Position
             </span>
-            <span className="text-[9px] font-bold uppercase tracking-wider text-[#A1A2AB]">
+            <span className="text-[9px] font-bold uppercase tracking-wider text-[#A1A1AA]">
               Status
             </span>
-            <span className="text-[9px] font-bold uppercase tracking-wider text-[#A1A2AB]">
+            <span className="text-[9px] font-bold uppercase tracking-wider text-[#A1A1AA]">
               Applied
             </span>
           </div>
@@ -747,40 +792,48 @@ function RecentApplications({ applications, loading, navigate }) {
               return (
                 <div
                   key={application.id ?? index}
-                  className="grid grid-cols-1 items-center gap-3 px-5 py-4 transition-colors hover:bg-[#FAFAFB] md:grid-cols-[minmax(0,1.5fr)_minmax(0,1.3fr)_auto_auto] md:gap-4 md:px-6"
+                  className="
+                    grid grid-cols-1 items-center gap-3
+                    px-5 py-4 transition-colors
+                    hover:bg-[#FAFBFD]
+                    md:grid-cols-[minmax(0,1.5fr)_minmax(0,1.3fr)_auto_auto]
+                    md:gap-4 md:px-6
+                  "
                 >
-                  {/* Candidate */}
                   <div className="flex min-w-0 items-center gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DDE4FF] bg-[#F0F3FF] text-[11px] font-bold text-[#3155D9]">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DDE4FF] bg-[#F0F3FF] text-[11px] font-bold text-[#1936B8]">
                       {getInitials(name)}
                     </div>
 
                     <div className="min-w-0">
-                      <p className="truncate text-[11px] font-bold text-[#30313B]">
+                      <p className="truncate text-[11px] font-bold text-[#27272A]">
                         {name}
                       </p>
 
-                      <p className="mt-1 truncate text-[10px] text-[#A0A1AA]">
+                      <p className="mt-1 truncate text-[10px] text-[#A1A1AA]">
                         {email || "Candidate"}
                       </p>
                     </div>
                   </div>
 
-                  {/* Position */}
                   <div className="min-w-0 md:block">
-                    <p className="text-[9px] font-semibold uppercase tracking-wide text-[#A1A2AB] md:hidden">
+                    <p className="text-[9px] font-semibold uppercase tracking-wide text-[#A1A1AA] md:hidden">
                       Applied for
                     </p>
 
-                    <p className="mt-1 truncate text-[11px] font-medium text-[#686A75] md:mt-0">
+                    <p className="mt-1 truncate text-[11px] font-medium text-[#52525B] md:mt-0">
                       {jobTitle}
                     </p>
                   </div>
 
-                  {/* Status */}
                   <div>
                     <span
-                      className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[9px] font-bold ${getStatusStyle(status)}`}
+                      className={`
+                        inline-flex items-center gap-1.5
+                        rounded-lg border px-2.5 py-1.5
+                        text-[9px] font-bold
+                        ${getStatusStyle(status)}
+                      `}
                     >
                       <span
                         className="h-1.5 w-1.5 rounded-full"
@@ -792,13 +845,12 @@ function RecentApplications({ applications, loading, navigate }) {
                     </span>
                   </div>
 
-                  {/* Date */}
                   <div className="text-left md:text-right">
-                    <p className="text-[9px] font-medium text-[#A1A2AB] md:hidden">
+                    <p className="text-[9px] font-medium text-[#A1A1AA] md:hidden">
                       Applied
                     </p>
 
-                    <p className="mt-1 text-[10px] font-medium text-[#858793] md:mt-0">
+                    <p className="mt-1 text-[10px] font-medium text-[#71717A] md:mt-0">
                       {formatDate(
                         application.applied_at ?? application.created_at,
                       )}
@@ -811,15 +863,15 @@ function RecentApplications({ applications, loading, navigate }) {
         </>
       )}
 
-      <div className="flex items-center justify-between border-t border-[#EEEEF1] bg-[#FAFAFB] px-5 py-3.5 sm:px-6">
-        <span className="text-[10px] text-[#999BA5]">
+      <div className="flex items-center justify-between border-t border-[#F0F0F2] bg-[#FAFAFB] px-5 py-3.5 sm:px-6">
+        <span className="text-[10px] text-[#71717A]">
           Showing {applications.length} recent applications
         </span>
 
         <button
           type="button"
           onClick={() => navigate("/company/applicants")}
-          className="inline-flex items-center gap-1 text-[10px] font-bold text-[#30313B] transition hover:text-[#3155D9]"
+          className="inline-flex items-center gap-1 text-[10px] font-bold text-[#52525B] transition hover:text-[#1936B8]"
         >
           Manage applicants
           <ChevronRight size={13} />
@@ -835,20 +887,20 @@ function RecentApplications({ applications, loading, navigate }) {
 
 function ActiveJobs({ jobs, loading, navigate }) {
   return (
-    <section className="overflow-hidden rounded-xl border border-[#E8E8EC] bg-white">
-      <div className="flex items-center justify-between gap-3 border-b border-[#EEEEF1] px-5 py-5">
+    <section className="overflow-hidden rounded-2xl border border-[#E9E9ED] bg-white">
+      <div className="flex items-center justify-between gap-3 border-b border-[#F0F0F2] px-5 py-5">
         <div>
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EAF7F1] text-[#059669]">
-              <BriefcaseBusiness size={16} />
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EAF7F1] text-[#059669]">
+              <BriefcaseBusiness size={17} />
             </div>
 
-            <h2 className="text-[14px] font-bold text-[#292A33]">
+            <h2 className="text-[14px] font-bold text-[#18181B]">
               Active jobs
             </h2>
           </div>
 
-          <p className="mt-2 text-[11px] text-[#92949E]">
+          <p className="mt-2 text-[11px] text-[#71717A]">
             Currently published positions
           </p>
         </div>
@@ -857,9 +909,14 @@ function ActiveJobs({ jobs, loading, navigate }) {
           type="button"
           onClick={() => navigate("/company/jobs")}
           title="Manage jobs"
-          className="flex h-8 w-8 items-center justify-center rounded-lg text-[#858793] transition hover:bg-[#F1F2F5] hover:text-[#18181B]"
+          className="
+            flex h-9 w-9 items-center justify-center
+            rounded-xl text-[#71717A]
+            transition hover:bg-[#EEF2FF]
+            hover:text-[#1936B8]
+          "
         >
-          <MoreHorizontal size={18} />
+          <MoreHorizontal size={19} />
         </button>
       </div>
 
@@ -873,7 +930,7 @@ function ActiveJobs({ jobs, loading, navigate }) {
         />
       ) : (
         <div className="divide-y divide-[#F0F0F2]">
-          {jobs.map((job, index) => {
+          {jobs.slice(0, 4).map((job, index) => {
             const applicantCount =
               job.applications_count ??
               job.applicants_count ??
@@ -883,41 +940,50 @@ function ActiveJobs({ jobs, loading, navigate }) {
             return (
               <div
                 key={job.id ?? index}
-                className="group px-5 py-5 transition-colors hover:bg-[#FAFAFB]"
+                className="group px-5 py-5 transition-colors hover:bg-[#FAFBFD]"
               >
                 <div className="flex items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F0F3FF] text-[#3155D9] transition group-hover:bg-[#3155D9] group-hover:text-white">
+                  <div
+                    className="
+                      flex h-10 w-10 shrink-0 items-center
+                      justify-center rounded-xl
+                      bg-[#F0F3FF] text-[#1936B8]
+                      transition group-hover:bg-[#1936B8]
+                      group-hover:text-white
+                    "
+                  >
                     <BriefcaseBusiness size={17} />
                   </div>
 
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-2">
-                      <h3 className="min-w-0 text-[12px] font-bold leading-5 text-[#30313B]">
+                      <h3 className="min-w-0 text-[12px] font-bold leading-5 text-[#27272A]">
                         {job.title ?? "Untitled job"}
                       </h3>
 
-                      <span className="flex shrink-0 items-center gap-1 rounded-md bg-[#EAF7F1] px-2 py-1 text-[9px] font-bold text-[#059669]">
+                      {/* PUBLISHED STATUS */}
+                      <span className="flex shrink-0 items-center gap-1.5 rounded-md bg-[#EAF7F1] px-2.5 py-1 text-[9px] font-semibold text-[#059669]">
                         <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
-                        Live
+                        Published
                       </span>
                     </div>
 
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       {job.location && (
-                        <span className="flex items-center gap-1 text-[10px] text-[#92949E]">
+                        <span className="flex items-center gap-1 text-[10px] text-[#71717A]">
                           <MapPin size={11} />
                           {job.location}
                         </span>
                       )}
 
                       {job.job_type?.name && (
-                        <span className="rounded-md bg-[#F2F3F6] px-2 py-1 text-[9px] font-medium text-[#737580]">
+                        <span className="rounded-md bg-[#F4F4F5] px-2 py-1 text-[9px] font-medium text-[#52525B]">
                           {job.job_type.name}
                         </span>
                       )}
 
                       {job.type && (
-                        <span className="rounded-md bg-[#F2F3F6] px-2 py-1 text-[9px] font-medium text-[#737580]">
+                        <span className="rounded-md bg-[#F4F4F5] px-2 py-1 text-[9px] font-medium text-[#52525B]">
                           {job.type}
                         </span>
                       )}
@@ -925,14 +991,14 @@ function ActiveJobs({ jobs, loading, navigate }) {
                   </div>
                 </div>
 
-                {/* Job footer */}
+                {/* APPLICANT COUNT */}
                 <div className="mt-4 flex items-center justify-between border-t border-[#F0F0F2] pt-3">
-                  <span className="flex items-center gap-1.5 text-[10px] text-[#92949E]">
+                  <span className="flex items-center gap-1.5 text-[10px] text-[#71717A]">
                     <Users size={13} />
                     Applicants
                   </span>
 
-                  <span className="text-[12px] font-bold text-[#30313B] tabular-nums">
+                  <span className="text-[12px] font-bold text-[#27272A] tabular-nums">
                     {applicantCount}
                   </span>
                 </div>
@@ -942,10 +1008,17 @@ function ActiveJobs({ jobs, loading, navigate }) {
         </div>
       )}
 
+      {/* FOOTER */}
       <button
         type="button"
         onClick={() => navigate("/company/jobs")}
-        className="flex w-full items-center justify-center gap-2 border-t border-[#EEEEF1] bg-[#FAFAFB] px-5 py-4 text-[10px] font-bold text-[#555660] transition hover:bg-[#18181B] hover:text-white"
+        className="
+          flex w-full items-center justify-center gap-2
+          border-t border-[#F0F0F2] bg-[#FAFAFB]
+          px-5 py-4 text-[10px] font-bold
+          text-[#52525B] transition
+          hover:bg-[#F0F3FF] hover:text-[#1936B8]
+        "
       >
         View all job postings
         <ArrowUpRight size={13} />
@@ -1057,46 +1130,58 @@ export default function CompanyOverview() {
   return (
     <div className="mx-auto w-full max-w-[1600px] space-y-8">
       {/* ------------------------------------------ */}
-      {/* PAGE HEADER */}
+      {/* PAGE HEADER                                */}
       {/* ------------------------------------------ */}
 
-      <header className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+      <header className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
         <div>
-          <div className="mb-3 flex items-center gap-2 text-[10px] font-semibold text-[#A0A1AA]">
+          <div className="mb-3 flex items-center gap-2 text-[10px] font-medium text-[#A1A1AA]">
             <span>Company workspace</span>
             <ChevronRight size={12} />
-            <span className="text-[#30313B]">Overview</span>
+            <span className="font-semibold text-[#1936B8]">Overview</span>
           </div>
 
-          <h1 className="text-[27px] font-bold tracking-tight text-[#18181B] sm:text-[30px]">
+          <h1 className="text-[27px] font-bold tracking-[-1px] text-[#18181B] sm:text-[30px]">
             Dashboard overview
           </h1>
 
-          <p className="mt-2 text-[12px] text-[#898B95]">
+          <p className="mt-2 text-[12px] text-[#71717A]">
             Your recruitment activity, candidates and job performance in one
             place.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           <button
             type="button"
             onClick={fetchDashboardData}
             disabled={loading}
             title="Refresh dashboard"
-            className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#E5E5E8] bg-white text-[#666873] transition hover:border-[#18181B] hover:bg-[#18181B] hover:text-white disabled:opacity-50"
+            className="
+              flex h-10 w-10 items-center justify-center
+              rounded-xl border border-[#E9E9ED]
+              bg-white text-[#52525B]
+              transition-all duration-200
+              hover:border-[#D5DDF5]
+              hover:bg-[#F0F3FF]
+              hover:text-[#1936B8]
+              disabled:opacity-50
+            "
           >
             <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
           </button>
 
-          <BlackButton onClick={() => navigate("/company/jobs/create")}>
-            <Plus size={15} />
+          <PrimaryButton onClick={() => navigate("/company/jobs/create")}>
+            <Plus size={16} />
             Post a Job
-          </BlackButton>
+          </PrimaryButton>
         </div>
       </header>
 
-      {/* ERROR */}
+      {/* ------------------------------------------ */}
+      {/* ERROR MESSAGE                              */}
+      {/* ------------------------------------------ */}
+
       {error && (
         <div className="flex flex-col justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[12px] text-red-700 sm:flex-row sm:items-center">
           <span>{error}</span>
@@ -1113,23 +1198,29 @@ export default function CompanyOverview() {
       )}
 
       {/* ------------------------------------------ */}
-      {/* STATISTICS GRID */}
+      {/* STATISTICS                                 */}
       {/* ------------------------------------------ */}
 
       <section>
-        <SectionTitle
-          eyebrow="At a glance"
-          title="Recruitment performance"
-          description="Key metrics from your company workspace"
-        />
+        <div className="mb-4 flex items-center justify-between">
+          <SectionTitle
+            title="Recruitment overview"
+            description="A quick look at your company's recruitment performance"
+          />
 
-        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <span className="hidden items-center gap-1.5 rounded-lg border border-[#E9E9ED] bg-white px-3 py-2 text-[10px] font-medium text-[#71717A] sm:flex">
+            <Activity size={12} className="text-[#1936B8]" />
+            Live overview
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard
             index={0}
             title="Active Jobs"
             value={stats.active_jobs}
             icon={BriefcaseBusiness}
-            color="#3155D9"
+            color="#1936B8"
             background="#EEF2FF"
             description="Currently published positions"
           />
@@ -1167,13 +1258,13 @@ export default function CompanyOverview() {
       </section>
 
       {/* ------------------------------------------ */}
-      {/* ANALYTICS GRID */}
+      {/* ANALYTICS                                  */}
       {/* ------------------------------------------ */}
 
       <section>
         <div className="mb-4">
           <SectionTitle
-            eyebrow="Data & insights"
+            eyebrow="DATA & INSIGHTS"
             title="Recruitment analytics"
             description="Understand candidate activity and application progress"
           />
@@ -1191,13 +1282,13 @@ export default function CompanyOverview() {
       </section>
 
       {/* ------------------------------------------ */}
-      {/* MANAGEMENT GRID */}
+      {/* MANAGEMENT                                 */}
       {/* ------------------------------------------ */}
 
       <section>
         <div className="mb-4">
           <SectionTitle
-            eyebrow="Workspace management"
+            eyebrow="WORKSPACE MANAGEMENT"
             title="Candidates & job postings"
             description="Stay up to date with your latest recruitment activities"
           />
@@ -1223,13 +1314,15 @@ export default function CompanyOverview() {
       </section>
 
       {/* ------------------------------------------ */}
-      {/* BOTTOM FOOTER */}
+      {/* FOOTER                                     */}
       {/* ------------------------------------------ */}
 
-      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E9E9EC] py-4">
-        <p className="text-[10px] text-[#A1A2AB]">NextStep Company Workspace</p>
+      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E9E9ED] py-4">
+        <p className="text-[10px] font-medium text-[#A1A1AA]">
+          NextStep Company Workspace
+        </p>
 
-        <div className="flex items-center gap-2 text-[10px] text-[#92949E]">
+        <div className="flex items-center gap-2 text-[10px] text-[#71717A]">
           <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
           Dashboard data loaded from your workspace
         </div>

@@ -114,7 +114,7 @@ function SectionHeader({ title, description }) {
 function ProfileSection({ children, className = "" }) {
   return (
     <section
-      className={`rounded-xl border border-[#E4E4E7] bg-white p-4 sm:p-5 ${className}`}
+      className={`rounded-xl border border-[#E4E4E7] bg-white p-4 transition-colors sm:p-5 ${className}`}
     >
       {children}
     </section>
@@ -125,14 +125,14 @@ function ProfileSection({ children, className = "" }) {
 function OverviewItem({ icon: Icon, label, value }) {
   return (
     <div className="flex min-w-0 items-start gap-3">
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F4F4F5] text-[#71717A]">
-        <Icon size={15} strokeWidth={1.8} />
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F4F4F5] text-[#52525B]">
+        <Icon size={16} strokeWidth={1.8} />
       </div>
 
-      <div className="min-w-0">
-        <p className="text-[11px] text-[#A1A1AA]">{label}</p>
+      <div className="min-w-0 pt-0.5">
+        <p className="text-[11px] font-medium text-[#A1A1AA]">{label}</p>
 
-        <p className="mt-1 break-words text-[13px] font-medium text-[#3F3F46]">
+        <p className="mt-1 break-words text-[13px] font-medium text-[#27272A]">
           {value || "Not provided"}
         </p>
       </div>
@@ -390,7 +390,7 @@ export default function CompanyProfile() {
   };
 
   const inputClass =
-    "w-full h-10 rounded-lg border border-[#E4E4E7] bg-white px-3 text-[13px] text-[#18181B] outline-none transition placeholder:text-[#A1A1AA] hover:border-[#D4D4D8] focus:border-[#2563EB] focus:ring-2 focus:ring-blue-100 disabled:bg-[#FAFAFA] disabled:text-[#71717A]";
+    "w-full h-10 rounded-lg border border-[#E4E4E7] bg-white px-3 text-[13px] text-[#18181B] outline-none transition placeholder:text-[#A1A1AA] hover:border-[#A1A1AA] focus:border-[#1936B8] focus:ring-2 focus:ring-[#1936B8]/10 disabled:bg-[#FAFAFA] disabled:text-[#71717A]";
 
   const labelClass = "mb-1.5 block text-[11px] font-semibold text-[#52525B]";
 
@@ -421,27 +421,26 @@ export default function CompanyProfile() {
   // Loading state.
   if (loading) {
     return (
-      <div className="mx-auto w-full max-w-[1600px] space-y-5">
+      <div className="mx-auto w-full max-w-[1600px] space-y-6 pb-8">
         {/* PAGE HEADER */}
-        {/* Page Header */}
         <div className="space-y-2">
-          <div className="h-3 w-32 rounded bg-zinc-200" />
-          <div className="h-7 w-48 rounded bg-zinc-200" />
-          <div className="h-4 w-72 max-w-full rounded bg-zinc-100" />
+          <div className="h-3 w-32 animate-pulse rounded bg-[#E4E4E7]" />
+          <div className="h-7 w-48 animate-pulse rounded bg-[#E4E4E7]" />
+          <div className="h-4 w-72 max-w-full animate-pulse rounded bg-[#F4F4F5]" />
         </div>
 
         {/* Company Identity */}
-        <div className="rounded-xl border border-zinc-200 bg-white p-5">
+        <div className="rounded-xl border border-[#E4E4E7] bg-white p-5">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-            <div className="h-20 w-20 shrink-0 rounded-xl bg-zinc-200" />
+            <div className="h-20 w-20 shrink-0 animate-pulse rounded-xl bg-[#F4F4F5]" />
 
             <div className="flex-1 space-y-3">
-              <div className="h-5 w-48 max-w-full rounded bg-zinc-200" />
-              <div className="h-3 w-64 max-w-full rounded bg-zinc-100" />
-              <div className="h-3 w-40 rounded bg-zinc-100" />
+              <div className="h-5 w-48 max-w-full animate-pulse rounded bg-[#E4E4E7]" />
+              <div className="h-3 w-64 max-w-full animate-pulse rounded bg-[#F4F4F5]" />
+              <div className="h-3 w-40 animate-pulse rounded bg-[#F4F4F5]" />
             </div>
 
-            <div className="h-10 w-28 rounded-lg bg-zinc-200" />
+            <div className="h-10 w-28 animate-pulse rounded-lg bg-[#F4F4F5]" />
           </div>
         </div>
 
@@ -452,15 +451,15 @@ export default function CompanyProfile() {
             {[1, 2, 3].map((item) => (
               <div
                 key={item}
-                className="rounded-xl border border-zinc-200 bg-white p-5"
+                className="rounded-xl border border-[#E4E4E7] bg-white p-5"
               >
-                <div className="mb-5 h-5 w-36 rounded bg-zinc-200" />
+                <div className="mb-5 h-5 w-36 animate-pulse rounded bg-[#E4E4E7]" />
 
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                   {[1, 2, 3, 4].map((field) => (
                     <div key={field} className="space-y-2">
-                      <div className="h-3 w-24 rounded bg-zinc-100" />
-                      <div className="h-10 w-full rounded-lg bg-zinc-100" />
+                      <div className="h-3 w-24 animate-pulse rounded bg-[#F4F4F5]" />
+                      <div className="h-10 w-full animate-pulse rounded-lg bg-[#F4F4F5]" />
                     </div>
                   ))}
                 </div>
@@ -473,14 +472,14 @@ export default function CompanyProfile() {
             {[1, 2].map((item) => (
               <div
                 key={item}
-                className="rounded-xl border border-zinc-200 bg-white p-5"
+                className="rounded-xl border border-[#E4E4E7] bg-white p-5"
               >
-                <div className="mb-5 h-5 w-32 rounded bg-zinc-200" />
+                <div className="mb-5 h-5 w-32 animate-pulse rounded bg-[#E4E4E7]" />
                 <div className="space-y-4">
                   {[1, 2, 3].map((field) => (
                     <div key={field} className="space-y-2">
-                      <div className="h-3 w-24 rounded bg-zinc-100" />
-                      <div className="h-4 w-full rounded bg-zinc-200" />
+                      <div className="h-3 w-24 animate-pulse rounded bg-[#F4F4F5]" />
+                      <div className="h-4 w-full animate-pulse rounded bg-[#E4E4E7]" />
                     </div>
                   ))}
                 </div>
@@ -510,7 +509,7 @@ export default function CompanyProfile() {
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="mt-5 inline-flex h-9 items-center justify-center rounded-lg bg-[#18181B] px-4 text-xs font-semibold text-white transition hover:bg-[#27272A]"
+            className="mt-5 inline-flex h-9 items-center justify-center rounded-lg bg-[#1936B8] px-4 text-xs font-semibold text-white transition hover:bg-[#142C96]"
           >
             Try Again
           </button>
@@ -520,7 +519,7 @@ export default function CompanyProfile() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] space-y-5">
+    <div className="mx-auto w-full max-w-[1600px] space-y-6 pb-8">
       {toast && (
         <Toast
           message={toast.message}
@@ -528,13 +527,14 @@ export default function CompanyProfile() {
           onClose={() => setToast(null)}
         />
       )}
+
       {/* PAGE HEADER */}
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div className="min-w-0">
-          <div className="mb-1.5 flex items-center gap-2 text-xs font-medium text-zinc-400">
+          <div className="mb-2 flex items-center gap-2 text-xs font-medium text-[#A1A1AA]">
             <span>Workspace</span>
-            <ChevronRight size={13} className="text-zinc-300" />
-            <span className="text-zinc-600">Company Profile</span>
+            <ChevronRight size={13} className="text-[#D4D4D8]" />
+            <span className="text-[#52525B]">Company Profile</span>
           </div>
 
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -542,13 +542,12 @@ export default function CompanyProfile() {
               Manage Company Profile
             </h1>
 
-            <p className="text-sm text-zinc-500">
+            <p className="text-sm text-[#71717A]">
               Manage your company information and presence.{" "}
             </p>
           </div>
         </div>
 
-        {/* Move your existing Edit Profile button here */}
         {!isEditing && (
           <button
             type="button"
@@ -557,7 +556,7 @@ export default function CompanyProfile() {
               setSaveError("");
               setIsEditing(true);
             }}
-            className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-[#18181B] px-4 text-xs font-semibold text-white transition hover:bg-[#27272A]"
+            className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-[#1936B8] px-4 text-xs font-semibold text-white transition hover:bg-[#142C96] focus:outline-none focus:ring-2 focus:ring-[#1936B8]/20 focus:ring-offset-2"
           >
             <Pencil size={14} />
             Edit Profile
@@ -645,7 +644,7 @@ export default function CompanyProfile() {
                     href={profile.website}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 text-[#2563EB] hover:underline"
+                    className="inline-flex items-center gap-1.5 text-[#1936B8] transition hover:text-[#142C96] hover:underline"
                   >
                     <Globe size={13} />
                     Website
@@ -656,8 +655,10 @@ export default function CompanyProfile() {
           </div>
 
           <div className="flex shrink-0 flex-col items-start gap-1 sm:items-end">
-            <span className="text-[10px] text-[#A1A1AA]">Company ID</span>
-            <span className="text-xs font-medium tabular-nums text-[#52525B]">
+            <span className="text-[10px] font-medium text-[#A1A1AA]">
+              Company ID
+            </span>
+            <span className="text-xs font-semibold tabular-nums text-[#52525B]">
               #{companyId}
             </span>
           </div>
@@ -674,7 +675,7 @@ export default function CompanyProfile() {
             )}
 
             {uploadingLogo && (
-              <p className="flex items-center gap-2 text-xs text-[#2563EB]">
+              <p className="flex items-center gap-2 text-xs text-[#1936B8]">
                 <LoaderCircle size={14} className="animate-spin" />
                 Uploading company logo...
               </p>
@@ -702,14 +703,14 @@ export default function CompanyProfile() {
             </p>
           </div>
 
-          <span className="text-base font-semibold tabular-nums text-[#18181B]">
+          <span className="text-base font-semibold tabular-nums text-[#1936B8]">
             {completion}%
           </span>
         </div>
 
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#F0F0F1]">
           <div
-            className="h-full rounded-full bg-[#2563EB] transition-all duration-500"
+            className="h-full rounded-full bg-[#1936B8] transition-all duration-500"
             style={{ width: `${completion}%` }}
           />
         </div>
@@ -836,7 +837,7 @@ export default function CompanyProfile() {
                 rows={5}
                 value={profile.description}
                 onChange={(e) => updateField("description", e.target.value)}
-                className="w-full resize-y rounded-lg border border-[#E4E4E7] bg-white px-3 py-3 text-[13px] leading-6 text-[#18181B] outline-none transition placeholder:text-[#A1A1AA] hover:border-[#D4D4D8] focus:border-[#2563EB] focus:ring-2 focus:ring-blue-100"
+                className="w-full resize-y rounded-lg border border-[#E4E4E7] bg-white px-3 py-3 text-[13px] leading-6 text-[#18181B] outline-none transition placeholder:text-[#A1A1AA] hover:border-[#A1A1AA] focus:border-[#1936B8] focus:ring-2 focus:ring-[#1936B8]/10"
                 placeholder="Write about your company..."
               />
             ) : (
@@ -906,7 +907,7 @@ export default function CompanyProfile() {
                   href={profile.facebook}
                   target="_blank"
                   rel="noreferrer"
-                  className="break-all text-[13px] text-[#2563EB] hover:underline"
+                  className="break-all text-[13px] font-medium text-[#1936B8] transition hover:text-[#142C96] hover:underline"
                 >
                   {profile.facebook}
                 </a>
@@ -977,12 +978,12 @@ export default function CompanyProfile() {
       </div>
 
       {isEditing && (
-        <div className="fixed bottom-6 right-6 z-[100] flex items-center gap-2 rounded-xl border border-[#E4E4E7] bg-white/95 p-2 shadow-lg backdrop-blur-md">
+        <div className="fixed bottom-6 right-6 z-[100] flex items-center gap-2 rounded-xl border border-[#E4E4E7] bg-white/95 p-2 shadow-[0_8px_30px_rgba(24,24,27,0.12)] backdrop-blur-md">
           <button
             type="button"
             onClick={handleCancel}
             disabled={saving}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-4 text-xs font-semibold text-[#52525B] transition hover:bg-[#F4F4F5] disabled:opacity-50"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-4 text-xs font-semibold text-[#52525B] transition hover:border-[#D4D4D8] hover:bg-[#F4F4F5] disabled:opacity-50"
           >
             <X size={15} />
             Cancel
@@ -992,7 +993,7 @@ export default function CompanyProfile() {
             type="button"
             onClick={handleSave}
             disabled={saving}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#18181B] px-4 text-xs font-semibold text-white transition hover:bg-[#27272A] disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#1936B8] px-4 text-xs font-semibold text-white transition hover:bg-[#142C96] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {saving ? (
               <LoaderCircle size={15} className="animate-spin" />

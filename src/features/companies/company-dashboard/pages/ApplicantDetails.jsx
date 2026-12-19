@@ -35,15 +35,15 @@ import api from "../../../../services/axios";
 ------------------------------------------------------- */
 
 const statusStyles = {
-  Submitted: "bg-amber-50 text-amber-700 border-amber-200",
+  Submitted: "bg-[#F4F4F5] text-[#52525B] border-[#E4E4E7]",
   "Under Review": "bg-amber-50 text-amber-700 border-amber-200",
-  Shortlisted: "bg-blue-50 text-blue-700 border-blue-200",
-  Interview: "bg-blue-50 text-blue-700 border-blue-200",
+  Shortlisted: "bg-[#EEF2FF] text-[#1936B8] border-[#C7D2FE]",
+  Interview: "bg-[#EEF2FF] text-[#1936B8] border-[#C7D2FE]",
   "Awaiting Candidate Acceptance":
     "bg-amber-50 text-amber-700 border-amber-200",
   Hired: "bg-emerald-50 text-emerald-700 border-emerald-200",
   Rejected: "bg-red-50 text-red-700 border-red-200",
-  Withdrawn: "bg-zinc-100 text-zinc-600 border-zinc-200",
+  Withdrawn: "bg-[#F4F4F5] text-[#71717A] border-[#E4E4E7]",
 };
 
 const stages = [
@@ -111,19 +111,19 @@ function StatusBadge({ status }) {
 
 function Section({ title, subtitle, icon: Icon, action, children }) {
   return (
-    <section className="overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white">
+    <section className="overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.025)]">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F0F0F1] px-5 py-4 sm:px-6">
         <div className="flex items-center gap-3">
           {Icon && (
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F4F4F5] text-[#52525B]">
-              <Icon size={17} />
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] text-[#1936B8]">
+              <Icon size={17} strokeWidth={1.9} />
             </div>
           )}
 
           <div>
             <h2 className="text-sm font-bold text-[#18181B]">{title}</h2>
             {subtitle && (
-              <p className="mt-0.5 text-xs text-[#A1A1AA]">{subtitle}</p>
+              <p className="mt-0.5 text-xs text-[#71717A]">{subtitle}</p>
             )}
           </div>
         </div>
@@ -139,12 +139,12 @@ function Section({ title, subtitle, icon: Icon, action, children }) {
 function InfoItem({ icon: Icon, label, value }) {
   return (
     <div className="flex min-w-0 items-start gap-3">
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F4F4F5] text-[#71717A]">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] text-[#1936B8]">
         <Icon size={17} strokeWidth={1.8} />
       </div>
 
       <div className="min-w-0 pt-0.5">
-        <p className="text-xs font-medium text-[#A1A1AA]">{label}</p>
+        <p className="text-xs font-medium text-[#71717A]">{label}</p>
         <p className="mt-1 break-words text-sm font-semibold text-[#27272A]">
           {value || "Not provided"}
         </p>
@@ -156,7 +156,7 @@ function InfoItem({ icon: Icon, label, value }) {
 function EmptyState({ message }) {
   return (
     <div className="rounded-xl border border-dashed border-[#E4E4E7] bg-[#FAFAFA] px-4 py-8 text-center">
-      <p className="text-sm text-[#A1A1AA]">{message}</p>
+      <p className="text-sm text-[#71717A]">{message}</p>
     </div>
   );
 }
@@ -170,10 +170,12 @@ function ActionButton({
   type = "button",
 }) {
   const variants = {
-    primary: "bg-[#18181B] text-white hover:bg-[#27272A]",
+    primary:
+      "bg-[#1936B8] text-white hover:bg-[#142D99] shadow-sm shadow-[#1936B8]/10",
     secondary:
-      "border border-[#E4E4E7] bg-white text-[#3F3F46] hover:bg-[#F4F4F5]",
-    danger: "border border-red-200 bg-white text-red-600 hover:bg-red-50",
+      "border border-[#E4E4E7] bg-white text-[#3F3F46] hover:border-[#1936B8]/40 hover:bg-[#F8F9FF] hover:text-[#1936B8]",
+    danger:
+      "border border-red-200 bg-white text-red-600 hover:border-red-300 hover:bg-red-50",
     success:
       "border border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50",
     warning:
@@ -185,7 +187,7 @@ function ActionButton({
       type={type}
       onClick={onClick}
       disabled={disabled || loading}
-      className={`inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${variants[variant]}`}
+      className={`inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50 ${variants[variant]}`}
     >
       {loading ? <LoaderCircle size={16} className="animate-spin" /> : children}
     </button>
@@ -205,7 +207,7 @@ function FormField({ label, children, required = false }) {
 }
 
 const fieldClass =
-  "w-full rounded-xl border border-[#E4E4E7] bg-white px-3.5 py-3 text-sm text-[#18181B] outline-none transition placeholder:text-[#A1A1AA] focus:border-[#18181B] focus:ring-2 focus:ring-[#18181B]/5";
+  "w-full rounded-xl border border-[#E4E4E7] bg-white px-3.5 py-3 text-sm text-[#18181B] outline-none transition placeholder:text-[#A1A1AA] hover:border-[#D4D4D8] focus:border-[#1936B8] focus:ring-2 focus:ring-[#1936B8]/10";
 
 /* -------------------------------------------------------
    MAIN PAGE
@@ -225,6 +227,7 @@ export default function ApplicantDetails() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const [reviewing, setReviewing] = useState(false);
   const [shortlisting, setShortlisting] = useState(false);
   const [rejecting, setRejecting] = useState(false);
   const [cancellingInterview, setCancellingInterview] = useState(false);
@@ -539,6 +542,27 @@ export default function ApplicantDetails() {
      RECRUITMENT ACTIONS
   ------------------------------------------------------- */
 
+  const markUnderReview = async () => {
+    if (reviewing) return;
+
+    setReviewing(true);
+    setError("");
+
+    try {
+      await api.patch(`/v1/company/applicants/${id}/status`, {
+        status: "under_review",
+      });
+      await refreshData(false);
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          "Unable to mark this applicant under review. Please try again.",
+      );
+    } finally {
+      setReviewing(false);
+    }
+  };
+
   const shortlistApplicant = async () => {
     if (shortlisting) return;
 
@@ -742,8 +766,8 @@ export default function ApplicantDetails() {
   if (!applicant) {
     return (
       <div className="mx-auto flex min-h-[60vh] w-full max-w-[1400px] items-center justify-center">
-        <div className="w-full max-w-md rounded-2xl border border-[#E4E4E7] bg-white px-6 py-12 text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F4F4F5] text-[#71717A]">
+        <div className="w-full max-w-md rounded-2xl border border-[#E4E4E7] bg-white px-6 py-12 text-center shadow-[0_1px_2px_rgba(0,0,0,0.025)]">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#E4E4E7] bg-[#FAFAFA] text-[#1936B8]">
             <UserRound size={25} />
           </div>
 
@@ -759,7 +783,7 @@ export default function ApplicantDetails() {
           <button
             type="button"
             onClick={() => navigate("/company/applicants")}
-            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#18181B] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#27272A]"
+            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#1936B8] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#142D99]"
           >
             <ArrowLeft size={16} />
             Back to Applicants
@@ -808,7 +832,7 @@ export default function ApplicantDetails() {
       {/* JOB OFFER MODAL */}
       {showOfferModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#18181B]/55 p-4 backdrop-blur-[3px]"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget && !sendingOffer) {
               setShowOfferModal(false);
@@ -819,7 +843,7 @@ export default function ApplicantDetails() {
             <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[#E4E4E7] bg-white px-6 py-5">
               <div>
                 <div className="flex items-center gap-2">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F4F4F5] text-[#27272A]">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] text-[#1936B8]">
                     <Send size={17} />
                   </div>
                   <h2 className="text-lg font-bold text-[#18181B]">
@@ -849,7 +873,7 @@ export default function ApplicantDetails() {
                   <h3 className="text-sm font-bold text-[#18181B]">
                     Salary Information
                   </h3>
-                  <p className="mt-1 text-xs text-[#A1A1AA]">
+                  <p className="mt-1 text-xs text-[#71717A]">
                     Specify the compensation included in this offer.
                   </p>
                 </div>
@@ -969,7 +993,7 @@ export default function ApplicantDetails() {
                 <button
                   type="submit"
                   disabled={sendingOffer}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#18181B] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#27272A] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#1936B8] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#142D99] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {sendingOffer ? (
                     <>
@@ -994,7 +1018,7 @@ export default function ApplicantDetails() {
         <button
           type="button"
           onClick={() => navigate("/company/applicants")}
-          className="inline-flex items-center gap-2 rounded-lg text-sm font-medium text-[#71717A] transition hover:text-[#18181B]"
+          className="inline-flex items-center gap-2 rounded-lg text-sm font-medium text-[#71717A] transition hover:text-[#1936B8]"
         >
           <ArrowLeft size={17} />
           Back to Applicants
@@ -1020,11 +1044,11 @@ export default function ApplicantDetails() {
       )}
 
       {/* APPLICANT HEADER */}
-      <section className="overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white">
+      <section className="overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.025)]">
         <div className="p-5 sm:p-7">
           <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-center gap-4">
-              <div className="flex h-[76px] w-[76px] shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#E4E4E7] bg-[#F4F4F5] text-xl font-bold text-[#52525B]">
+              <div className="flex h-[76px] w-[76px] shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#E4E4E7] bg-[#FAFAFA] text-xl font-bold text-[#1936B8]">
                 {applicant.profilePhoto ? (
                   <img
                     src={applicant.profilePhoto}
@@ -1049,7 +1073,7 @@ export default function ApplicantDetails() {
                   {applicant.headline || applicant.position}
                 </p>
 
-                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[#A1A1AA]">
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[#71717A]">
                   <span className="inline-flex items-center gap-1.5">
                     <BriefcaseBusiness size={13} />
                     {applicant.position || "Position not specified"}
@@ -1067,7 +1091,7 @@ export default function ApplicantDetails() {
               {applicant.email && (
                 <a
                   href={`mailto:${applicant.email}`}
-                  className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-[#E4E4E7] px-4 py-2 text-xs font-semibold text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#18181B]"
+                  className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-[#E4E4E7] px-4 py-2 text-xs font-semibold text-[#52525B] transition hover:border-[#1936B8]/40 hover:bg-[#F8F9FF] hover:text-[#1936B8]"
                 >
                   <Mail size={15} />
                   Contact Candidate
@@ -1132,9 +1156,9 @@ export default function ApplicantDetails() {
                     <div
                       className={`relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 transition-all duration-300 ${
                         completed
-                          ? "border-[#2563EB] bg-[#2563EB] text-white shadow-sm shadow-blue-100"
+                          ? "border-[#1936B8] bg-[#1936B8] text-white shadow-sm shadow-[#1936B8]/15"
                           : "border-[#D4D4D8] bg-white text-[#A1A1AA]"
-                      } ${isCurrent ? "ring-4 ring-blue-100" : ""}`}
+                      } ${isCurrent ? "ring-4 ring-[#1936B8]/10" : ""}`}
                     >
                       {completed ? (
                         <Check size={17} strokeWidth={2.5} />
@@ -1151,7 +1175,7 @@ export default function ApplicantDetails() {
                         <div
                           className={`h-full rounded-full transition-all duration-300 ${
                             index < currentStage
-                              ? "bg-[#2563EB]"
+                              ? "bg-[#1936B8]"
                               : "bg-[#E4E4E7]"
                           }`}
                         />
@@ -1162,7 +1186,7 @@ export default function ApplicantDetails() {
                   {/* Step label */}
                   <p
                     className={`mt-3 max-w-[150px] text-xs font-semibold leading-5 ${
-                      completed ? "text-[#2563EB]" : "text-[#A1A1AA]"
+                      completed ? "text-[#1936B8]" : "text-[#A1A1AA]"
                     }`}
                   >
                     {stage}
@@ -1281,7 +1305,7 @@ export default function ApplicantDetails() {
                     key={item.id || `${item.institution}-${index}`}
                     className="relative border-l-2 border-[#E4E4E7] pl-5"
                   >
-                    <div className="absolute -left-[5px] top-1 h-2 w-2 rounded-full bg-[#18181B]" />
+                    <div className="absolute -left-[5px] top-1 h-2 w-2 rounded-full bg-[#1936B8]" />
 
                     <p className="text-sm font-bold text-[#27272A]">
                       {item.degree || "Education"}
@@ -1317,7 +1341,7 @@ export default function ApplicantDetails() {
                     key={item.id || `${item.company_name}-${index}`}
                     className="relative border-l-2 border-[#E4E4E7] pl-5"
                   >
-                    <div className="absolute -left-[5px] top-1 h-2 w-2 rounded-full bg-[#18181B]" />
+                    <div className="absolute -left-[5px] top-1 h-2 w-2 rounded-full bg-[#1936B8]" />
 
                     <p className="text-sm font-bold text-[#27272A]">
                       {item.job_title || "Position not provided"}
@@ -1361,9 +1385,9 @@ export default function ApplicantDetails() {
                 {applicant.certifications.map((item, index) => (
                   <div
                     key={item.id || index}
-                    className="flex items-center gap-3 rounded-xl border border-[#E4E4E7] p-3"
+                    className="flex items-center gap-3 rounded-xl border border-[#E4E4E7] p-3 transition-colors hover:bg-[#FAFAFA]"
                   >
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F4F4F5] text-[#52525B]">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] text-[#1936B8]">
                       <Award size={17} />
                     </div>
 
@@ -1402,7 +1426,7 @@ export default function ApplicantDetails() {
                     type="button"
                     onClick={previewResume}
                     disabled={loadingResumePreview}
-                    className="inline-flex items-center gap-2 rounded-xl border border-[#E4E4E7] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#52525B] transition hover:bg-[#F4F4F5] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex items-center gap-2 rounded-xl border border-[#E4E4E7] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#52525B] transition hover:border-[#1936B8]/40 hover:bg-[#F8F9FF] hover:text-[#1936B8] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {loadingResumePreview ? (
                       <LoaderCircle size={14} className="animate-spin" />
@@ -1414,7 +1438,7 @@ export default function ApplicantDetails() {
                   <button
                     type="button"
                     onClick={downloadResume}
-                    className="inline-flex items-center gap-2 rounded-xl bg-[#18181B] px-3.5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#27272A]"
+                    className="inline-flex items-center gap-2 rounded-xl bg-[#1936B8] px-3.5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#142D99]"
                   >
                     <Download size={14} />
                     Download Resume
@@ -1427,7 +1451,7 @@ export default function ApplicantDetails() {
               <>
                 <div className="flex flex-col gap-3 rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex min-w-0 items-center gap-3">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-[#52525B] shadow-sm">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#E4E4E7] bg-white text-[#1936B8]">
                       <FileText size={20} />
                     </div>
 
@@ -1435,7 +1459,7 @@ export default function ApplicantDetails() {
                       <p className="truncate text-sm font-semibold text-[#27272A]">
                         {applicant.resume.file_name || "Submitted resume"}
                       </p>
-                      <p className="mt-1 text-xs text-[#A1A1AA]">
+                      <p className="mt-1 text-xs text-[#71717A]">
                         Application resume
                       </p>
                     </div>
@@ -1444,7 +1468,7 @@ export default function ApplicantDetails() {
                   <button
                     type="button"
                     onClick={downloadResume}
-                    className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-xs font-semibold text-[#52525B] transition hover:bg-[#F4F4F5]"
+                    className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-xs font-semibold text-[#52525B] transition hover:border-[#1936B8]/40 hover:text-[#1936B8]"
                   >
                     <Download size={14} />
                     Download
@@ -1465,13 +1489,13 @@ export default function ApplicantDetails() {
             {applicant.coverLetter && (
               <div className="mt-5">
                 <div className="mb-3 flex items-center gap-2">
-                  <MessageSquare size={15} className="text-[#71717A]" />
+                  <MessageSquare size={15} className="text-[#1936B8]" />
                   <h3 className="text-xs font-bold text-[#3F3F46]">
                     Cover Letter
                   </h3>
                 </div>
 
-                <div className="rounded-xl bg-[#FAFAFA] p-4">
+                <div className="rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-4">
                   <p className="whitespace-pre-wrap text-sm leading-7 text-[#52525B]">
                     {applicant.coverLetter}
                   </p>
@@ -1488,7 +1512,7 @@ export default function ApplicantDetails() {
           </Section>
 
           {/* INTERVIEW INFORMATION */}
-          {interview && (
+          {/* {interview && (
             <Section
               title="Interview Information"
               subtitle="Details of the candidate's latest interview."
@@ -1497,7 +1521,7 @@ export default function ApplicantDetails() {
                 <span
                   className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${
                     interview.status === "Scheduled"
-                      ? "border-blue-200 bg-blue-50 text-blue-700"
+                      ? "border-[#C7D2FE] bg-[#EEF2FF] text-[#1936B8]"
                       : interview.status === "Completed"
                         ? "border-emerald-200 bg-emerald-50 text-emerald-700"
                         : "border-red-200 bg-red-50 text-red-700"
@@ -1538,7 +1562,7 @@ export default function ApplicantDetails() {
                   href={interview.location}
                   target="_blank"
                   rel="noreferrer"
-                  className="mt-5 inline-flex items-center gap-2 text-xs font-semibold text-blue-700 hover:underline"
+                  className="mt-5 inline-flex items-center gap-2 text-xs font-semibold text-[#1936B8] hover:underline"
                 >
                   Open Meeting Link
                   <ExternalLink size={13} />
@@ -1546,7 +1570,7 @@ export default function ApplicantDetails() {
               )}
 
               {interview.notes && (
-                <div className="mt-5 rounded-xl bg-[#FAFAFA] p-4">
+                <div className="mt-5 rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-4">
                   <p className="mb-2 text-xs font-bold text-[#52525B]">
                     Interview Notes
                   </p>
@@ -1556,17 +1580,17 @@ export default function ApplicantDetails() {
                 </div>
               )}
             </Section>
-          )}
+          )} */}
         </div>
 
         {/* RIGHT COLUMN: RECRUITMENT ACTIONS */}
         <aside className="h-fit space-y-5 xl:sticky xl:top-24">
-          <section className="overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white">
+          <section className="overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.025)]">
             <div className="border-b border-[#F0F0F1] px-5 py-4">
               <h2 className="text-sm font-bold text-[#18181B]">
                 Recruitment Actions
               </h2>
-              <p className="mt-1 text-xs leading-5 text-[#A1A1AA]">
+              <p className="mt-1 text-xs leading-5 text-[#71717A]">
                 Choose the next step for this application.
               </p>
             </div>
@@ -1578,12 +1602,29 @@ export default function ApplicantDetails() {
                   <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3.5">
                     <div className="flex items-center gap-2 text-xs font-bold text-amber-800">
                       <Clock3 size={15} />
-                      Awaiting Review
+                      {applicant.status === "Under Review"
+                        ? "Under Review"
+                        : "Awaiting Review"}
                     </div>
                     <p className="mt-1.5 text-xs leading-5 text-amber-700">
-                      Review the candidate's profile before making a decision.
+                      {applicant.status === "Under Review"
+                        ? "This application is being reviewed."
+                        : "Review the candidate's profile before making a decision."}
                     </p>
                   </div>
+
+                  {applicant.status === "Submitted" && (
+                    <ActionButton
+                      variant="secondary"
+                      onClick={markUnderReview}
+                      loading={reviewing}
+                    >
+                      <Clock3 size={16} />
+                      {reviewing
+                        ? "Updating status..."
+                        : "Mark as Under Review"}
+                    </ActionButton>
+                  )}
 
                   <ActionButton
                     onClick={shortlistApplicant}
@@ -1607,12 +1648,12 @@ export default function ApplicantDetails() {
               {/* SHORTLISTED */}
               {applicant.status === "Shortlisted" && (
                 <>
-                  <div className="mb-4 rounded-xl border border-blue-200 bg-blue-50 p-3.5">
-                    <div className="flex items-center gap-2 text-xs font-bold text-blue-800">
+                  <div className="mb-4 rounded-xl border border-[#C7D2FE] bg-[#EEF2FF] p-3.5">
+                    <div className="flex items-center gap-2 text-xs font-bold text-[#1936B8]">
                       <UserCheck size={15} />
                       Candidate Shortlisted
                     </div>
-                    <p className="mt-1.5 text-xs leading-5 text-blue-700">
+                    <p className="mt-1.5 text-xs leading-5 text-[#3F51A5]">
                       The candidate has been shortlisted and is ready for the
                       interview stage.
                     </p>
@@ -1637,12 +1678,12 @@ export default function ApplicantDetails() {
               {/* INTERVIEW */}
               {applicant.status === "Interview" && (
                 <>
-                  <div className="mb-4 rounded-xl border border-blue-200 bg-blue-50 p-3.5">
-                    <div className="flex items-center gap-2 text-xs font-bold text-blue-800">
+                  <div className="mb-4 rounded-xl border border-[#C7D2FE] bg-[#EEF2FF] p-3.5">
+                    <div className="flex items-center gap-2 text-xs font-bold text-[#1936B8]">
                       <CalendarDays size={15} />
                       Interview Stage
                     </div>
-                    <p className="mt-1.5 text-xs leading-5 text-blue-700">
+                    <p className="mt-1.5 text-xs leading-5 text-[#3F51A5]">
                       Manage the candidate's interview or prepare a job offer.
                     </p>
                   </div>
@@ -1744,7 +1785,7 @@ export default function ApplicantDetails() {
             </div>
 
             <div className="border-t border-[#F0F0F1] bg-[#FAFAFA] px-5 py-4">
-              <p className="text-[11px] leading-5 text-[#A1A1AA]">
+              <p className="text-[11px] leading-5 text-[#71717A]">
                 All recruitment decisions should be reviewed before
                 confirmation. Status changes are saved securely to the server.
               </p>
@@ -1752,12 +1793,12 @@ export default function ApplicantDetails() {
           </section>
 
           {/* QUICK CANDIDATE CONTACT */}
-          <section className="rounded-2xl border border-[#E4E4E7] bg-white p-5">
+          <section className="rounded-2xl border border-[#E4E4E7] bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.025)]">
             <h3 className="text-sm font-bold text-[#18181B]">
               Candidate Contact
             </h3>
 
-            <p className="mt-1 text-xs text-[#A1A1AA]">
+            <p className="mt-1 text-xs text-[#71717A]">
               Contact the applicant directly.
             </p>
 
@@ -1765,16 +1806,16 @@ export default function ApplicantDetails() {
               {applicant.email && (
                 <a
                   href={`mailto:${applicant.email}`}
-                  className="flex items-center gap-3 rounded-xl border border-[#E4E4E7] p-3 transition hover:bg-[#FAFAFA]"
+                  className="flex items-center gap-3 rounded-xl border border-[#E4E4E7] p-3 transition hover:border-[#1936B8]/30 hover:bg-[#F8F9FF]"
                 >
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#F4F4F5] text-[#52525B]">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] text-[#1936B8]">
                     <Mail size={16} />
                   </div>
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-[#52525B]">
                       Email
                     </p>
-                    <p className="truncate text-xs text-[#A1A1AA]">
+                    <p className="truncate text-xs text-[#71717A]">
                       {applicant.email}
                     </p>
                   </div>
@@ -1784,16 +1825,16 @@ export default function ApplicantDetails() {
               {applicant.phone && (
                 <a
                   href={`tel:${applicant.phone}`}
-                  className="flex items-center gap-3 rounded-xl border border-[#E4E4E7] p-3 transition hover:bg-[#FAFAFA]"
+                  className="flex items-center gap-3 rounded-xl border border-[#E4E4E7] p-3 transition hover:border-[#1936B8]/30 hover:bg-[#F8F9FF]"
                 >
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#F4F4F5] text-[#52525B]">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] text-[#1936B8]">
                     <Phone size={16} />
                   </div>
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-[#52525B]">
                       Phone
                     </p>
-                    <p className="truncate text-xs text-[#A1A1AA]">
+                    <p className="truncate text-xs text-[#71717A]">
                       {applicant.phone}
                     </p>
                   </div>
@@ -1801,7 +1842,7 @@ export default function ApplicantDetails() {
               )}
 
               {!applicant.email && !applicant.phone && (
-                <p className="text-xs text-[#A1A1AA]">
+                <p className="text-xs text-[#71717A]">
                   No contact information available.
                 </p>
               )}
