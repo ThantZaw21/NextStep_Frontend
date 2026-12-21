@@ -298,9 +298,9 @@ export default function CompanyPublicProfile() {
                   </div>
                 )}
 
-                <div className="absolute bottom-2 right-2 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-[#1936B8]/[0.08] text-[#1936B8] shadow-sm">
-                  <Camera size={13} />
-                </div>
+                  {/* <div className="absolute bottom-2 right-2 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-[#1936B8]/[0.08] text-[#1936B8] shadow-sm">
+                    <Camera size={13} />
+                  </div> */}
               </div>
 
               {/* Company Identity */}

@@ -610,12 +610,27 @@ export default function CompanyProfile() {
                 )}
               </div>
 
-              <div className="relative shrink-0">
-                {/* Existing logo container */}
-                <div className="...">
-                  {/* Existing logo image / Building2 */}
-                </div>
-              </div>
+              {isEditing && (
+                <label
+                  className={`absolute -bottom-2 -right-2 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-[#1936B8] text-white shadow-sm ${
+                    uploadingLogo
+                      ? "cursor-not-allowed opacity-60"
+                      : "cursor-pointer transition hover:bg-[#142C96]"
+                  }`}
+                  aria-label="Change company logo"
+                  title="Change company logo"
+                >
+                  <Camera size={14} />
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="sr-only"
+                    onChange={handleLogoUpload}
+                    disabled={uploadingLogo}
+                    aria-label="Upload company logo"
+                  />
+                </label>
+              )}
             </div>
 
             {/* COMPANY INFORMATION */}

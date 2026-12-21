@@ -15,6 +15,7 @@ import {
 import { getAuthenticatedUser, logout } from "../../services/api/authApi";
 
 import { clearAuth } from "../../services/api/authStorage";
+import profileService from "../../services/api/ProfileService";
 
 import NotificationBell from "../../features/seeker/dashboard/components/notifications/NotificationBell";
 
@@ -48,6 +49,11 @@ export default function PublicNavbar() {
       return null;
     }
   });
+  const profilePhotoUserKey =
+    user?.id ?? user?.email ?? (user ? "authenticated" : null);
+  const [profilePhoto, setProfilePhoto] = useState(null);
+  const [profilePhotoUser, setProfilePhotoUser] = useState(null);
+  const [profilePhotoError, setProfilePhotoError] = useState(false);
 
   const [isProfileOpen, setIsProfileOpen] = useState(false);
 
@@ -141,6 +147,51 @@ export default function PublicNavbar() {
       window.removeEventListener("auth-changed", handleAuthChanged);
     };
   }, []);
+
+  useEffect(() => {
+    if (!profilePhotoUserKey) return;
+
+    let active = true;
+    let photoUrl = null;
+
+    const loadProfilePhoto = async () => {
+      try {
+        const response = await profileService.getProfilePhoto();
+        const imageBlob = response instanceof Blob ? response : response?.data;
+
+        if (!(imageBlob instanceof Blob)) {
+          throw new Error("The profile photo response is not a valid image.");
+        }
+
+        photoUrl = URL.createObjectURL(imageBlob);
+
+        if (active) {
+          setProfilePhoto(photoUrl);
+          setProfilePhotoUser(profilePhotoUserKey);
+          setProfilePhotoError(false);
+        } else {
+          URL.revokeObjectURL(photoUrl);
+        }
+      } catch (error) {
+        if (error.status !== 404) {
+          console.error("Failed to load navbar profile photo:", error);
+        }
+
+        if (active) {
+          setProfilePhoto(null);
+          setProfilePhotoUser(null);
+          setProfilePhotoError(false);
+        }
+      }
+    };
+
+    loadProfilePhoto();
+
+    return () => {
+      active = false;
+      if (photoUrl) URL.revokeObjectURL(photoUrl);
+    };
+  }, [profilePhotoUserKey]);
 
   // Close all menus.
   const closeMenu = useCallback(() => {
@@ -342,7 +393,18 @@ export default function PublicNavbar() {
                 aria-expanded={profileOpen}
               >
                 <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-[#1936B8]/[0.07] text-[#1936B8]">
-                  <UserRound size={18} />
+                  {profilePhoto &&
+                  profilePhotoUser === profilePhotoUserKey &&
+                  !profilePhotoError ? (
+                    <img
+                      src={profilePhoto}
+                      alt=""
+                      className="h-full w-full object-cover"
+                      onError={() => setProfilePhotoError(true)}
+                    />
+                  ) : (
+                    <UserRound size={18} />
+                  )}
                 </span>
 
                 <span className="hidden max-w-[135px] truncate text-[13px] font-medium text-zinc-700 sm:block">
@@ -487,8 +549,19 @@ export default function PublicNavbar() {
             {user ? (
               <>
                 <div className="mb-3 flex items-center gap-3 rounded-xl bg-[#FAFAFA] p-3">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#1936B8]/[0.07] text-[#1936B8]">
-                    <UserRound size={18} />
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#1936B8]/[0.07] text-[#1936B8]">
+                    {profilePhoto &&
+                    profilePhotoUser === profilePhotoUserKey &&
+                    !profilePhotoError ? (
+                      <img
+                        src={profilePhoto}
+                        alt=""
+                        className="h-full w-full object-cover"
+                        onError={() => setProfilePhotoError(true)}
+                      />
+                    ) : (
+                      <UserRound size={18} />
+                    )}
                   </div>
 
                   <div className="min-w-0">

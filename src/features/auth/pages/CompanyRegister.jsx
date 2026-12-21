@@ -1,6 +1,7 @@
 import { Button, Input, Select, Textarea } from "../../../components/ui";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useGoogleReCaptcha } from "react-google-recaptcha-v3";
 
 import {
   getCountries,
@@ -95,6 +96,7 @@ const industries = [
 
 export default function CompanyRegister() {
   const navigate = useNavigate();
+  const { executeRecaptcha } = useGoogleReCaptcha();
 
   // Registration states
   const [currentStep, setCurrentStep] = useState(1);
@@ -459,17 +461,31 @@ export default function CompanyRegister() {
     setErrors({});
     setMessage("");
     setMessageType("");
+
+    if (!executeRecaptcha) {
+      setMessage("Security verification is not ready. Please try again.");
+      setMessageType("error");
+      return;
+    }
+
     setLoading(true);
 
     const form = new FormData(e.currentTarget);
 
     try {
+      const recaptchaToken = await executeRecaptcha("register");
+
+      if (!recaptchaToken) {
+        throw new Error("Security verification failed. Please try again.");
+      }
+
       const result = await register({
         name: form.get("name"),
         email: form.get("email"),
         password: form.get("password"),
         password_confirmation: form.get("password_confirmation"),
         account_type: "company",
+        recaptcha_token: recaptchaToken,
       });
 
       setMessage(result.message || "Verification code sent.");

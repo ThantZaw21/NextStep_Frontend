@@ -34,15 +34,15 @@ import {
 // --------------------------------------------------
 
 const COLORS = {
-  primary: "#6D5EF8",
-  hover: "#5B4BE0",
-  background: "#F5F4FF",
+  primary: "#1936B8",
+  hover: "#142D91",
+  background: "#F8F9FC",
   white: "#FFFFFF",
-  text: "#0F0B2E",
-  muted: "#77738F",
-  border: "#E4E1FA",
-  pale: "#EEEBFF",
-  light: "#F8F7FF",
+  text: "#18181B",
+  muted: "#71717A",
+  border: "#E4E4E7",
+  pale: "#EEF2FF",
+  light: "#F8F9FC",
 };
 
 // --------------------------------------------------
@@ -146,14 +146,14 @@ const getErrorMessage = (error, fallback) => {
 
 function SectionHeading({ icon: Icon, children }) {
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex items-center gap-2.5">
       {Icon && (
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EEEBFF] text-[#6D5EF8]">
-          <Icon size={19} strokeWidth={1.9} />
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F4F5F7] text-[#1936B8]">
+          <Icon size={16} strokeWidth={1.8} />
         </div>
       )}
 
-      <h2 className="text-lg font-bold tracking-tight text-[#0F0B2E] sm:text-xl">
+      <h2 className="text-base font-semibold tracking-tight text-[#18181B]">
         {children}
       </h2>
     </div>
@@ -163,7 +163,7 @@ function SectionHeading({ icon: Icon, children }) {
 function SectionCard({ children, className = "" }) {
   return (
     <section
-      className={`rounded-2xl border border-[#E4E1FA] bg-white p-5 shadow-[0_2px_10px_rgba(15,11,46,0.025)] sm:p-6 ${className}`}
+      className={`rounded-xl border border-[#E4E4E7] bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.025)] sm:p-6 ${className}`}
     >
       {children}
     </section>
@@ -172,16 +172,16 @@ function SectionCard({ children, className = "" }) {
 
 function ListItems({ items }) {
   return (
-    <ul className="mt-5 space-y-3.5">
+    <ul className="mt-5 space-y-3">
       {items.map((item, index) => (
         <li
           key={`${index}-${item}`}
-          className="flex items-start gap-3 text-sm leading-7 text-[#55516F]"
+          className="flex items-start gap-3 text-[13px] leading-6 text-[#52525B]"
         >
-          <CircleCheck
-            size={18}
-            className="mt-1 shrink-0 text-[#6D5EF8]"
-            strokeWidth={1.9}
+          <Check
+            size={16}
+            className="mt-1 shrink-0 text-[#1936B8]"
+            strokeWidth={2}
           />
 
           <span className="min-w-0 break-words">{item}</span>
@@ -191,10 +191,10 @@ function ListItems({ items }) {
   );
 }
 
-function CompanyLogo({ logo, name, size = "h-16 w-16" }) {
+function CompanyLogo({ logo, name, size = "h-14 w-14" }) {
   return (
     <div
-      className={`flex ${size} shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#E4E1FA] bg-[#F8F7FF] text-[#6D5EF8]`}
+      className={`flex ${size} shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E4E4E7] bg-[#F8F9FC] text-[#1936B8]`}
     >
       {logo ? (
         <img
@@ -203,7 +203,7 @@ function CompanyLogo({ logo, name, size = "h-16 w-16" }) {
           className="h-full w-full object-contain p-2"
         />
       ) : (
-        <Building2 size={25} strokeWidth={1.7} />
+        <Building2 size={23} strokeWidth={1.7} />
       )}
     </div>
   );
@@ -216,14 +216,14 @@ function InfoRow({ icon: Icon, label, value }) {
 
   return (
     <div className="flex items-start gap-3">
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F8F7FF] text-[#6D5EF8]">
-        <Icon size={18} strokeWidth={1.8} />
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F4F5F7] text-[#52525B]">
+        <Icon size={16} strokeWidth={1.8} />
       </div>
 
       <div className="min-w-0 flex-1 pt-0.5">
-        <p className="text-xs font-medium text-[#9691AA]">{label}</p>
+        <p className="text-[11px] font-medium text-[#71717A]">{label}</p>
 
-        <p className="mt-1 break-words text-sm font-semibold leading-5 text-[#272343]">
+        <p className="mt-1 break-words text-[13px] font-semibold leading-5 text-[#27272A]">
           {value}
         </p>
       </div>
@@ -238,7 +238,7 @@ function InfoRow({ icon: Icon, label, value }) {
 function SkeletonBlock({ className = "" }) {
   return (
     <div
-      className={`animate-pulse rounded-lg bg-[#EEECF6] ${className}`}
+      className={`animate-pulse rounded-md bg-[#F0F1F4] ${className}`}
       aria-hidden="true"
     />
   );
@@ -246,12 +246,10 @@ function SkeletonBlock({ className = "" }) {
 
 function JobDetailsSkeleton({ embedded = false }) {
   const content = (
-    <div className="min-w-0 space-y-5">
-      {/* Job header skeleton */}
-
-      <section className="overflow-hidden rounded-2xl border border-[#E4E1FA] bg-white p-5 shadow-[0_2px_10px_rgba(15,11,46,0.025)] sm:p-7">
+    <div className="min-w-0 space-y-4">
+      <section className="overflow-hidden rounded-xl border border-[#E4E4E7] bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.025)] sm:p-6">
         <div className="flex items-center gap-4">
-          <SkeletonBlock className="h-16 w-16 shrink-0 rounded-2xl" />
+          <SkeletonBlock className="h-14 w-14 shrink-0 rounded-xl" />
 
           <div className="min-w-0 flex-1 space-y-2">
             <SkeletonBlock className="h-4 w-36" />
@@ -260,42 +258,40 @@ function JobDetailsSkeleton({ embedded = false }) {
           </div>
         </div>
 
-        <div className="mt-7 space-y-3">
-          <SkeletonBlock className="h-8 w-4/5 max-w-lg" />
+        <div className="mt-6 space-y-3">
+          <SkeletonBlock className="h-7 w-4/5 max-w-lg" />
           <SkeletonBlock className="h-4 w-3/5 max-w-md" />
         </div>
 
         <div className="mt-5 flex flex-wrap gap-2">
-          <SkeletonBlock className="h-7 w-24 rounded-lg" />
-          <SkeletonBlock className="h-7 w-28 rounded-lg" />
-          <SkeletonBlock className="h-7 w-20 rounded-lg" />
+          <SkeletonBlock className="h-6 w-24 rounded-md" />
+          <SkeletonBlock className="h-6 w-28 rounded-md" />
+          <SkeletonBlock className="h-6 w-20 rounded-md" />
         </div>
 
-        <div className="mt-6 flex items-center gap-3 rounded-2xl border border-[#E4E1FA] bg-[#F8F7FF] p-4">
-          <SkeletonBlock className="h-11 w-11 shrink-0 rounded-xl" />
+        <div className="mt-6 flex items-center gap-3 rounded-xl border border-[#E4E4E7] bg-[#F8F9FC] p-4">
+          <SkeletonBlock className="h-10 w-10 shrink-0 rounded-lg" />
 
           <div className="flex-1 space-y-2">
             <SkeletonBlock className="h-3 w-24" />
-            <SkeletonBlock className="h-6 w-40 max-w-full" />
+            <SkeletonBlock className="h-5 w-40 max-w-full" />
           </div>
         </div>
 
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-          <SkeletonBlock className="h-12 flex-1 rounded-xl" />
-          <SkeletonBlock className="h-12 w-full rounded-xl sm:w-36" />
+        <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+          <SkeletonBlock className="h-11 flex-1 rounded-lg" />
+          <SkeletonBlock className="h-11 w-full rounded-lg sm:w-36" />
         </div>
 
-        <div className="mt-6 border-t border-[#F0EEF8] pt-5">
+        <div className="mt-6 border-t border-[#F0F0F2] pt-4">
           <SkeletonBlock className="h-3 w-32" />
         </div>
       </section>
 
-      {/* Description skeleton */}
-
       <SectionCard>
-        <div className="flex items-center gap-3">
-          <SkeletonBlock className="h-10 w-10 rounded-xl" />
-          <SkeletonBlock className="h-5 w-44" />
+        <div className="flex items-center gap-2.5">
+          <SkeletonBlock className="h-8 w-8 rounded-lg" />
+          <SkeletonBlock className="h-4 w-44" />
         </div>
 
         <div className="mt-6 space-y-3">
@@ -306,52 +302,46 @@ function JobDetailsSkeleton({ embedded = false }) {
         </div>
       </SectionCard>
 
-      {/* Responsibilities skeleton */}
-
       <SectionCard>
-        <div className="flex items-center gap-3">
-          <SkeletonBlock className="h-10 w-10 rounded-xl" />
-          <SkeletonBlock className="h-5 w-40" />
+        <div className="flex items-center gap-2.5">
+          <SkeletonBlock className="h-8 w-8 rounded-lg" />
+          <SkeletonBlock className="h-4 w-40" />
         </div>
 
         <div className="mt-6 space-y-4">
           {[1, 2, 3].map((item) => (
             <div key={item} className="flex items-center gap-3">
-              <SkeletonBlock className="h-5 w-5 rounded-full" />
+              <SkeletonBlock className="h-4 w-4 rounded-full" />
               <SkeletonBlock className="h-3 flex-1" />
             </div>
           ))}
         </div>
       </SectionCard>
 
-      {/* Requirements skeleton */}
-
       <SectionCard>
-        <div className="flex items-center gap-3">
-          <SkeletonBlock className="h-10 w-10 rounded-xl" />
-          <SkeletonBlock className="h-5 w-36" />
+        <div className="flex items-center gap-2.5">
+          <SkeletonBlock className="h-8 w-8 rounded-lg" />
+          <SkeletonBlock className="h-4 w-36" />
         </div>
 
         <div className="mt-6 space-y-4">
           {[1, 2, 3].map((item) => (
             <div key={item} className="flex items-center gap-3">
-              <SkeletonBlock className="h-5 w-5 rounded-full" />
+              <SkeletonBlock className="h-4 w-4 rounded-full" />
               <SkeletonBlock className="h-3 flex-1" />
             </div>
           ))}
         </div>
       </SectionCard>
 
-      {/* Company skeleton */}
-
       <SectionCard>
-        <div className="flex items-center gap-3">
-          <SkeletonBlock className="h-10 w-10 rounded-xl" />
-          <SkeletonBlock className="h-5 w-40" />
+        <div className="flex items-center gap-2.5">
+          <SkeletonBlock className="h-8 w-8 rounded-lg" />
+          <SkeletonBlock className="h-4 w-40" />
         </div>
 
         <div className="mt-6 flex items-center gap-4">
-          <SkeletonBlock className="h-14 w-14 rounded-xl" />
+          <SkeletonBlock className="h-12 w-12 rounded-xl" />
 
           <div className="flex-1 space-y-2">
             <SkeletonBlock className="h-4 w-36" />
@@ -373,21 +363,21 @@ function JobDetailsSkeleton({ embedded = false }) {
   }
 
   return (
-    <div className="min-h-screen bg-[#F5F4FF] px-4 pb-16 pt-6 text-[#0F0B2E] sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#F8F9FC] px-4 pb-16 pt-6 text-[#18181B] sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl">
-        <SkeletonBlock className="mb-6 h-5 w-28" />
+        <SkeletonBlock className="mb-6 h-4 w-28" />
 
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_310px]">
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_310px]">
           {content}
 
-          <aside className="hidden space-y-5 lg:block">
+          <aside className="hidden space-y-4 lg:block">
             <SectionCard>
-              <SkeletonBlock className="h-5 w-32" />
+              <SkeletonBlock className="h-4 w-32" />
 
               <div className="mt-6 space-y-6">
                 {[1, 2, 3, 4, 5].map((item) => (
                   <div key={item} className="flex gap-3">
-                    <SkeletonBlock className="h-10 w-10 shrink-0 rounded-xl" />
+                    <SkeletonBlock className="h-9 w-9 shrink-0 rounded-lg" />
                     <div className="flex-1 space-y-2">
                       <SkeletonBlock className="h-3 w-24" />
                       <SkeletonBlock className="h-4 w-32" />
@@ -403,11 +393,11 @@ function JobDetailsSkeleton({ embedded = false }) {
             </SectionCard>
 
             <SectionCard>
-              <SkeletonBlock className="h-10 w-10 rounded-xl" />
-              <SkeletonBlock className="mt-5 h-5 w-40" />
+              <SkeletonBlock className="h-9 w-9 rounded-lg" />
+              <SkeletonBlock className="mt-5 h-4 w-40" />
               <SkeletonBlock className="mt-3 h-3 w-full" />
               <SkeletonBlock className="mt-2 h-3 w-4/5" />
-              <SkeletonBlock className="mt-5 h-11 w-full rounded-xl" />
+              <SkeletonBlock className="mt-5 h-10 w-full rounded-lg" />
             </SectionCard>
           </aside>
         </div>
@@ -966,25 +956,25 @@ export default function JobDetails({ jobId, embedded = false }) {
       <div
         className={
           embedded
-            ? "flex min-h-[450px] flex-col items-center justify-center rounded-2xl border border-[#E4E1FA] bg-white px-5 text-center"
-            : "flex min-h-screen flex-col items-center justify-center bg-[#F5F4FF] px-5 text-center"
+            ? "flex min-h-[450px] flex-col items-center justify-center rounded-xl border border-[#E4E4E7] bg-white px-5 text-center"
+            : "flex min-h-screen flex-col items-center justify-center bg-[#F8F9FC] px-5 text-center"
         }
       >
-        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-red-50 text-red-500">
-          <AlertCircle size={27} />
+        <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-red-50 text-red-500">
+          <AlertCircle size={24} />
         </div>
 
-        <h2 className="mt-5 text-xl font-bold tracking-tight text-[#0F0B2E]">
+        <h2 className="mt-5 text-lg font-semibold tracking-tight text-[#18181B]">
           Unable to load this listing
         </h2>
 
-        <p className="mt-2 max-w-md text-sm leading-7 text-[#77738F]">
+        <p className="mt-2 max-w-md text-[13px] leading-6 text-[#71717A]">
           {error}
         </p>
 
         <button
           onClick={() => window.location.reload()}
-          className="mt-6 rounded-xl bg-[#6D5EF8] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#5B4BE0]"
+          className="mt-6 rounded-lg bg-[#1936B8] px-5 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#142D91]"
         >
           Try Again
         </button>
@@ -1001,24 +991,26 @@ export default function JobDetails({ jobId, embedded = false }) {
       <div
         className={
           embedded
-            ? "flex min-h-[450px] flex-col items-center justify-center rounded-2xl border border-[#E4E1FA] bg-white px-5 text-center"
-            : "flex min-h-screen flex-col items-center justify-center bg-[#F5F4FF] px-5 text-center"
+            ? "flex min-h-[450px] flex-col items-center justify-center rounded-xl border border-[#E4E4E7] bg-white px-5 text-center"
+            : "flex min-h-screen flex-col items-center justify-center bg-[#F8F9FC] px-5 text-center"
         }
       >
-        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#EEEBFF] text-[#6D5EF8]">
-          <Building2 size={29} />
+        <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#1936B8]">
+          <Building2 size={25} />
         </div>
 
-        <h2 className="mt-5 text-xl font-bold text-[#0F0B2E]">Job not found</h2>
+        <h2 className="mt-5 text-lg font-semibold text-[#18181B]">
+          Job not found
+        </h2>
 
-        <p className="mt-2 max-w-sm text-sm leading-7 text-[#77738F]">
+        <p className="mt-2 max-w-sm text-[13px] leading-6 text-[#71717A]">
           This listing may no longer be available. Browse other opportunities.
         </p>
 
         {!embedded && (
           <button
             onClick={() => navigate("/jobs")}
-            className="mt-6 rounded-xl bg-[#6D5EF8] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#5B4BE0]"
+            className="mt-6 rounded-lg bg-[#1936B8] px-5 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#142D91]"
           >
             Browse Jobs
           </button>
@@ -1040,35 +1032,35 @@ export default function JobDetails({ jobId, embedded = false }) {
   // --------------------------------------------------
 
   const jobContent = (
-    <div className="min-w-0 space-y-5">
+    <div className="min-w-0 space-y-4">
       {/* JOB HEADER */}
 
-      <section className="overflow-hidden rounded-2xl sm:mt-5 border border-[#E4E1FA] bg-white shadow-[0_2px_12px_rgba(15,11,46,0.035)]">
-        <div className="p-5 sm:p-7">
+      <section className="overflow-hidden rounded-xl border border-[#E4E4E7] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.025)]">
+        <div className="p-5 sm:p-6">
           {/* COMPANY */}
 
-          <div className="flex flex-wrap items-center gap-4">
-            {renderCompanyLogo("h-16 w-16")}
+          <div className="flex flex-wrap items-center gap-3.5">
+            {renderCompanyLogo("h-14 w-14")}
 
             <div className="min-w-0 flex-1">
-              <p className="break-words text-sm font-bold text-[#0F0B2E]">
+              <p className="break-words text-[13px] font-semibold text-[#18181B]">
                 {companyName}
               </p>
 
               {category && (
-                <p className="mt-1 text-sm text-[#77738F]">{category}</p>
+                <p className="mt-1 text-[12px] text-[#71717A]">{category}</p>
               )}
 
               {company.location && (
-                <p className="mt-1.5 flex items-center gap-1.5 text-xs text-[#9691AA]">
-                  <MapPin size={13} />
+                <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-[#71717A]">
+                  <MapPin size={12} />
                   {company.location}
                 </p>
               )}
             </div>
 
             {isInternship && (
-              <span className="rounded-lg border border-[#DCD6FF] bg-[#EEEBFF] px-3 py-1.5 text-xs font-bold text-[#5B4BE0]">
+              <span className="rounded-md border border-[#DCE3FA] bg-[#EEF2FF] px-2.5 py-1 text-[11px] font-semibold text-[#1936B8]">
                 Internship
               </span>
             )}
@@ -1076,30 +1068,30 @@ export default function JobDetails({ jobId, embedded = false }) {
 
           {/* JOB TITLE */}
 
-          <h1 className="mt-7 break-words text-2xl font-bold leading-tight tracking-tight text-[#0F0B2E] sm:text-3xl">
+          <h1 className="mt-6 break-words text-2xl font-semibold leading-tight tracking-tight text-[#18181B] sm:text-[28px]">
             {job.title || "Untitled Position"}
           </h1>
 
           {/* JOB META */}
 
-          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm text-[#77738F]">
-            <span className="flex items-center gap-2">
-              <MapPin size={15} className="shrink-0 text-[#6D5EF8]" />
+          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2.5 text-[12px] text-[#71717A]">
+            <span className="flex items-center gap-1.5">
+              <MapPin size={14} className="shrink-0 text-[#1936B8]" />
               {getClassificationLabel(job.location) || "Location not specified"}
             </span>
 
             {workType && (
-              <span className="flex items-center gap-2">
-                <Globe size={15} className="shrink-0 text-[#6D5EF8]" />
+              <span className="flex items-center gap-1.5">
+                <Globe size={14} className="shrink-0 text-[#1936B8]" />
                 {workType}
               </span>
             )}
 
             {employmentType && (
-              <span className="flex items-center gap-2">
+              <span className="flex items-center gap-1.5">
                 <BriefcaseBusiness
-                  size={15}
-                  className="shrink-0 text-[#6D5EF8]"
+                  size={14}
+                  className="shrink-0 text-[#1936B8]"
                 />
                 {employmentType}
               </span>
@@ -1108,16 +1100,16 @@ export default function JobDetails({ jobId, embedded = false }) {
 
           {/* JOB TAGS */}
 
-          <div className="mt-5 flex flex-wrap gap-2">
+          <div className="mt-4 flex flex-wrap gap-2">
             {[jobType, experienceLevel, workType, category]
               .filter(Boolean)
               .map((item, index) => (
                 <span
                   key={`${item}-${index}`}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                  className={`rounded-md px-2.5 py-1 text-[11px] font-medium ${
                     index === 0
-                      ? "bg-[#EEEBFF] text-[#5B4BE0]"
-                      : "border border-[#EAE7F5] bg-[#FAF9FD] text-[#625D7D]"
+                      ? "bg-[#EEF2FF] text-[#1936B8]"
+                      : "border border-[#E4E4E7] bg-[#FAFAFA] text-[#52525B]"
                   }`}
                 >
                   {item}
@@ -1127,29 +1119,31 @@ export default function JobDetails({ jobId, embedded = false }) {
 
           {/* SALARY */}
 
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#E4E1FA] bg-[#F8F7FF] p-4 sm:p-5">
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#E4E4E7] bg-[#F8F9FC] p-4">
             <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-[#6D5EF8] shadow-sm">
-                <Wallet size={21} strokeWidth={1.8} />
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#EEF2FF] text-[#1936B8]">
+                <Wallet size={19} strokeWidth={1.8} />
               </div>
 
               <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#9691AA]">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-[#71717A]">
                   Compensation
                 </p>
 
-                <p className="mt-1 break-words text-lg font-bold tracking-tight text-[#0F0B2E] sm:text-xl">
+                <p className="mt-1 break-words text-lg font-semibold tracking-tight text-[#18181B]">
                   {salary}
                 </p>
 
                 {paymentType && (
-                  <p className="mt-1 text-xs text-[#77738F]">{paymentType}</p>
+                  <p className="mt-1 text-[11px] text-[#71717A]">
+                    {paymentType}
+                  </p>
                 )}
               </div>
             </div>
 
             {paymentPeriod && (
-              <span className="rounded-lg border border-[#E4E1FA] bg-white px-3 py-2 text-xs font-semibold text-[#5B4BE0]">
+              <span className="rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#52525B]">
                 {paymentPeriod}
               </span>
             )}
@@ -1157,31 +1151,31 @@ export default function JobDetails({ jobId, embedded = false }) {
 
           {/* ACTION BUTTONS */}
 
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+          <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
             <button
               onClick={openApplicationModal}
               disabled={applicationButtonDisabled}
-              className={`flex h-12 sm:flex-none sm:w-fit  items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold text-white transition ${
+              className={`flex h-11 sm:flex-none sm:w-fit items-center justify-center gap-2 rounded-lg px-5 text-[13px] font-semibold text-white transition ${
                 applicationButtonDisabled
-                  ? "cursor-not-allowed bg-[#AAA5C4]"
-                  : "bg-[#1936B8] shadow-[0_4px_12px_rgba(109,94,248,0.18)] hover:bg-[#5B4BE0] active:scale-[0.99]"
+                  ? "cursor-not-allowed bg-[#A1A1AA]"
+                  : "bg-[#1936B8] hover:bg-[#142D91] active:scale-[0.99]"
               }`}
             >
               {applicationButtonText}
 
-              {!applicationButtonDisabled && <ArrowUpRight size={17} />}
+              {!applicationButtonDisabled && <ArrowUpRight size={16} />}
             </button>
 
             <button
               onClick={toggleSavedJob}
               disabled={isSaving}
-              className={`flex h-12 items-center justify-center gap-2 rounded-xl border px-5 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-60 ${
+              className={`flex h-11 items-center justify-center gap-2 rounded-lg border px-5 text-[13px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
                 isSaved
-                  ? "border-[#CFC8FF] bg-[#EEEBFF] text-[#1936B8]"
-                  : "border-[#E4E1FA] bg-white text-[#625D7D] hover:border-[#BDB3FF] hover:bg-[#F8F7FF] hover:text-[#5B4BE0]"
+                  ? "border-[#C7D2FE] bg-[#EEF2FF] text-[#1936B8]"
+                  : "border-[#E4E4E7] bg-white text-[#52525B] hover:border-[#A5B4FC] hover:bg-[#F8F9FC] hover:text-[#1936B8]"
               }`}
             >
-              <Bookmark size={17} fill={isSaved ? "currentColor" : "none"} />
+              <Bookmark size={16} fill={isSaved ? "currentColor" : "none"} />
 
               {isSaving ? "Saving..." : isSaved ? "Saved" : "Save Job"}
             </button>
@@ -1190,15 +1184,15 @@ export default function JobDetails({ jobId, embedded = false }) {
           {/* APPLICATION FEEDBACK */}
 
           {applicationMessage && (
-            <div className="mt-5 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700">
-              <Check size={18} className="mt-0.5 shrink-0" />
+            <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50 p-3.5 text-[13px] text-emerald-700">
+              <Check size={16} className="mt-0.5 shrink-0" />
               <p>{applicationMessage}</p>
             </div>
           )}
 
           {applicationError && (
-            <div className="mt-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-              <AlertCircle size={18} className="mt-0.5 shrink-0" />
+            <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 p-3.5 text-[13px] text-red-700">
+              <AlertCircle size={16} className="mt-0.5 shrink-0" />
               <p>{applicationError}</p>
             </div>
           )}
@@ -1206,8 +1200,8 @@ export default function JobDetails({ jobId, embedded = false }) {
           {/* POSTED DATE */}
 
           {postedDate && (
-            <div className="mt-6 flex items-center gap-2 border-t border-[#F0EEF8] pt-5 text-xs font-medium text-[#9691AA]">
-              <Clock3 size={14} />
+            <div className="mt-5 flex items-center gap-2 border-t border-[#F0F0F2] pt-4 text-[11px] font-medium text-[#71717A]">
+              <Clock3 size={13} />
               Posted on {postedDate}
             </div>
           )}
@@ -1221,7 +1215,7 @@ export default function JobDetails({ jobId, embedded = false }) {
           {isInternship ? "Internship Description" : "Job Description"}
         </SectionHeading>
 
-        <div className="mt-5 whitespace-pre-line text-sm leading-8 text-[#55516F]">
+        <div className="mt-4 whitespace-pre-line text-[13px] leading-7 text-[#52525B]">
           {job.description || "No description provided."}
         </div>
       </SectionCard>
@@ -1244,7 +1238,7 @@ export default function JobDetails({ jobId, embedded = false }) {
         {requirements.length > 0 ? (
           <ListItems items={requirements} />
         ) : (
-          <p className="mt-5 text-sm leading-7 text-[#77738F]">
+          <p className="mt-4 text-[13px] leading-6 text-[#71717A]">
             No specific requirements have been listed for this position.
           </p>
         )}
@@ -1256,18 +1250,18 @@ export default function JobDetails({ jobId, embedded = false }) {
         <SectionCard>
           <SectionHeading icon={Target}>Required Skills</SectionHeading>
 
-          <p className="mt-3 text-sm text-[#77738F]">
+          <p className="mt-2 text-[12px] text-[#71717A]">
             Skills associated with this opportunity.
           </p>
 
-          <div className="mt-5 flex flex-wrap gap-2.5">
+          <div className="mt-4 flex flex-wrap gap-2">
             {skills.map((skill, index) => {
               const skillName = typeof skill === "string" ? skill : skill.name;
 
               return (
                 <span
                   key={skill.id || skillName || index}
-                  className="rounded-lg border border-[#E4E1FA] bg-[#F8F7FF] px-3.5 py-2 text-sm font-semibold text-[#625D7D] transition hover:border-[#BDB3FF] hover:bg-[#EEEBFF] hover:text-[#5B4BE0]"
+                  className="rounded-md border border-[#E4E4E7] bg-[#F8F9FC] px-3 py-1.5 text-[12px] font-medium text-[#52525B] transition hover:border-[#A5B4FC] hover:bg-[#EEF2FF] hover:text-[#1936B8]"
                 >
                   {skillName}
                 </span>
@@ -1289,14 +1283,14 @@ export default function JobDetails({ jobId, embedded = false }) {
               Internship Information
             </SectionHeading>
 
-            <div className="mt-6 space-y-6">
+            <div className="mt-5 space-y-5">
               {job.internship_duration && (
                 <div>
-                  <h3 className="text-sm font-bold text-[#0F0B2E]">
+                  <h3 className="text-[13px] font-semibold text-[#18181B]">
                     Internship Duration
                   </h3>
 
-                  <p className="mt-2 text-sm leading-7 text-[#55516F]">
+                  <p className="mt-1.5 text-[13px] leading-6 text-[#52525B]">
                     {job.internship_duration}
                   </p>
                 </div>
@@ -1304,11 +1298,11 @@ export default function JobDetails({ jobId, embedded = false }) {
 
               {internshipPaymentStatus && (
                 <div>
-                  <h3 className="text-sm font-bold text-[#0F0B2E]">
+                  <h3 className="text-[13px] font-semibold text-[#18181B]">
                     Internship Payment Status
                   </h3>
 
-                  <p className="mt-2 text-sm text-[#55516F]">
+                  <p className="mt-1.5 text-[13px] text-[#52525B]">
                     {internshipPaymentStatus}
                   </p>
                 </div>
@@ -1316,11 +1310,11 @@ export default function JobDetails({ jobId, embedded = false }) {
 
               {job.student_eligibility && (
                 <div>
-                  <h3 className="text-sm font-bold text-[#0F0B2E]">
+                  <h3 className="text-[13px] font-semibold text-[#18181B]">
                     Student Eligibility
                   </h3>
 
-                  <p className="mt-2 whitespace-pre-line text-sm leading-7 text-[#55516F]">
+                  <p className="mt-1.5 whitespace-pre-line text-[13px] leading-6 text-[#52525B]">
                     {job.student_eligibility}
                   </p>
                 </div>
@@ -1328,11 +1322,11 @@ export default function JobDetails({ jobId, embedded = false }) {
 
               {job.learning_objectives && (
                 <div>
-                  <h3 className="text-sm font-bold text-[#0F0B2E]">
+                  <h3 className="text-[13px] font-semibold text-[#18181B]">
                     Learning Objectives
                   </h3>
 
-                  <p className="mt-2 whitespace-pre-line text-sm leading-7 text-[#55516F]">
+                  <p className="mt-1.5 whitespace-pre-line text-[13px] leading-6 text-[#52525B]">
                     {job.learning_objectives}
                   </p>
                 </div>
@@ -1346,23 +1340,23 @@ export default function JobDetails({ jobId, embedded = false }) {
       <SectionCard>
         <SectionHeading icon={Building2}>About the Company</SectionHeading>
 
-        <div className="mt-6 flex flex-wrap items-center gap-4">
-          {renderCompanyLogo("h-14 w-14")}
+        <div className="mt-5 flex flex-wrap items-center gap-3.5">
+          {renderCompanyLogo("h-12 w-12")}
 
           <div className="min-w-0">
-            <h3 className="break-words text-sm font-bold text-[#0F0B2E]">
+            <h3 className="break-words text-[13px] font-semibold text-[#18181B]">
               {companyName}
             </h3>
 
             {company.industry && (
-              <p className="mt-1 text-sm text-[#77738F]">
+              <p className="mt-1 text-[12px] text-[#71717A]">
                 {getClassificationLabel(company.industry)}
               </p>
             )}
 
             {company.location && (
-              <p className="mt-1 flex items-center gap-1.5 text-sm text-[#77738F]">
-                <MapPin size={14} />
+              <p className="mt-1 flex items-center gap-1.5 text-[12px] text-[#71717A]">
+                <MapPin size={13} />
                 {company.location}
               </p>
             )}
@@ -1370,25 +1364,27 @@ export default function JobDetails({ jobId, embedded = false }) {
         </div>
 
         {company.description && (
-          <p className="mt-5 whitespace-pre-line text-sm leading-8 text-[#55516F]">
+          <p className="mt-4 whitespace-pre-line text-[13px] leading-7 text-[#52525B]">
             {company.description}
           </p>
         )}
 
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
           {company.company_size && (
-            <div className="rounded-xl border border-[#E4E1FA] bg-[#F8F7FF] p-4">
-              <p className="text-xs font-medium text-[#9691AA]">Company Size</p>
+            <div className="rounded-lg border border-[#E4E4E7] bg-[#F8F9FC] p-3.5">
+              <p className="text-[11px] font-medium text-[#71717A]">
+                Company Size
+              </p>
 
-              <p className="mt-1.5 text-sm font-bold text-[#0F0B2E]">
+              <p className="mt-1.5 text-[13px] font-semibold text-[#18181B]">
                 {getClassificationLabel(company.company_size)}
               </p>
             </div>
           )}
 
           {company.website && (
-            <div className="rounded-xl border border-[#E4E1FA] bg-[#F8F7FF] p-4">
-              <p className="text-xs font-medium text-[#9691AA]">
+            <div className="rounded-lg border border-[#E4E4E7] bg-[#F8F9FC] p-3.5">
+              <p className="text-[11px] font-medium text-[#71717A]">
                 Company Website
               </p>
 
@@ -1396,7 +1392,7 @@ export default function JobDetails({ jobId, embedded = false }) {
                 href={company.website}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-1.5 flex items-center gap-1.5 break-all text-sm font-bold text-[#5B4BE0] hover:underline"
+                className="mt-1.5 flex items-center gap-1.5 break-all text-[13px] font-semibold text-[#1936B8] hover:underline"
               >
                 Visit Website
                 <ExternalLink size={13} />
@@ -1410,7 +1406,7 @@ export default function JobDetails({ jobId, embedded = false }) {
           !company.company_size &&
           !company.website &&
           !company.location && (
-            <p className="mt-5 text-sm text-[#77738F]">
+            <p className="mt-4 text-[13px] text-[#71717A]">
               Additional company information is not currently available.
             </p>
           )}
@@ -1437,314 +1433,319 @@ export default function JobDetails({ jobId, embedded = false }) {
   // APPLICATION MODAL
   // --------------------------------------------------
 
-  const applicationModal = showApplicationModal &&
+  const applicationModal =
+    showApplicationModal &&
     createPortal(
-    <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-[#0F0B2E]/55 px-4 py-6 backdrop-blur-sm"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) {
-          setShowApplicationModal(false);
-        }
-      }}
-    >
-      <div className="w-full max-w-xl overflow-hidden rounded-2xl border border-white/50 bg-white shadow-[0_24px_80px_rgba(15,11,46,0.25)]">
-        {/* MODAL HEADER */}
+      <div
+        className="fixed inset-0 z-[100] flex items-center justify-center bg-[#18181B]/50 px-4 py-6 backdrop-blur-[3px]"
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget) {
+            setShowApplicationModal(false);
+          }
+        }}
+      >
+        <div className="w-full max-w-xl overflow-hidden rounded-xl border border-[#E4E4E7] bg-white shadow-[0_20px_60px_rgba(0,0,0,0.18)]">
+          {/* MODAL HEADER */}
 
-        <div className="flex items-center justify-between border-b border-[#E4E1FA] px-6 py-5">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.13em] text-[#6D5EF8]">
-              {isInternship ? "Internship Application" : "Job Application"}
-            </p>
+          <div className="flex items-center justify-between border-b border-[#E4E4E7] px-5 py-4 sm:px-6">
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-[#1936B8]">
+                {isInternship ? "Internship Application" : "Job Application"}
+              </p>
 
-            <h2 className="mt-1.5 text-xl font-bold tracking-tight text-[#0F0B2E]">
-              {applicationStep === "details"
-                ? "Submit your application"
-                : "Review your application"}
-            </h2>
+              <h2 className="mt-1 text-lg font-semibold tracking-tight text-[#18181B]">
+                {applicationStep === "details"
+                  ? "Submit your application"
+                  : "Review your application"}
+              </h2>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowApplicationModal(false)}
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-[#71717A] transition hover:bg-[#F4F5F7] hover:text-[#18181B]"
+              aria-label="Close application modal"
+            >
+              <X size={18} />
+            </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setShowApplicationModal(false)}
-            className="flex h-9 w-9 items-center justify-center rounded-full text-[#9691AA] transition hover:bg-[#F5F4FF] hover:text-[#0F0B2E]"
-            aria-label="Close application modal"
-          >
-            <X size={19} />
-          </button>
-        </div>
+          {/* MODAL BODY */}
 
-        {/* MODAL BODY */}
+          <div className="max-h-[70vh] overflow-y-auto px-5 py-5 sm:px-6">
+            {applicationError && (
+              <div className="mb-5 flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 p-3 text-[13px] text-red-700">
+                <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                <p>{applicationError}</p>
+              </div>
+            )}
 
-        <div className="max-h-[70vh] overflow-y-auto px-6 py-6">
-          {applicationError && (
-            <div className="mb-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-700">
-              <AlertCircle size={17} className="mt-0.5 shrink-0" />
-              <p>{applicationError}</p>
-            </div>
-          )}
+            {applicationStep === "details" ? (
+              <div className="space-y-6">
+                {/* RESUME SELECTION */}
 
-          {applicationStep === "details" ? (
-            <div className="space-y-6">
-              {/* RESUME SELECTION */}
+                <section>
+                  <div className="mb-3">
+                    <h3 className="text-[13px] font-semibold text-[#18181B]">
+                      Select your resume
+                    </h3>
 
-              <section>
-                <div className="mb-3">
-                  <h3 className="text-sm font-bold text-[#0F0B2E]">
-                    Select your resume
-                  </h3>
-
-                  <p className="mt-1 text-xs leading-5 text-[#9691AA]">
-                    Choose the resume you want to send to this employer.
-                  </p>
-                </div>
-
-                {loadingResumes ? (
-                  <div className="space-y-3">
-                    {[1, 2].map((item) => (
-                      <div
-                        key={item}
-                        className="flex items-center gap-3 rounded-xl border border-[#E4E1FA] p-4"
-                      >
-                        <SkeletonBlock className="h-4 w-4 rounded-full" />
-                        <SkeletonBlock className="h-10 w-10 rounded-xl" />
-
-                        <div className="flex-1 space-y-2">
-                          <SkeletonBlock className="h-3 w-32" />
-                          <SkeletonBlock className="h-3 w-24" />
-                        </div>
-                      </div>
-                    ))}
+                    <p className="mt-1 text-[11px] leading-5 text-[#71717A]">
+                      Choose the resume you want to send to this employer.
+                    </p>
                   </div>
-                ) : resumes.length > 0 ? (
-                  <div className="space-y-3">
-                    {resumes.map((resume) => (
-                      <label
-                        key={resume.id}
-                        className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition ${
-                          String(selectedResumeId) === String(resume.id)
-                            ? "border-[#BDB3FF] bg-[#F8F7FF]"
-                            : "border-[#E4E1FA] hover:border-[#BDB3FF] hover:bg-[#FAF9FF]"
-                        }`}
-                      >
-                        <input
-                          type="radio"
-                          name="selectedResume"
-                          value={resume.id}
-                          checked={
-                            String(selectedResumeId) === String(resume.id)
-                          }
-                          onChange={() =>
-                            setSelectedResumeId(String(resume.id))
-                          }
-                          className="h-4 w-4 accent-[#6D5EF8]"
-                        />
 
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EEEBFF] text-[#6D5EF8]">
-                          <FileText size={19} />
+                  {loadingResumes ? (
+                    <div className="space-y-3">
+                      {[1, 2].map((item) => (
+                        <div
+                          key={item}
+                          className="flex items-center gap-3 rounded-lg border border-[#E4E4E7] p-3.5"
+                        >
+                          <SkeletonBlock className="h-4 w-4 rounded-full" />
+                          <SkeletonBlock className="h-9 w-9 rounded-lg" />
+
+                          <div className="flex-1 space-y-2">
+                            <SkeletonBlock className="h-3 w-32" />
+                            <SkeletonBlock className="h-3 w-24" />
+                          </div>
                         </div>
-
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-bold text-[#272343]">
-                            {resume.file_name ?? resume.filename ?? "Resume"}
-                          </p>
-
-                          <p className="mt-1 text-xs text-[#9691AA]">
-                            Uploaded resume
-                          </p>
-                        </div>
-
-                        {String(selectedResumeId) === String(resume.id) && (
-                          <Check size={18} className="text-[#6D5EF8]" />
-                        )}
-                      </label>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="rounded-xl border border-dashed border-[#BDB3FF] bg-[#F8F7FF] px-5 py-8 text-center">
-                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#EEEBFF] text-[#6D5EF8]">
-                      <FileText size={24} />
+                      ))}
                     </div>
+                  ) : resumes.length > 0 ? (
+                    <div className="space-y-2.5">
+                      {resumes.map((resume) => (
+                        <label
+                          key={resume.id}
+                          className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3.5 transition ${
+                            String(selectedResumeId) === String(resume.id)
+                              ? "border-[#A5B4FC] bg-[#F5F7FF]"
+                              : "border-[#E4E4E7] hover:border-[#C7D2FE] hover:bg-[#FAFAFB]"
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="selectedResume"
+                            value={resume.id}
+                            checked={
+                              String(selectedResumeId) === String(resume.id)
+                            }
+                            onChange={() =>
+                              setSelectedResumeId(String(resume.id))
+                            }
+                            className="h-4 w-4 accent-[#1936B8]"
+                          />
 
-                    <p className="mt-3 text-sm font-bold text-[#272343]">
-                      No resumes uploaded yet
-                    </p>
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#EEF2FF] text-[#1936B8]">
+                            <FileText size={17} />
+                          </div>
 
-                    <p className="mt-1 text-xs text-[#9691AA]">
-                      Upload a PDF resume to continue.
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-[13px] font-semibold text-[#27272A]">
+                              {resume.file_name ?? resume.filename ?? "Resume"}
+                            </p>
+
+                            <p className="mt-1 text-[11px] text-[#71717A]">
+                              Uploaded resume
+                            </p>
+                          </div>
+
+                          {String(selectedResumeId) === String(resume.id) && (
+                            <Check size={17} className="text-[#1936B8]" />
+                          )}
+                        </label>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="rounded-lg border border-dashed border-[#C7D2FE] bg-[#F8F9FC] px-5 py-7 text-center">
+                      <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg bg-[#EEF2FF] text-[#1936B8]">
+                        <FileText size={21} />
+                      </div>
+
+                      <p className="mt-3 text-[13px] font-semibold text-[#27272A]">
+                        No resumes uploaded yet
+                      </p>
+
+                      <p className="mt-1 text-[11px] text-[#71717A]">
+                        Upload a PDF resume to continue.
+                      </p>
+                    </div>
+                  )}
+
+                  {/* UPLOAD RESUME */}
+
+                  <div className="mt-3">
+                    <label
+                      className={`flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-[#C7D2FE] bg-[#F8F9FC] px-4 py-3 text-[13px] font-semibold text-[#1936B8] transition hover:border-[#1936B8] hover:bg-[#EEF2FF] ${
+                        uploadingResume ? "cursor-not-allowed opacity-60" : ""
+                      }`}
+                    >
+                      <FileText size={16} />
+
+                      {uploadingResume
+                        ? "Uploading resume..."
+                        : "Upload a new PDF resume"}
+
+                      <input
+                        type="file"
+                        accept=".pdf,application/pdf"
+                        onChange={handleResumeUpload}
+                        disabled={uploadingResume}
+                        className="hidden"
+                      />
+                    </label>
+
+                    <p className="mt-2 text-center text-[10px] text-[#71717A]">
+                      PDF format · Maximum file size: 10 MB
                     </p>
                   </div>
-                )}
+                </section>
 
-                {/* UPLOAD RESUME */}
+                {/* COVER LETTER */}
 
-                <div className="mt-4">
+                <section>
                   <label
-                    className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[#BDB3FF] bg-[#F8F7FF] px-4 py-3.5 text-sm font-bold text-[#5B4BE0] transition hover:border-[#6D5EF8] hover:bg-[#EEEBFF] ${
-                      uploadingResume ? "cursor-not-allowed opacity-60" : ""
-                    }`}
+                    htmlFor="application-cover-letter"
+                    className="text-[13px] font-semibold text-[#18181B]"
                   >
-                    <FileText size={17} />
-
-                    {uploadingResume
-                      ? "Uploading resume..."
-                      : "Upload a new PDF resume"}
-
-                    <input
-                      type="file"
-                      accept=".pdf,application/pdf"
-                      onChange={handleResumeUpload}
-                      disabled={uploadingResume}
-                      className="hidden"
-                    />
+                    Cover Letter{" "}
+                    <span className="font-normal text-[#71717A]">
+                      (Optional)
+                    </span>
                   </label>
 
-                  <p className="mt-2 text-center text-xs text-[#9691AA]">
-                    PDF format · Maximum file size: 10 MB
+                  <textarea
+                    id="application-cover-letter"
+                    value={coverLetter}
+                    onChange={(event) => setCoverLetter(event.target.value)}
+                    maxLength={5000}
+                    rows={5}
+                    placeholder="Introduce yourself and explain why you're interested in this opportunity..."
+                    className="mt-2.5 w-full resize-y rounded-lg border border-[#E4E4E7] bg-white px-3.5 py-3 text-[13px] leading-6 text-[#52525B] outline-none transition placeholder:text-[#A1A1AA] focus:border-[#1936B8] focus:ring-2 focus:ring-[#1936B8]/10"
+                  />
+
+                  <p className="mt-1.5 text-right text-[10px] text-[#71717A]">
+                    {coverLetter.length}/5000 characters
+                  </p>
+                </section>
+              </div>
+            ) : (
+              /* REVIEW SCREEN */
+
+              <div className="space-y-3">
+                <div className="rounded-lg border border-[#E4E4E7] bg-[#F8F9FC] p-3.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-[#71717A]">
+                    {isInternship ? "Internship" : "Position"}
+                  </p>
+
+                  <p className="mt-1.5 text-[13px] font-semibold text-[#18181B]">
+                    {job.title}
+                  </p>
+
+                  <p className="mt-1 text-[12px] text-[#71717A]">
+                    {companyName}
                   </p>
                 </div>
-              </section>
 
-              {/* COVER LETTER */}
+                <div className="rounded-lg border border-[#E4E4E7] p-3.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-[#71717A]">
+                    Selected Resume
+                  </p>
 
-              <section>
-                <label
-                  htmlFor="application-cover-letter"
-                  className="text-sm font-bold text-[#0F0B2E]"
-                >
-                  Cover Letter{" "}
-                  <span className="font-normal text-[#9691AA]">(Optional)</span>
-                </label>
+                  <div className="mt-2.5 flex items-center gap-3">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#EEF2FF] text-[#1936B8]">
+                      <FileText size={17} />
+                    </div>
 
-                <textarea
-                  id="application-cover-letter"
-                  value={coverLetter}
-                  onChange={(event) => setCoverLetter(event.target.value)}
-                  maxLength={5000}
-                  rows={5}
-                  placeholder="Introduce yourself and explain why you're interested in this opportunity..."
-                  className="mt-3 w-full resize-y rounded-xl border border-[#E4E1FA] bg-white px-4 py-3 text-sm leading-6 text-[#55516F] outline-none transition placeholder:text-[#A6A1BB] focus:border-[#6D5EF8] focus:ring-4 focus:ring-[#6D5EF8]/10"
-                />
-
-                <p className="mt-1.5 text-right text-xs text-[#9691AA]">
-                  {coverLetter.length}/5000 characters
-                </p>
-              </section>
-            </div>
-          ) : (
-            /* REVIEW SCREEN */
-
-            <div className="space-y-4">
-              <div className="rounded-xl border border-[#E4E1FA] bg-[#F8F7FF] p-4">
-                <p className="text-xs font-bold uppercase tracking-wide text-[#9691AA]">
-                  {isInternship ? "Internship" : "Position"}
-                </p>
-
-                <p className="mt-2 text-sm font-bold text-[#0F0B2E]">
-                  {job.title}
-                </p>
-
-                <p className="mt-1 text-sm text-[#77738F]">{companyName}</p>
-              </div>
-
-              <div className="rounded-xl border border-[#E4E1FA] p-4">
-                <p className="text-xs font-bold uppercase tracking-wide text-[#9691AA]">
-                  Selected Resume
-                </p>
-
-                <div className="mt-3 flex items-center gap-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#EEEBFF] text-[#6D5EF8]">
-                    <FileText size={19} />
-                  </div>
-
-                  <p className="break-all text-sm font-semibold text-[#272343]">
-                    {resumes.find(
-                      (resume) =>
-                        String(resume.id) === String(selectedResumeId),
-                    )?.file_name ??
-                      resumes.find(
+                    <p className="break-all text-[13px] font-medium text-[#27272A]">
+                      {resumes.find(
                         (resume) =>
                           String(resume.id) === String(selectedResumeId),
-                      )?.filename ??
-                      "No resume selected"}
+                      )?.file_name ??
+                        resumes.find(
+                          (resume) =>
+                            String(resume.id) === String(selectedResumeId),
+                        )?.filename ??
+                        "No resume selected"}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="rounded-lg border border-[#E4E4E7] p-3.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-[#71717A]">
+                    Cover Letter
+                  </p>
+
+                  <p className="mt-2.5 whitespace-pre-line text-[13px] leading-6 text-[#52525B]">
+                    {coverLetter.trim() || "No cover letter provided."}
                   </p>
                 </div>
-              </div>
 
-              <div className="rounded-xl border border-[#E4E1FA] p-4">
-                <p className="text-xs font-bold uppercase tracking-wide text-[#9691AA]">
-                  Cover Letter
-                </p>
-
-                <p className="mt-3 whitespace-pre-line text-sm leading-7 text-[#55516F]">
-                  {coverLetter.trim() || "No cover letter provided."}
+                <p className="text-[11px] leading-5 text-[#71717A]">
+                  Please check your selected resume and cover letter before
+                  submitting. Your application will be sent to the employer.
                 </p>
               </div>
+            )}
+          </div>
 
-              <p className="text-xs leading-6 text-[#77738F]">
-                Please check your selected resume and cover letter before
-                submitting. Your application will be sent to the employer.
-              </p>
-            </div>
-          )}
+          {/* MODAL FOOTER */}
+
+          <div className="flex items-center justify-between gap-3 border-t border-[#E4E4E7] bg-[#FAFAFB] px-5 py-3.5 sm:px-6">
+            {applicationStep === "details" ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setShowApplicationModal(false)}
+                  className="rounded-lg px-4 py-2.5 text-[13px] font-medium text-[#71717A] transition hover:bg-[#F0F0F2] hover:text-[#18181B]"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="button"
+                  disabled={
+                    loadingResumes || uploadingResume || !selectedResumeId
+                  }
+                  onClick={() => {
+                    setApplicationError("");
+                    setApplicationStep("review");
+                  }}
+                  className="flex items-center gap-2 rounded-lg bg-[#1936B8] px-5 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#142D91] disabled:cursor-not-allowed disabled:bg-[#A1A1AA]"
+                >
+                  Review Application
+                  <ArrowUpRight size={15} />
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setApplicationError("");
+                    setApplicationStep("details");
+                  }}
+                  disabled={applying}
+                  className="rounded-lg px-4 py-2.5 text-[13px] font-medium text-[#71717A] transition hover:bg-[#F0F0F2] hover:text-[#18181B] disabled:opacity-50"
+                >
+                  Back
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleApply}
+                  disabled={applying}
+                  className="flex items-center gap-2 rounded-lg bg-[#1936B8] px-5 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#142D91] disabled:cursor-not-allowed disabled:bg-[#A1A1AA]"
+                >
+                  {applying ? "Submitting..." : "Submit Application"}
+
+                  {!applying && <Check size={15} />}
+                </button>
+              </>
+            )}
+          </div>
         </div>
-
-        {/* MODAL FOOTER */}
-
-        <div className="flex items-center justify-between gap-3 border-t border-[#E4E1FA] bg-[#FAF9FF] px-6 py-4">
-          {applicationStep === "details" ? (
-            <>
-              <button
-                type="button"
-                onClick={() => setShowApplicationModal(false)}
-                className="rounded-xl px-4 py-3 text-sm font-semibold text-[#77738F] transition hover:bg-[#F0EEFA] hover:text-[#0F0B2E]"
-              >
-                Cancel
-              </button>
-
-              <button
-                type="button"
-                disabled={
-                  loadingResumes || uploadingResume || !selectedResumeId
-                }
-                onClick={() => {
-                  setApplicationError("");
-                  setApplicationStep("review");
-                }}
-                className="flex items-center gap-2 rounded-xl bg-[#6D5EF8] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#5B4BE0] disabled:cursor-not-allowed disabled:bg-[#AAA5C4]"
-              >
-                Review Application
-                <ArrowUpRight size={16} />
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                type="button"
-                onClick={() => {
-                  setApplicationError("");
-                  setApplicationStep("details");
-                }}
-                disabled={applying}
-                className="rounded-xl px-4 py-3 text-sm font-semibold text-[#77738F] transition hover:bg-[#F0EEFA] hover:text-[#0F0B2E] disabled:opacity-50"
-              >
-                Back
-              </button>
-
-              <button
-                type="button"
-                onClick={handleApply}
-                disabled={applying}
-                className="flex items-center gap-2 rounded-xl bg-[#6D5EF8] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#5B4BE0] disabled:cursor-not-allowed disabled:bg-[#AAA5C4]"
-              >
-                {applying ? "Submitting..." : "Submit Application"}
-
-                {!applying && <Check size={16} />}
-              </button>
-            </>
-          )}
-        </div>
-      </div>
-    </div>,
+      </div>,
       document.body,
     );
 
@@ -1755,7 +1756,7 @@ export default function JobDetails({ jobId, embedded = false }) {
   if (embedded) {
     return (
       <>
-        <div className="min-w-0 space-y-5">{jobContent}</div>
+        <div className="min-w-0 space-y-4">{jobContent}</div>
         {applicationModal}
       </>
     );
@@ -1766,27 +1767,27 @@ export default function JobDetails({ jobId, embedded = false }) {
   // --------------------------------------------------
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-[#F5F4FF] text-[#0F0B2E]">
+    <div className="min-h-screen overflow-x-clip bg-[#F8F9FC] text-[#18181B]">
       <main className="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-6 lg:px-8">
         <button
           onClick={() => navigate(-1)}
-          className="group mb-5 flex items-center gap-2 py-2 text-sm font-semibold text-[#77738F] transition hover:text-[#6D5EF8]"
+          className="group mb-4 flex items-center gap-2 py-1.5 text-[13px] font-medium text-[#71717A] transition hover:text-[#1936B8]"
         >
           <ArrowLeft
-            size={17}
+            size={16}
             className="transition-transform group-hover:-translate-x-1"
           />
           Back to jobs
         </button>
 
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_310px]">
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_310px]">
           {/* LEFT CONTENT */}
 
           <div className="min-w-0">{jobContent}</div>
 
           {/* RIGHT SIDEBAR */}
 
-          <aside className="space-y-5 lg:sticky lg:top-24 lg:self-start">
+          <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
             <OverviewSection
               isInternship={isInternship}
               overviewItems={overviewItems}
@@ -1796,16 +1797,16 @@ export default function JobDetails({ jobId, embedded = false }) {
 
             <DeadlineSection job={job} deadlinePassed={deadlinePassed} />
 
-            <section className="overflow-hidden rounded-2xl border border-[#E4E1FA] bg-[#EEEBFF] p-6">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-[#6D5EF8] shadow-sm">
-                <GraduationCap size={21} />
+            <section className="overflow-hidden rounded-xl border border-[#E4E4E7] bg-white p-5">
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#EEF2FF] text-[#1936B8]">
+                <GraduationCap size={19} />
               </div>
 
-              <h3 className="mt-5 text-base font-bold tracking-tight text-[#0F0B2E]">
+              <h3 className="mt-4 text-[14px] font-semibold tracking-tight text-[#18181B]">
                 Make your next step count.
               </h3>
 
-              <p className="mt-2 text-sm leading-7 text-[#625D7D]">
+              <p className="mt-2 text-[12px] leading-6 text-[#71717A]">
                 Review the description and requirements carefully. Make sure
                 your profile and skills reflect your qualifications before
                 applying.
@@ -1814,10 +1815,10 @@ export default function JobDetails({ jobId, embedded = false }) {
               <button
                 onClick={openApplicationModal}
                 disabled={applicationButtonDisabled}
-                className={`mt-5 flex h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold text-white transition ${
+                className={`mt-4 flex h-10 w-full items-center justify-center gap-2 rounded-lg px-4 text-[13px] font-semibold text-white transition ${
                   applicationButtonDisabled
-                    ? "cursor-not-allowed bg-[#AAA5C4]"
-                    : "bg-[#1936B8] hover:bg-[#5B4BE0]"
+                    ? "cursor-not-allowed bg-[#A1A1AA]"
+                    : "bg-[#1936B8] hover:bg-[#142D91]"
                 }`}
               >
                 {hasApplied
@@ -1826,7 +1827,7 @@ export default function JobDetails({ jobId, embedded = false }) {
                     ? "Applications Closed"
                     : "Apply Now"}
 
-                {!applicationButtonDisabled && <ArrowUpRight size={17} />}
+                {!applicationButtonDisabled && <ArrowUpRight size={16} />}
               </button>
             </section>
           </aside>
@@ -1844,24 +1845,24 @@ export default function JobDetails({ jobId, embedded = false }) {
 
 function OverviewSection({ isInternship, overviewItems, job, deadlinePassed }) {
   return (
-    <section className="rounded-2xl border border-[#E4E1FA] bg-white p-5 shadow-[0_2px_10px_rgba(15,11,46,0.025)]">
+    <section className="rounded-xl border border-[#E4E4E7] bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.025)]">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-bold tracking-tight text-[#0F0B2E]">
+          <h2 className="text-[14px] font-semibold tracking-tight text-[#18181B]">
             {isInternship ? "Internship Overview" : "Job Overview"}
           </h2>
 
-          <p className="mt-1 text-xs text-[#9691AA]">
+          <p className="mt-1 text-[11px] text-[#71717A]">
             Key information about this listing
           </p>
         </div>
 
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EEEBFF] text-[#6D5EF8]">
-          <BriefcaseBusiness size={17} />
+        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F4F5F7] text-[#1936B8]">
+          <BriefcaseBusiness size={16} />
         </div>
       </div>
 
-      <div className="mt-6 space-y-5">
+      <div className="mt-5 space-y-4">
         {overviewItems.map((item) => (
           <InfoRow
             key={item.label}
@@ -1873,14 +1874,14 @@ function OverviewSection({ isInternship, overviewItems, job, deadlinePassed }) {
       </div>
 
       {job.application_deadline && (
-        <div className="mt-6 border-t border-[#F0EEF8] pt-4">
-          <p className="text-xs font-medium text-[#9691AA]">
+        <div className="mt-5 border-t border-[#F0F0F2] pt-4">
+          <p className="text-[11px] font-medium text-[#71717A]">
             Application Deadline
           </p>
 
           <p
-            className={`mt-1.5 text-sm font-bold ${
-              deadlinePassed ? "text-red-600" : "text-[#272343]"
+            className={`mt-1.5 text-[13px] font-semibold ${
+              deadlinePassed ? "text-red-600" : "text-[#27272A]"
             }`}
           >
             {formatDate(job.application_deadline)}
@@ -1898,35 +1899,35 @@ function OverviewSection({ isInternship, overviewItems, job, deadlinePassed }) {
 function DeadlineSection({ job, deadlinePassed }) {
   return (
     <section
-      className={`rounded-2xl border p-5 ${
+      className={`rounded-xl border p-4 ${
         deadlinePassed
           ? "border-red-200 bg-red-50"
-          : "border-[#E4E1FA] bg-white shadow-[0_2px_10px_rgba(15,11,46,0.025)]"
+          : "border-[#E4E4E7] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.025)]"
       }`}
     >
       <div className="flex items-start gap-3">
         <div
-          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
             deadlinePassed
               ? "bg-red-100 text-red-600"
-              : "bg-[#EEEBFF] text-[#6D5EF8]"
+              : "bg-[#EEF2FF] text-[#1936B8]"
           }`}
         >
           {deadlinePassed ? (
-            <AlertCircle size={19} />
+            <AlertCircle size={17} />
           ) : (
-            <CalendarDays size={19} />
+            <CalendarDays size={17} />
           )}
         </div>
 
         <div className="min-w-0">
-          <p className="text-xs font-semibold text-[#9691AA]">
+          <p className="text-[11px] font-medium text-[#71717A]">
             Application Deadline
           </p>
 
           <p
-            className={`mt-2 text-sm font-bold ${
-              deadlinePassed ? "text-red-700" : "text-[#0F0B2E]"
+            className={`mt-1.5 text-[13px] font-semibold ${
+              deadlinePassed ? "text-red-700" : "text-[#18181B]"
             }`}
           >
             {job.application_deadline
@@ -1935,7 +1936,7 @@ function DeadlineSection({ job, deadlinePassed }) {
           </p>
 
           {deadlinePassed && (
-            <p className="mt-2 text-xs leading-5 text-red-600">
+            <p className="mt-2 text-[11px] leading-5 text-red-600">
               This listing's application deadline has passed.
             </p>
           )}

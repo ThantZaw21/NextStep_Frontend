@@ -1014,7 +1014,7 @@ export default function FindJobs() {
             {/* SEARCH AND FILTER PANEL */}
 
             <div
-              className={`sticky top-28 z-50 rounded-xl border border-[#E4E4E7] bg-white p-3 shadow-[0_4px_20px_rgba(24,24,27,0.08)] transition-all duration-300 ease-in-out sm:p-3.5 ${
+              className={`sticky top-24 z-50 rounded-xl border border-[#E4E4E7] bg-white p-3 shadow-[0_4px_20px_rgba(24,24,27,0.08)] transition-all duration-300 ease-in-out sm:p-3.5 ${
                 showSearchPanel
                   ? "translate-y-0 opacity-100"
                   : "-translate-y-[120%] pointer-events-none opacity-0"
@@ -1033,10 +1033,6 @@ export default function FindJobs() {
                       Search Jobs
                     </h2>
                   </div>
-
-                  <p className="mt-1.5 text-[10px] text-[#71717A]">
-                    Find opportunities by title, keyword, or location.
-                  </p>
                 </div>
 
                 {(hasSearch || hasActiveFilters) && (
@@ -1371,7 +1367,7 @@ export default function FindJobs() {
                             )}
                           </div>
 
-                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#6D5EF8] transition group-hover:gap-2">
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#6D5EF8] transition">
                             View details
                             <ChevronRight size={14} />
                           </span>

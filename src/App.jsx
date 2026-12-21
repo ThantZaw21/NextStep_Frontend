@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect } from "react";
 import { Routes, Route, useLocation } from "react-router-dom";
 import { getAuthenticatedUser } from "./services/api/authApi";
+import ProtectedRoute from "./components/ProtectedRoute";
+import ProfileCompletionMonitor from "./components/common/ProfileCompletionMonitor";
 
 // Auth pages
 const Register = lazy(() => import("./features/auth/pages/Register"));
@@ -134,6 +136,7 @@ const SeekerNotifications = lazy(
 const CompanySuspended = lazy(
   () => import("./features/auth/pages/CompanySuspended"),
 );
+
 const UserSuspended = lazy(() => import("./features/auth/pages/UserSuspended"));
 
 const ForgotPassword = lazy(
@@ -146,6 +149,7 @@ const VerifyPasswordOtp = lazy(
 
 const ResetPassword = lazy(() => import("./features/auth/pages/ResetPassword"));
 
+// Monitor authenticated user status
 function UserStatusMonitor() {
   const { pathname } = useLocation();
 
@@ -179,6 +183,7 @@ function UserStatusMonitor() {
     };
 
     const intervalId = window.setInterval(checkStatus, 10000);
+
     window.addEventListener("focus", checkStatus);
     document.addEventListener("visibilitychange", checkStatus);
 
@@ -194,10 +199,15 @@ function UserStatusMonitor() {
   return null;
 }
 
+// Main application
 function App() {
   return (
     <>
+      {/* Global monitors */}
       <UserStatusMonitor />
+      <ProfileCompletionMonitor />
+
+      {/* Application routes */}
       <Suspense>
         <Routes>
           {/* Public pages */}
@@ -209,10 +219,21 @@ function App() {
             <Route path="/contact" element={<ContactUs />} />
             <Route path="/about" element={<AboutUs />} />
             <Route path="/howitworks" element={<HowItWorks />} />
-            <Route path="/dashboard" element={<JobSeekerDashboard />} />
+
+            {/* Protected job seeker dashboard */}
+            <Route
+              path="/dashboard"
+              element={
+                <ProtectedRoute>
+                  <JobSeekerDashboard />
+                </ProtectedRoute>
+              }
+            />
+
             <Route path="/jobs/:id" element={<JobDetails />} />
             <Route path="/jobs" element={<FindJobs />} />
           </Route>
+
           {/* Authentication */}
           <Route path="/register" element={<Register />} />
           <Route path="/company/register" element={<CompanyRegister />} />
@@ -223,175 +244,245 @@ function App() {
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/verify-password-otp" element={<VerifyPasswordOtp />} />
           <Route path="/reset-password" element={<ResetPassword />} />
+
           {/* Company dashboard */}
           <Route
             path="/company/dashboard"
             element={
-              <CompanyLayout>
-                <CompanyOverview />
-              </CompanyLayout>
+              <ProtectedRoute requiredRole="company">
+                <CompanyLayout>
+                  <CompanyOverview />
+                </CompanyLayout>
+              </ProtectedRoute>
             }
           />
+
           <Route
             path="/company/jobs"
             element={
-              <CompanyLayout>
-                <JobManagement />
-              </CompanyLayout>
+              <ProtectedRoute requiredRole="company">
+                <CompanyLayout>
+                  <JobManagement />
+                </CompanyLayout>
+              </ProtectedRoute>
             }
           />
+
           <Route path="/company/suspended" element={<CompanySuspended />} />
+
           <Route
             path="/company/applicants"
             element={
-              <CompanyLayout>
-                <Applicants />
-              </CompanyLayout>
+              <ProtectedRoute requiredRole="company">
+                <CompanyLayout>
+                  <Applicants />
+                </CompanyLayout>
+              </ProtectedRoute>
             }
           />
+
           <Route
             path="/company/candidates"
             element={
-              <CompanyLayout>
-                <Candidates />
-              </CompanyLayout>
+              <ProtectedRoute requiredRole="company">
+                <CompanyLayout>
+                  <Candidates />
+                </CompanyLayout>
+              </ProtectedRoute>
             }
           />
+
           <Route
             path="/company/interviews"
             element={
-              <CompanyLayout>
-                <Interviews />
-              </CompanyLayout>
+              <ProtectedRoute requiredRole="company">
+                <CompanyLayout>
+                  <Interviews />
+                </CompanyLayout>
+              </ProtectedRoute>
             }
           />
+
           <Route
             path="/company/shortlisted"
             element={
-              <CompanyLayout>
-                <Shortlisted />
-              </CompanyLayout>
+              <ProtectedRoute requiredRole="company">
+                <CompanyLayout>
+                  <Shortlisted />
+                </CompanyLayout>
+              </ProtectedRoute>
             }
           />
+
           <Route
             path="/company/profile"
             element={
-              <CompanyLayout>
-                <CompanyProfile />
-              </CompanyLayout>
+              <ProtectedRoute requiredRole="company">
+                <CompanyLayout>
+                  <CompanyProfile />
+                </CompanyLayout>
+              </ProtectedRoute>
             }
           />
+
           <Route
             path="/company/team"
             element={
-              <CompanyLayout>
-                <TeamManagement />
-              </CompanyLayout>
+              <ProtectedRoute requiredRole="company">
+                <CompanyLayout>
+                  <TeamManagement />
+                </CompanyLayout>
+              </ProtectedRoute>
             }
           />
+
           <Route
             path="/company/notifications"
             element={
-              <CompanyLayout>
-                <Notifications />
-              </CompanyLayout>
+              <ProtectedRoute requiredRole="company">
+                <CompanyLayout>
+                  <Notifications />
+                </CompanyLayout>
+              </ProtectedRoute>
             }
           />
-          {/* Applicant Details */}
+
+          {/* Applicant details */}
           <Route
             path="/company/applicants/:id"
             element={
-              <CompanyLayout>
-                <ApplicantDetails />
-              </CompanyLayout>
+              <ProtectedRoute requiredRole="company">
+                <CompanyLayout>
+                  <ApplicantDetails />
+                </CompanyLayout>
+              </ProtectedRoute>
             }
           />
-          {/* Schedule or Reschedule Interview */}
+
+          {/* Schedule or reschedule interview */}
           <Route
             path="/company/applicants/:id/schedule-interview"
             element={
-              <CompanyLayout>
-                <ScheduleInterview />
-              </CompanyLayout>
+              <ProtectedRoute requiredRole="company">
+                <CompanyLayout>
+                  <ScheduleInterview />
+                </CompanyLayout>
+              </ProtectedRoute>
             }
           />
+
           <Route
             path="/company/jobs/create"
             element={
-              <CompanyLayout>
-                <CreateJob />
-              </CompanyLayout>
+              <ProtectedRoute requiredRole="company">
+                <CompanyLayout>
+                  <CreateJob />
+                </CompanyLayout>
+              </ProtectedRoute>
             }
           />
+
           <Route
             path="/company/jobs/:id/edit"
             element={
-              <CompanyLayout>
-                <CreateJob />
-              </CompanyLayout>
+              <ProtectedRoute requiredRole="company">
+                <CompanyLayout>
+                  <CreateJob />
+                </CompanyLayout>
+              </ProtectedRoute>
             }
           />
+
+          {/* Public invitation acceptance */}
           <Route path="/invitations/accept" element={<AcceptInvitation />} />
-          {/* admin part */}
-          {/* Admin Dashboard */}
+
+          {/* Admin dashboard */}
           <Route
             path="/admin/dashboard"
             element={
-              <AdminLayout>
-                <AdminOverview />
-              </AdminLayout>
+              <ProtectedRoute requiredRole="admin">
+                <AdminLayout>
+                  <AdminOverview />
+                </AdminLayout>
+              </ProtectedRoute>
             }
           />
+
           <Route
             path="/admin/companies"
             element={
-              <AdminLayout>
-                <CompaniesManagement />
-              </AdminLayout>
+              <ProtectedRoute requiredRole="admin">
+                <AdminLayout>
+                  <CompaniesManagement />
+                </AdminLayout>
+              </ProtectedRoute>
             }
           />
+
           <Route
             path="/admin/users"
             element={
-              <AdminLayout>
-                <Users />
-              </AdminLayout>
+              <ProtectedRoute requiredRole="admin">
+                <AdminLayout>
+                  <Users />
+                </AdminLayout>
+              </ProtectedRoute>
             }
           />
+
           <Route
             path="/admin/posts"
             element={
-              <AdminLayout>
-                <Posts />
-              </AdminLayout>
+              <ProtectedRoute requiredRole="admin">
+                <AdminLayout>
+                  <Posts />
+                </AdminLayout>
+              </ProtectedRoute>
             }
           />
+
           <Route
             path="/admin/reports"
             element={
-              <AdminLayout>
-                <ReportsModeration />
-              </AdminLayout>
+              <ProtectedRoute requiredRole="admin">
+                <AdminLayout>
+                  <ReportsModeration />
+                </AdminLayout>
+              </ProtectedRoute>
             }
           />
+
           <Route
             path="/admin/notifications"
             element={
-              <AdminLayout>
-                <AdminNotifications />
-              </AdminLayout>
+              <ProtectedRoute requiredRole="admin">
+                <AdminLayout>
+                  <AdminNotifications />
+                </AdminLayout>
+              </ProtectedRoute>
             }
           />
+
           <Route
             path="/admin/audit-logs"
             element={
-              <AdminLayout>
-                <AuditLogs />
-              </AdminLayout>
+              <ProtectedRoute requiredRole="admin">
+                <AdminLayout>
+                  <AuditLogs />
+                </AdminLayout>
+              </ProtectedRoute>
             }
           />
-          {/* //notifications */}
-          <Route path="/notifications" element={<SeekerNotifications />} />
+
+          {/* Protected seeker notifications */}
+          <Route
+            path="/notifications"
+            element={
+              <ProtectedRoute>
+                <SeekerNotifications />
+              </ProtectedRoute>
+            }
+          />
         </Routes>
       </Suspense>
     </>

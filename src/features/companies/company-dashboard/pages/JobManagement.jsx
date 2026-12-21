@@ -41,8 +41,8 @@ const statusStyles = {
 
 const statusTransitions = {
   Draft: ["Published"],
-  Scheduled: [],
-  Published: [],
+  Scheduled: ["Draft"],
+  Published: ["Draft"],
 };
 
 // --------------------------------------------------
@@ -131,6 +131,8 @@ function getStatusIcon(status) {
     Active: CheckCircle2,
     Paused: CirclePause,
     Closed: CircleX,
+    Draft: FileText,
+    Published: CheckCircle2,
   };
 
   return icons[status] || RefreshCw;
@@ -310,7 +312,9 @@ function PostingList({
                                     className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-[11px] font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#18181B]"
                                   >
                                     <StatusIcon size={14} />
-                                    Mark as {status}
+                                    {status === "Draft"
+                                      ? "Save to Draft"
+                                      : "Publish Post"}
                                   </button>
                                 );
                               })}
@@ -552,10 +556,15 @@ export default function JobManagement() {
         action: status.toLowerCase(),
       });
       await fetchCompanyJobs();
-      showToast("Post published successfully.", "success");
+      showToast(
+        status === "Draft"
+          ? "Post saved as draft and unpublished."
+          : "Post published successfully.",
+        "success",
+      );
     } catch (error) {
-      console.error("Failed to publish job posting:", error);
-      showToast(error.message || "Failed to publish post.", "error");
+      console.error("Failed to update job posting status:", error);
+      showToast(error.message || "Failed to update post status.", "error");
     }
   };
 

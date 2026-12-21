@@ -34,17 +34,6 @@ const initialFilters = {
 };
 
 const filterGroups = [
-  // {
-  //   key: "category",
-  //   title: "Internship Category",
-  //   options: [
-  //     "Mobile Development",
-  //     "Web Development",
-  //     "Data Science",
-  //     "Cybersecurity",
-  //   ],
-  //   icon: GraduationCap,
-  // },
   {
     key: "workplace",
     title: "Workplace",
@@ -456,19 +445,19 @@ function FilterDropdown({
         onClick={() => setOpen((value) => !value)}
         className={`flex h-11 w-full items-center justify-between gap-2 rounded-xl border px-3 text-left transition ${
           open || selectedCount > 0
-            ? "border-[#BDB3FF] bg-[#F8F7FF]"
-            : "border-[#E4E1FA] bg-white hover:border-[#BDB3FF]"
+            ? "border-[#1936B8]/30 bg-[#EEF2FF]"
+            : "border-[#E4E4E7] bg-white hover:border-[#1936B8]/40"
         }`}
       >
         <span className="flex min-w-0 items-center gap-2">
-          <Icon size={15} className="shrink-0 text-[#6D5EF8]" />
+          <Icon size={15} className="shrink-0 text-[#1936B8]" />
 
-          <span className="truncate text-xs font-semibold text-[#272343]">
+          <span className="truncate text-xs font-semibold text-[#18181B]">
             {title}
           </span>
 
           {selectedCount > 0 && (
-            <span className="flex h-[19px] min-w-[19px] shrink-0 items-center justify-center rounded-md bg-[#6D5EF8] px-1 text-[10px] font-bold text-white">
+            <span className="flex h-[19px] min-w-[19px] shrink-0 items-center justify-center rounded-md bg-[#1936B8] px-1 text-[10px] font-bold text-white">
               {selectedCount}
             </span>
           )}
@@ -476,19 +465,19 @@ function FilterDropdown({
 
         <ChevronDown
           size={14}
-          className={`shrink-0 text-[#77738F] transition-transform ${
+          className={`shrink-0 text-[#71717A] transition-transform ${
             open ? "rotate-180" : ""
           }`}
         />
       </button>
 
       {open && (
-        <div className="absolute left-0 top-[calc(100%+8px)] z-50 w-full min-w-[210px] rounded-2xl border border-[#E4E1FA] bg-white p-2 shadow-[0_12px_35px_rgba(15,11,46,0.12)]">
-          <div className="flex items-center justify-between border-b border-[#F0EEF8] px-3 py-2.5">
-            <span className="text-xs font-bold text-[#0F0B2E]">{title}</span>
+        <div className="absolute left-0 top-[calc(100%+8px)] z-50 w-full min-w-[210px] rounded-xl border border-[#E4E4E7] bg-white p-2 shadow-[0_8px_24px_rgba(24,24,27,0.10)]">
+          <div className="flex items-center justify-between border-b border-[#E4E4E7] px-3 py-2.5">
+            <span className="text-xs font-bold text-[#18181B]">{title}</span>
 
             {selectedCount > 0 && (
-              <span className="text-[10px] font-semibold text-[#6D5EF8]">
+              <span className="text-[10px] font-semibold text-[#1936B8]">
                 {selectedCount} selected
               </span>
             )}
@@ -503,10 +492,10 @@ function FilterDropdown({
                   key={option}
                   type="button"
                   onClick={() => onToggle(option)}
-                  className={`flex min-h-[42px] w-full items-center justify-between gap-3 rounded-xl px-3 text-left transition ${
+                  className={`flex min-h-[42px] w-full items-center justify-between gap-3 rounded-lg px-3 text-left transition ${
                     selected
-                      ? "bg-[#F0EEFF] text-[#5B4BE0]"
-                      : "text-[#625D7D] hover:bg-[#F8F7FF]"
+                      ? "bg-[#EEF2FF] text-[#1936B8]"
+                      : "text-[#52525B] hover:bg-[#F8F9FC]"
                   }`}
                 >
                   <span className="text-xs font-medium">{option}</span>
@@ -514,8 +503,8 @@ function FilterDropdown({
                   <span
                     className={`flex h-[17px] w-[17px] shrink-0 items-center justify-center rounded-[5px] border transition ${
                       selected
-                        ? "border-[#6D5EF8] bg-[#6D5EF8] text-white"
-                        : "border-[#D8D4EA] bg-white"
+                        ? "border-[#1936B8] bg-[#1936B8] text-white"
+                        : "border-[#D4D4D8] bg-white"
                     }`}
                   >
                     {selected && <Check size={12} />}
@@ -526,11 +515,11 @@ function FilterDropdown({
           </div>
 
           {selectedCount > 0 && (
-            <div className="border-t border-[#F0EEF8] px-2 pt-2">
+            <div className="border-t border-[#E4E4E7] px-2 pt-2">
               <button
                 type="button"
                 onClick={() => selectedValues.forEach(onToggle)}
-                className="w-full rounded-lg py-2 text-xs font-semibold text-[#77738F] transition hover:bg-[#F8F7FF] hover:text-[#5B4BE0]"
+                className="w-full rounded-lg py-2 text-xs font-semibold text-[#71717A] transition hover:bg-[#F8F9FC] hover:text-[#1936B8]"
               >
                 Clear selection
               </button>
@@ -577,30 +566,30 @@ function DatePostedDropdown({ value, onChange }) {
         onClick={() => setOpen((previous) => !previous)}
         className={`flex h-11 w-full items-center justify-between gap-2 rounded-xl border px-3 transition ${
           open || value !== "Any time"
-            ? "border-[#BDB3FF] bg-[#F8F7FF]"
-            : "border-[#E4E1FA] bg-white hover:border-[#BDB3FF]"
+            ? "border-[#1936B8]/30 bg-[#EEF2FF]"
+            : "border-[#E4E4E7] bg-white hover:border-[#1936B8]/40"
         }`}
       >
         <span className="flex min-w-0 items-center gap-2">
-          <CalendarDays size={15} className="shrink-0 text-[#6D5EF8]" />
+          <CalendarDays size={15} className="shrink-0 text-[#1936B8]" />
 
-          <span className="truncate text-xs font-semibold text-[#272343]">
+          <span className="truncate text-xs font-semibold text-[#18181B]">
             {value === "Any time" ? "Date Posted" : value}
           </span>
         </span>
 
         <ChevronDown
           size={14}
-          className={`shrink-0 text-[#77738F] transition-transform ${
+          className={`shrink-0 text-[#71717A] transition-transform ${
             open ? "rotate-180" : ""
           }`}
         />
       </button>
 
       {open && (
-        <div className="absolute right-0 top-[calc(100%+8px)] z-50 w-full min-w-[190px] rounded-2xl border border-[#E4E1FA] bg-white p-2 shadow-[0_12px_35px_rgba(15,11,46,0.12)]">
-          <div className="border-b border-[#F0EEF8] px-3 py-2.5">
-            <span className="text-xs font-bold text-[#0F0B2E]">
+        <div className="absolute right-0 top-[calc(100%+8px)] z-50 w-full min-w-[190px] rounded-xl border border-[#E4E4E7] bg-white p-2 shadow-[0_8px_24px_rgba(24,24,27,0.10)]">
+          <div className="border-b border-[#E4E4E7] px-3 py-2.5">
+            <span className="text-xs font-bold text-[#18181B]">
               Date Posted
             </span>
           </div>
@@ -617,15 +606,15 @@ function DatePostedDropdown({ value, onChange }) {
                     onChange(option);
                     setOpen(false);
                   }}
-                  className={`flex min-h-[42px] w-full items-center justify-between rounded-xl px-3 text-left transition ${
+                  className={`flex min-h-[42px] w-full items-center justify-between rounded-lg px-3 text-left transition ${
                     selected
-                      ? "bg-[#F0EEFF] text-[#5B4BE0]"
-                      : "text-[#625D7D] hover:bg-[#F8F7FF]"
+                      ? "bg-[#EEF2FF] text-[#1936B8]"
+                      : "text-[#52525B] hover:bg-[#F8F9FC]"
                   }`}
                 >
                   <span className="text-xs font-medium">{option}</span>
 
-                  {selected && <Check size={15} className="text-[#6D5EF8]" />}
+                  {selected && <Check size={15} className="text-[#1936B8]" />}
                 </button>
               );
             })}
@@ -644,7 +633,7 @@ function CompanyLogo({ company, logo }) {
   const [imageError, setImageError] = useState(false);
 
   return (
-    <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#EAE8F7] bg-[#F8F7FF]">
+    <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E4E4E7] bg-[#F8F9FC]">
       {!imageError && logo ? (
         <img
           src={logo}
@@ -653,7 +642,7 @@ function CompanyLogo({ company, logo }) {
           onError={() => setImageError(true)}
         />
       ) : (
-        <Building2 size={22} className="text-[#8A7DF2]" />
+        <Building2 size={22} className="text-[#71717A]" />
       )}
     </div>
   );
@@ -665,36 +654,36 @@ function CompanyLogo({ company, logo }) {
 
 function InternshipSkeleton() {
   return (
-    <div className="animate-pulse rounded-2xl border border-[#E4E1FA] bg-white p-4">
+    <div className="animate-pulse rounded-xl border border-[#E4E4E7] bg-white p-4">
       <div className="flex items-center gap-3">
-        <div className="h-12 w-12 rounded-xl bg-[#F0EEF8]" />
+        <div className="h-12 w-12 rounded-xl bg-[#F4F4F5]" />
 
         <div className="flex-1 space-y-2">
-          <div className="h-3 w-28 rounded bg-[#F0EEF8]" />
-          <div className="h-3 w-20 rounded bg-[#F0EEF8]" />
+          <div className="h-3 w-28 rounded bg-[#F4F4F5]" />
+          <div className="h-3 w-20 rounded bg-[#F4F4F5]" />
         </div>
       </div>
 
-      <div className="mt-5 h-5 w-2/3 rounded bg-[#F0EEF8]" />
+      <div className="mt-5 h-5 w-2/3 rounded bg-[#F4F4F5]" />
 
       <div className="mt-4 flex gap-2">
-        <div className="h-7 w-28 rounded-lg bg-[#F0EEF8]" />
-        <div className="h-7 w-24 rounded-lg bg-[#F0EEF8]" />
-        <div className="h-7 w-20 rounded-lg bg-[#F0EEF8]" />
+        <div className="h-7 w-28 rounded-lg bg-[#F4F4F5]" />
+        <div className="h-7 w-24 rounded-lg bg-[#F4F4F5]" />
+        <div className="h-7 w-20 rounded-lg bg-[#F4F4F5]" />
       </div>
 
       <div className="mt-5 space-y-2">
-        <div className="h-3 w-full rounded bg-[#F0EEF8]" />
-        <div className="h-3 w-4/5 rounded bg-[#F0EEF8]" />
+        <div className="h-3 w-full rounded bg-[#F4F4F5]" />
+        <div className="h-3 w-4/5 rounded bg-[#F4F4F5]" />
       </div>
 
-      <div className="mt-6 flex justify-between border-t border-[#F0EEF8] pt-4">
+      <div className="mt-6 flex justify-between border-t border-[#E4E4E7] pt-4">
         <div className="space-y-2">
-          <div className="h-3 w-16 rounded bg-[#F0EEF8]" />
-          <div className="h-4 w-28 rounded bg-[#F0EEF8]" />
+          <div className="h-3 w-16 rounded bg-[#F4F4F5]" />
+          <div className="h-4 w-28 rounded bg-[#F4F4F5]" />
         </div>
 
-        <div className="h-8 w-24 rounded-lg bg-[#F0EEF8]" />
+        <div className="h-8 w-24 rounded-lg bg-[#F4F4F5]" />
       </div>
     </div>
   );
@@ -750,7 +739,6 @@ export default function FindInternships() {
 
       setError("");
 
-      // Send keyword and location filters to the Laravel API.
       const params = {
         page: 1,
         ...(search.trim() && { search: search.trim() }),
@@ -764,7 +752,6 @@ export default function FindInternships() {
       let allInternships = getDataFromResponse(firstResponse);
       const lastPage = getLastPage(firstResponse);
 
-      // Fetch all remaining pages.
       if (lastPage > 1) {
         const remainingRequests = [];
 
@@ -794,11 +781,8 @@ export default function FindInternships() {
           ...internship,
 
           companyId: internship.company?.id,
-
           company: getCompanyName(internship),
-
           logo: getLogo(internship),
-
           workplace: getLabel(internship.work_type) || "Not specified",
 
           duration:
@@ -1053,9 +1037,9 @@ export default function FindInternships() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#FAFAFA]">
         <div className="flex flex-col items-center gap-3">
-          <LoaderCircle size={34} className="animate-spin text-[#6D5EF8]" />
+          <LoaderCircle size={34} className="animate-spin text-[#1936B8]" />
 
-          <p className="text-sm font-medium text-[#77738F]">
+          <p className="text-sm font-medium text-[#71717A]">
             Finding internship opportunities for you...
           </p>
         </div>
@@ -1069,21 +1053,21 @@ export default function FindInternships() {
 
   if (error && !internships.length) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F5F4FF] px-5">
+      <div className="flex min-h-screen items-center justify-center bg-[#FAFAFA] px-5">
         <div className="max-w-md text-center">
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-500">
             <GraduationCap size={26} />
           </div>
 
-          <h2 className="text-xl font-bold text-[#0F0B2E]">
+          <h2 className="text-xl font-bold text-[#18181B]">
             Something went wrong
           </h2>
 
-          <p className="mt-2 text-sm text-[#77738F]">{error}</p>
+          <p className="mt-2 text-sm text-[#71717A]">{error}</p>
 
           <button
             onClick={fetchInternships}
-            className="mt-5 rounded-xl bg-[#6D5EF8] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#5B4BE0]"
+            className="mt-5 rounded-xl bg-[#1936B8] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#172F9E]"
           >
             Try again
           </button>
@@ -1100,15 +1084,13 @@ export default function FindInternships() {
     <div className="min-h-screen overflow-x-clip bg-[#FAFAFA] pb-12">
       <div className="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 lg:px-1">
         <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12 xl:gap-6">
-          {/* ==========================================
-              LEFT SIDE: SEARCH + INTERNSHIP LISTINGS
-          ========================================== */}
+          {/* LEFT SIDE: SEARCH + INTERNSHIP LISTINGS */}
 
           <section className="min-w-0 lg:col-span-6">
             {/* SEARCH AND FILTER PANEL */}
 
             <div
-              className={`sticky top-29 z-20 rounded-xl border border-[#E4E4E7] bg-white p-3 shadow-[0_4px_20px_rgba(24,24,27,0.08)] transition-all duration-300 ease-in-out sm:p-3.5 ${
+              className={`sticky top-29 z-20 rounded-xl border border-[#E4E4E7] bg-[#F8F9FC] p-3 shadow-[0_4px_20px_rgba(24,24,27,0.06)] transition-all duration-300 ease-in-out sm:p-3.5 ${
                 showSearchPanel
                   ? "translate-y-0 opacity-100"
                   : "pointer-events-none -translate-y-[120%] opacity-0"
@@ -1131,7 +1113,7 @@ export default function FindInternships() {
                 {(hasSearch || hasActiveFilters) && (
                   <button
                     onClick={resetFilters}
-                    className="flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-[10px] font-semibold text-[#1936B8] transition hover:bg-[#F4F4F5]"
+                    className="flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-[10px] font-semibold text-[#1936B8] transition hover:bg-[#EEF2FF]"
                   >
                     <RotateCcw size={11} />
                     Reset
@@ -1189,7 +1171,7 @@ export default function FindInternships() {
 
               {/* FILTER DROPDOWNS */}
 
-              <div className="mt-2.5 border-t border-[#F4F4F5] pt-2.5">
+              <div className="mt-2.5 border-t border-[#E4E4E7] pt-2.5">
                 <div className="mb-2 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-1.5">
                     <SlidersHorizontal size={13} className="text-[#1936B8]" />
@@ -1199,7 +1181,7 @@ export default function FindInternships() {
                     </h3>
 
                     {activeFilterCount > 0 && (
-                      <span className="flex h-4 min-w-4 items-center justify-center rounded px-1 text-[9px] font-bold text-[#1936B8] bg-[#EEF2FF]">
+                      <span className="flex h-4 min-w-4 items-center justify-center rounded bg-[#EEF2FF] px-1 text-[9px] font-bold text-[#1936B8]">
                         {activeFilterCount}
                       </span>
                     )}
@@ -1251,7 +1233,7 @@ export default function FindInternships() {
               {/* ACTIVE FILTER CHIPS */}
 
               {hasActiveFilters && (
-                <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-[#F4F4F5] pt-2">
+                <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-[#E4E4E7] pt-2">
                   <span className="mr-1 text-[9px] font-semibold uppercase tracking-wide text-[#A1A1AA]">
                     Active:
                   </span>
@@ -1267,7 +1249,7 @@ export default function FindInternships() {
                   ].map((item) => (
                     <span
                       key={item}
-                      className="inline-flex items-center gap-1 rounded-md border border-[#E4E4E7] bg-[#F4F4F5] px-1.5 py-1 text-[9px] font-medium text-[#1936B8]"
+                      className="inline-flex items-center gap-1 rounded-md border border-[#E4E4E7] bg-white px-1.5 py-1 text-[9px] font-medium text-[#1936B8]"
                     >
                       {item}
                     </span>
@@ -1278,13 +1260,13 @@ export default function FindInternships() {
 
             {/* RESULTS HEADER */}
 
-            <div className="mb-3 mt-5 flex flex-wrap items-center justify-between gap-3">
+            <div className="mb-3 mt-30 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-bold text-[#0F0B2E]">
+                <h2 className="text-base font-bold text-[#18181B]">
                   Available Internships
                 </h2>
 
-                <p className="mt-1 text-xs text-[#77738F]">
+                <p className="mt-1 text-xs text-[#71717A]">
                   Showing {filteredInternships.length}{" "}
                   {filteredInternships.length === 1
                     ? "opportunity"
@@ -1293,7 +1275,7 @@ export default function FindInternships() {
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="text-xs text-[#77738F]">Sort by</span>
+                <span className="text-xs text-[#71717A]">Sort by</span>
 
                 <div className="relative">
                   <select
@@ -1304,7 +1286,7 @@ export default function FindInternships() {
                         sortBy: event.target.value,
                       }))
                     }
-                    className="h-10 appearance-none rounded-xl border border-[#E4E1FA] bg-white py-2 pl-3 pr-8 text-xs font-semibold text-[#272343] outline-none transition focus:border-[#6D5EF8]"
+                    className="h-10 appearance-none rounded-xl border border-[#E4E4E7] bg-white py-2 pl-3 pr-8 text-xs font-semibold text-[#18181B] outline-none transition focus:border-[#1936B8]"
                   >
                     <option value="Newest">Newest</option>
                     <option value="Oldest">Oldest</option>
@@ -1312,7 +1294,7 @@ export default function FindInternships() {
 
                   <ChevronDown
                     size={14}
-                    className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[#77738F]"
+                    className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[#71717A]"
                   />
                 </div>
               </div>
@@ -1321,7 +1303,7 @@ export default function FindInternships() {
             {/* SEARCHING INDICATOR */}
 
             {searching && (
-              <div className="mb-3 flex items-center gap-2 rounded-xl border border-[#E4E1FA] bg-white px-4 py-3 text-[11px] font-medium text-[#5B4BE0]">
+              <div className="mb-3 flex items-center gap-2 rounded-xl border border-[#E4E4E7] bg-white px-4 py-3 text-[11px] font-medium text-[#1936B8]">
                 <LoaderCircle size={14} className="animate-spin" />
                 Updating internships...
               </div>
@@ -1371,10 +1353,10 @@ export default function FindInternships() {
                       }}
                       role="button"
                       tabIndex={0}
-                      className={`group w-full cursor-pointer break-words rounded-2xl border bg-white p-4 text-left transition duration-200 hover:-translate-y-0.5 hover:border-[#B9B0FF] hover:shadow-[0_8px_25px_rgba(15,11,46,0.07)] ${
+                      className={`group w-full cursor-pointer break-words rounded-xl border bg-white p-4 text-left transition duration-200 hover:-translate-y-0.5 hover:border-[#1936B8]/40 hover:shadow-[0_8px_24px_rgba(24,24,27,0.07)] ${
                         selected
-                          ? "border-[#8F82FF] shadow-[0_0_0_1px_rgba(109,94,248,0.13),0_4px_15px_rgba(15,11,46,0.04)]"
-                          : "border-[#E4E1FA] shadow-[0_2px_10px_rgba(15,11,46,0.025)]"
+                          ? "border-[#1936B8]/60 shadow-[0_0_0_1px_rgba(25,54,184,0.10),0_4px_15px_rgba(24,24,27,0.04)]"
+                          : "border-[#E4E4E7] shadow-[0_2px_10px_rgba(24,24,27,0.025)]"
                       }`}
                     >
                       {/* CARD HEADER */}
@@ -1386,15 +1368,15 @@ export default function FindInternships() {
                         />
 
                         <div className="min-w-0 flex-1">
-                          <h3 className="line-clamp-2 text-[14px] font-bold leading-5 text-[#0F0B2E] transition group-hover:text-[#5B4BE0] sm:text-[15px]">
+                          <h3 className="line-clamp-2 text-[14px] font-bold leading-5 text-[#18181B] transition group-hover:text-[#1936B8] sm:text-[15px]">
                             {internship.title || "Untitled Internship"}
                           </h3>
 
-                          <p className="mt-1 truncate text-xs font-medium text-[#77738F]">
+                          <p className="mt-1 truncate text-xs font-medium text-[#71717A]">
                             {internship.company}
                           </p>
 
-                          <p className="mt-1 flex items-center gap-1.5 text-[10px] text-[#9691AA]">
+                          <p className="mt-1 flex items-center gap-1.5 text-[10px] text-[#A1A1AA]">
                             <CalendarDays size={12} />
                             Posted {internship.posted || "Recently"}
                           </p>
@@ -1402,30 +1384,28 @@ export default function FindInternships() {
 
                         <div className="flex shrink-0 items-center gap-2">
                           {internship.featured && (
-                            <span className="hidden items-center gap-1 rounded-lg bg-[#EEEBFF] px-2 py-1.5 text-[10px] font-bold text-[#5B4BE0] sm:inline-flex">
+                            <span className="hidden items-center gap-1 rounded-lg bg-[#EEF2FF] px-2 py-1.5 text-[10px] font-bold text-[#1936B8] sm:inline-flex">
                               <Sparkles size={11} />
                               Featured
                             </span>
                           )}
 
                           {selected && (
-                            <span className="hidden shrink-0 items-center gap-1 rounded-lg bg-[#EEEBFF] px-2 py-1.5 text-[10px] font-bold text-[#5B4BE0] sm:inline-flex">
+                            <span className="hidden shrink-0 items-center gap-1 rounded-lg bg-[#EEF2FF] px-2 py-1.5 text-[10px] font-bold text-[#1936B8] sm:inline-flex">
                               <Check size={12} />
                               Selected
                             </span>
                           )}
-
-                          {/* <BookmarkButton internshipId={internship.id} /> */}
                         </div>
                       </div>
 
                       {/* INTERNSHIP METADATA */}
 
-                      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-[11px] text-[#77738F]">
+                      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-[11px] text-[#71717A]">
                         <span className="flex items-center gap-1.5">
                           <MapPin
                             size={13}
-                            className="shrink-0 text-[#8A82AC]"
+                            className="shrink-0 text-[#71717A]"
                           />
                           {getLocation(internship)}
                         </span>
@@ -1433,7 +1413,7 @@ export default function FindInternships() {
                         <span className="flex items-center gap-1.5">
                           <Building2
                             size={13}
-                            className="shrink-0 text-[#8A82AC]"
+                            className="shrink-0 text-[#71717A]"
                           />
                           {internship.workplace}
                         </span>
@@ -1441,7 +1421,7 @@ export default function FindInternships() {
                         <span className="flex items-center gap-1.5">
                           <Clock3
                             size={13}
-                            className="shrink-0 text-[#8A82AC]"
+                            className="shrink-0 text-[#71717A]"
                           />
                           {internship.duration}
                         </span>
@@ -1450,7 +1430,7 @@ export default function FindInternships() {
                       {/* DESCRIPTION */}
 
                       {description && (
-                        <p className="mt-3 line-clamp-2 text-xs leading-5 text-[#77738F]">
+                        <p className="mt-3 line-clamp-2 text-xs leading-5 text-[#71717A]">
                           {description}
                         </p>
                       )}
@@ -1462,14 +1442,14 @@ export default function FindInternships() {
                           {skills.slice(0, 4).map((skill, index) => (
                             <span
                               key={`${skill}-${index}`}
-                              className="rounded-lg bg-[#F5F4FF] px-2.5 py-1 text-[10px] font-semibold text-[#625D7D]"
+                              className="rounded-lg border border-[#E4E4E7] bg-[#F8F9FC] px-2.5 py-1 text-[10px] font-semibold text-[#52525B]"
                             >
                               {skill}
                             </span>
                           ))}
 
                           {skills.length > 4 && (
-                            <span className="rounded-lg bg-[#F5F4FF] px-2.5 py-1 text-[10px] font-semibold text-[#625D7D]">
+                            <span className="rounded-lg border border-[#E4E4E7] bg-[#F8F9FC] px-2.5 py-1 text-[10px] font-semibold text-[#52525B]">
                               +{skills.length - 4}
                             </span>
                           )}
@@ -1478,30 +1458,30 @@ export default function FindInternships() {
 
                       {/* CARD FOOTER */}
 
-                      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#F0EEF8] pt-3">
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#E4E4E7] pt-3">
                         <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
                           <div>
-                            <p className="text-[10px] font-medium text-[#9691AA]">
+                            <p className="text-[10px] font-medium text-[#A1A1AA]">
                               {payment.label}
                             </p>
 
-                            <p className="mt-0.5 text-xs font-bold text-[#5B4BE0]">
+                            <p className="mt-0.5 text-xs font-bold text-[#1936B8]">
                               {payment.amount}
                             </p>
                           </div>
 
                           <div>
-                            <p className="text-[10px] font-medium text-[#9691AA]">
+                            <p className="text-[10px] font-medium text-[#A1A1AA]">
                               Application Deadline
                             </p>
 
-                            <p className="mt-0.5 text-[10px] font-semibold text-[#77738F]">
+                            <p className="mt-0.5 text-[10px] font-semibold text-[#71717A]">
                               {formatDate(internship.application_deadline)}
                             </p>
                           </div>
                         </div>
 
-                        <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-bold text-[#6D5EF8] transition group-hover:gap-2">
+                        <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-bold text-[#1936B8] transition ">
                           View details
                           <ChevronRight size={14} />
                         </span>
@@ -1510,23 +1490,23 @@ export default function FindInternships() {
                   );
                 })
               ) : (
-                <div className="rounded-2xl border border-[#E4E1FA] bg-white px-5 py-14 text-center">
-                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EEEBFF] text-[#8A7DF2]">
+                <div className="rounded-xl border border-[#E4E4E7] bg-white px-5 py-14 text-center">
+                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#1936B8]">
                     <GraduationCap size={25} />
                   </div>
 
-                  <h3 className="mt-4 text-base font-bold text-[#0F0B2E]">
+                  <h3 className="mt-4 text-base font-bold text-[#18181B]">
                     No internships found
                   </h3>
 
-                  <p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-[#77738F]">
+                  <p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-[#71717A]">
                     We couldn't find internships matching your search. Try
                     adjusting your keywords or filters.
                   </p>
 
                   <button
                     onClick={resetFilters}
-                    className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#EEEBFF] px-4 py-2.5 text-xs font-bold text-[#5B4BE0] transition hover:bg-[#E4DFFF]"
+                    className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#EEF2FF] px-4 py-2.5 text-xs font-bold text-[#1936B8] transition hover:bg-[#E0E7FF]"
                   >
                     <RotateCcw size={13} />
                     Clear search and filters
@@ -1536,13 +1516,11 @@ export default function FindInternships() {
             </div>
           </section>
 
-          {/* ==========================================
-              RIGHT SIDE: SELECTED INTERNSHIP DETAILS
-          ========================================== */}
+          {/* RIGHT SIDE: SELECTED INTERNSHIP DETAILS */}
 
           <section className="hidden min-w-0 self-stretch lg:col-span-6 lg:block">
             <div className="sticky top-24 h-[calc(100vh-7rem)]">
-              <div className="h-full min-w-0 overflow-y-auto overscroll-contain rounded-2xl break-words">
+              <div className="h-full min-w-0 overflow-y-auto overscroll-contain rounded-xl break-words">
                 {selectedInternshipId ? (
                   <JobDetails
                     key={selectedInternshipId}
@@ -1550,17 +1528,17 @@ export default function FindInternships() {
                     embedded={true}
                   />
                 ) : (
-                  <div className="flex min-h-[500px] items-center justify-center rounded-2xl border border-[#E4E1FA] bg-white p-8 text-center">
+                  <div className="flex min-h-[500px] items-center justify-center rounded-xl border border-[#E4E4E7] bg-white p-8 text-center">
                     <div>
-                      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EEEBFF] text-[#8A7DF2]">
+                      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#1936B8]">
                         <GraduationCap size={27} />
                       </div>
 
-                      <h3 className="mt-4 font-bold text-[#0F0B2E]">
+                      <h3 className="mt-4 font-bold text-[#18181B]">
                         Select an internship to explore
                       </h3>
 
-                      <p className="mt-2 text-sm leading-6 text-[#77738F]">
+                      <p className="mt-2 text-sm leading-6 text-[#71717A]">
                         Choose an internship from the listings to view its full
                         details here.
                       </p>
@@ -1594,8 +1572,8 @@ function BookmarkButton({ internshipId }) {
       aria-pressed={saved}
       className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition ${
         saved
-          ? "border-[#BDB3FF] bg-[#F0EEFF] text-[#5B4BE0]"
-          : "border-[#E4E1FA] bg-white text-[#9691AA] hover:border-[#BDB3FF] hover:bg-[#F8F7FF] hover:text-[#5B4BE0]"
+          ? "border-[#1936B8]/30 bg-[#EEF2FF] text-[#1936B8]"
+          : "border-[#E4E4E7] bg-white text-[#A1A1AA] hover:border-[#1936B8]/40 hover:bg-[#F8F9FC] hover:text-[#1936B8]"
       }`}
     >
       <Bookmark

@@ -398,7 +398,7 @@ export default function CompanySidebar({ collapsed = false }) {
       </nav>
 
       {/* SIDEBAR BOTTOM BRANDING */}
-      <div
+      {/* <div
         className={`
           shrink-0 border-t border-[#F0F0F2]
           ${collapsed ? "px-2 py-4" : "px-5 py-4"}
@@ -437,7 +437,7 @@ export default function CompanySidebar({ collapsed = false }) {
             </div>
           </div>
         )}
-      </div>
+      </div> */}
     </aside>
   );
 }

@@ -5,13 +5,16 @@ import {
   verifyGoogleTwoFactor,
 } from "../../../services/api/authApi";
 import { saveAuth } from "../../../services/api/authStorage";
+import { LoaderCircle, ArrowLeft, ShieldAlert } from "lucide-react";
 
 export default function GoogleCallback() {
   const navigate = useNavigate();
+
   const params = new URLSearchParams(window.location.search);
   const token = params.get("token");
   const error = params.get("error");
   const challengeToken = params.get("two_factor_token");
+
   const [errorMessage, setErrorMessage] = useState(
     () =>
       error ||
@@ -19,18 +22,20 @@ export default function GoogleCallback() {
         ? "Google sign-in did not return an access token."
         : ""),
   );
+
   const [code, setCode] = useState("");
   const [verifying, setVerifying] = useState(false);
 
   useEffect(() => {
-    if (error || !token || challengeToken) {
-      return;
-    }
+    if (error || !token || challengeToken) return;
 
-    saveAuth({ token });
+    let isMounted = true;
 
-    getAuthenticatedUser()
-      .then((response) => {
+    const completeGoogleLogin = async () => {
+      try {
+        saveAuth({ token });
+
+        const response = await getAuthenticatedUser();
         const user = response.user;
 
         if (!user) {
@@ -38,15 +43,26 @@ export default function GoogleCallback() {
         }
 
         saveAuth({ token, user });
-        navigate("/", { replace: true });
-      })
-      .catch((requestError) => {
-        setErrorMessage(
-          requestError.response?.data?.message ||
-            requestError.message ||
-            "Google sign-in could not be completed.",
-        );
-      });
+
+        if (isMounted) {
+          navigate("/", { replace: true });
+        }
+      } catch (requestError) {
+        if (isMounted) {
+          setErrorMessage(
+            requestError.response?.data?.message ||
+              requestError.message ||
+              "Google sign-in could not be completed.",
+          );
+        }
+      }
+    };
+
+    completeGoogleLogin();
+
+    return () => {
+      isMounted = false;
+    };
   }, [challengeToken, error, navigate, token]);
 
   async function handleTwoFactorSubmit(event) {
@@ -61,7 +77,9 @@ export default function GoogleCallback() {
       });
 
       if (!result.token) {
-        throw new Error("Two-factor verification did not return an access token.");
+        throw new Error(
+          "Two-factor verification did not return an access token.",
+        );
       }
 
       saveAuth({ token: result.token });
@@ -77,7 +95,8 @@ export default function GoogleCallback() {
       navigate("/", { replace: true });
     } catch (requestError) {
       setErrorMessage(
-        requestError.message || "Two-factor verification failed. Please try again.",
+        requestError.message ||
+          "Two-factor verification failed. Please try again.",
       );
     } finally {
       setVerifying(false);
@@ -85,56 +104,117 @@ export default function GoogleCallback() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#F4F4F5] px-6">
-      <div className="w-full max-w-sm rounded-xl border border-[#E4E4E7] bg-white p-6 text-center">
+    <main className="flex min-h-screen items-center justify-center bg-white px-5 py-12">
+      <div className="w-full max-w-[380px]">
+        {/* Brand */}
+        <div className="mb-12 text-center">
+          <span className="text-xl font-bold tracking-tight text-[#18181B]">
+            NextStep
+          </span>
+        </div>
+
         {challengeToken ? (
-          <>
-            <h1 className="text-lg font-semibold text-[#18181B]">
-              Verify your identity
+          /* Two-factor verification */
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight text-[#18181B]">
+              Two-step verification
             </h1>
-            <p className="mt-2 text-sm text-[#71717A]">
-              Enter the code from your authenticator app or a recovery code.
+
+            <p className="mt-2 text-sm leading-6 text-[#71717A]">
+              Enter the verification code from your authenticator app or use a
+              recovery code to continue.
             </p>
+
             {errorMessage && (
-              <p className="mt-3 text-sm text-red-600">{errorMessage}</p>
+              <div className="mt-5 flex items-start gap-2 rounded-lg bg-red-50 px-3 py-2.5">
+                <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+                <p className="text-sm text-red-700">{errorMessage}</p>
+              </div>
             )}
-            <form onSubmit={handleTwoFactorSubmit} className="mt-5 space-y-3">
-              <input
-                type="text"
-                name="code"
-                autoComplete="one-time-code"
-                value={code}
-                onChange={(event) => setCode(event.target.value)}
-                placeholder="Verification or recovery code"
-                required
-                className="h-11 w-full rounded-lg border border-[#E4E4E7] px-3 text-center text-sm outline-none focus:border-[#1936B8]"
-              />
+
+            <form onSubmit={handleTwoFactorSubmit} className="mt-7 space-y-5">
+              <div>
+                <label
+                  htmlFor="verification-code"
+                  className="mb-2 block text-sm font-medium text-[#27272A]"
+                >
+                  Authentication code
+                </label>
+
+                <input
+                  id="verification-code"
+                  type="text"
+                  name="code"
+                  autoComplete="one-time-code"
+                  autoFocus
+                  value={code}
+                  onChange={(event) => setCode(event.target.value)}
+                  placeholder="Enter your code"
+                  required
+                  disabled={verifying}
+                  className="h-11 w-full rounded-lg border border-[#E4E4E7] px-3.5 text-sm text-[#18181B] outline-none transition placeholder:text-[#A1A1AA] focus:border-[#1936B8] focus:ring-2 focus:ring-[#1936B8]/10 disabled:opacity-60"
+                />
+              </div>
+
               <button
                 type="submit"
-                disabled={verifying}
-                className="h-11 w-full rounded-lg bg-[#1936B8] text-sm font-semibold text-white disabled:opacity-60"
+                disabled={verifying || !code.trim()}
+                className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#1936B8] px-4 text-sm font-semibold text-white transition hover:bg-[#152D9B] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {verifying ? "Verifying..." : "Verify and continue"}
+                {verifying ? (
+                  <>
+                    <LoaderCircle className="h-4 w-4 animate-spin" />
+                    Verifying...
+                  </>
+                ) : (
+                  "Verify and continue"
+                )}
               </button>
             </form>
-          </>
+          </div>
         ) : errorMessage ? (
-          <>
-            <p className="text-sm font-semibold text-red-600">Sign-in failed</p>
-            <p className="mt-2 text-sm text-[#71717A]">{errorMessage}</p>
+          /* Error state */
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight text-[#18181B]">
+              Sign-in failed
+            </h1>
+
+            <p className="mt-2 text-sm leading-6 text-[#71717A]">
+              We couldn't complete your Google sign-in. Please try again.
+            </p>
+
+            <div className="mt-5 rounded-lg border border-red-100 bg-red-50 px-3.5 py-3">
+              <p className="text-sm leading-5 text-red-700">{errorMessage}</p>
+            </div>
+
             <button
               type="button"
               onClick={() => navigate("/login", { replace: true })}
-              className="mt-5 h-10 rounded-lg bg-[#1936B8] px-5 text-sm font-semibold text-white"
+              className="mt-7 flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#1936B8] text-sm font-semibold text-white transition hover:bg-[#152D9B]"
             >
+              <ArrowLeft className="h-4 w-4" />
               Back to login
             </button>
-          </>
+          </div>
         ) : (
-          <p className="text-sm font-semibold text-[#18181B]">
-            Completing Google sign-in...
-          </p>
+          /* Loading state */
+          <div className="flex flex-col items-center py-8 text-center">
+            <LoaderCircle className="h-7 w-7 animate-spin text-[#1936B8]" />
+
+            <h1 className="mt-5 text-lg font-semibold text-[#18181B]">
+              Signing you in
+            </h1>
+
+            <p className="mt-2 text-sm text-[#71717A]">
+              Please wait while we complete your Google sign-in.
+            </p>
+          </div>
         )}
+
+        {/* Footer */}
+        <p className="mt-14 text-center text-xs text-[#A1A1AA]">
+          © {new Date().getFullYear()} NextStep
+        </p>
       </div>
     </main>
   );
