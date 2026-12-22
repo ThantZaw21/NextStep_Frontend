@@ -12,6 +12,7 @@ import {
   PanelLeftOpen,
   LogOut,
 } from "lucide-react";
+import { clearAuth } from "../../../../services/api/authStorage";
 
 const navigationGroups = [
   {
@@ -40,8 +41,9 @@ export default function AdminSidebar({
   const navigate = useNavigate();
 
   const handleLogout = () => {
+    clearAuth();
     onClose?.();
-    navigate("/login", { replace: true });
+    navigate("/", { replace: true });
   };
 
   return (

@@ -2,6 +2,7 @@ import { Button, Input, Select, Textarea } from "../../../components/ui";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useGoogleReCaptcha } from "react-google-recaptcha-v3";
+import axiosClient from "../../../services/axios";
 
 import {
   getCountries,
@@ -78,22 +79,6 @@ const steps = [
   { number: 3, label: "Company profile" },
 ];
 
-// Industry options
-const industries = [
-  "Information Technology",
-  "Education",
-  "Finance and Banking",
-  "Healthcare",
-  "Manufacturing",
-  "Retail and E-commerce",
-  "Construction",
-  "Hospitality and Tourism",
-  "Media and Communication",
-  "Transportation and Logistics",
-  "Telecommunications",
-  "Other",
-];
-
 export default function CompanyRegister() {
   const navigate = useNavigate();
   const { executeRecaptcha } = useGoogleReCaptcha();
@@ -114,6 +99,9 @@ export default function CompanyRegister() {
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("");
 
+  const [industries, setIndustries] = useState([]);
+  const [industriesLoading, setIndustriesLoading] = useState(false);
+
   // Location data
   const [countries, setCountries] = useState([]);
   const [states, setStates] = useState([]);
@@ -132,6 +120,43 @@ export default function CompanyRegister() {
     townships: false,
     wards: false,
   });
+
+  // --------------------------------------------------
+  // INDUSTRIES API
+  // --------------------------------------------------
+  useEffect(() => {
+    if (currentStep !== 3) return;
+
+    let cancelled = false;
+
+    async function loadIndustries() {
+      setIndustriesLoading(true);
+
+      try {
+        const response = await axiosClient.get("/v1/industries");
+        const data = response?.industries ?? response?.data?.industries ?? [];
+
+        if (!cancelled) {
+          setIndustries(Array.isArray(data) ? data : []);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setIndustries([]);
+          console.error("Failed to load industries:", error);
+        }
+      } finally {
+        if (!cancelled) {
+          setIndustriesLoading(false);
+        }
+      }
+    }
+
+    loadIndustries();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [currentStep]);
 
   // --------------------------------------------------
   // LOCATION API
@@ -1220,13 +1245,18 @@ export default function CompanyRegister() {
                         value={company.industry}
                         onChange={updateCompany}
                         className={inputClass("industry")}
+                        disabled={industriesLoading}
                         required
                       >
-                        <option value="">Select industry</option>
+                        <option value="">
+                          {industriesLoading
+                            ? "Loading industries..."
+                            : "Select industry"}
+                        </option>
 
                         {industries.map((industry) => (
-                          <option key={industry} value={industry}>
-                            {industry}
+                          <option key={industry.id} value={industry.name}>
+                            {industry.name}
                           </option>
                         ))}
                       </Select>

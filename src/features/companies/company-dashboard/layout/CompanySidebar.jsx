@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { logout } from "../../../../services/api/authApi";
+import { clearAuth } from "../../../../services/api/authStorage";
 import axiosClient from "../../../../services/axios";
 
 import {
@@ -168,8 +169,8 @@ export default function CompanySidebar({ collapsed = false }) {
     } catch (error) {
       console.error("Logout API failed:", error);
     } finally {
-      localStorage.removeItem("auth_token");
-      navigate("/login", { replace: true });
+      clearAuth();
+      navigate("/", { replace: true });
     }
   };
 

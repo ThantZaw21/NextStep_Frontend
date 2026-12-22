@@ -493,7 +493,7 @@ export default function PublicNavbar() {
               to="/login"
               className="ml-1 flex h-[42px] items-center justify-center rounded-full bg-[#18181B] px-5 text-[13px] font-semibold text-white transition-all duration-200 hover:bg-[#142B91]"
             >
-              Sign In
+              Get Started
             </Link>
           )}
         </div>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
 import axiosClient from "../../../../services/axios";
 import JobDetails from "./JobDetails";
@@ -641,6 +641,7 @@ function SalaryRangeFilter({
 
 export default function FindJobs() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
   useEffect(() => {
     const pageRoot = document.documentElement;
@@ -658,9 +659,23 @@ export default function FindJobs() {
   const [jobs, setJobs] = useState([]);
   const [selectedJobId, setSelectedJobId] = useState(null);
 
-  const [keyword, setKeyword] = useState("");
-  const [searchText, setSearchText] = useState("");
-  const [location, setLocation] = useState("");
+  const initialSearch =
+    searchParams.get("search") || searchParams.get("keyword") || "";
+  const initialLocation = searchParams.get("location") || "";
+
+  const [keyword, setKeyword] = useState(initialSearch.trim());
+  const [searchText, setSearchText] = useState(initialSearch);
+  const [location, setLocation] = useState(initialLocation);
+
+  useEffect(() => {
+    const nextSearch =
+      searchParams.get("search") || searchParams.get("keyword") || "";
+    const nextLocation = searchParams.get("location") || "";
+
+    setSearchText(nextSearch);
+    setKeyword(nextSearch.trim());
+    setLocation(nextLocation);
+  }, [searchParams]);
 
   const [filters, setFilters] = useState(initialFilters);
 

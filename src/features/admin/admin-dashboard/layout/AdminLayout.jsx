@@ -3,6 +3,7 @@ import { Outlet, useNavigate } from "react-router-dom";
 import { Menu, ChevronDown, LogOut } from "lucide-react";
 
 import AdminSidebar from "./AdminSidebar";
+import { clearAuth } from "../../../../services/api/authStorage";
 
 function AdminLayout({ children }) {
   const navigate = useNavigate();
@@ -13,9 +14,9 @@ function AdminLayout({ children }) {
 
   // Logout
   const handleLogout = () => {
-    localStorage.removeItem("auth_token");
+    clearAuth();
     setProfileOpen(false);
-    navigate("/login", { replace: true });
+    navigate("/", { replace: true });
   };
 
   return (

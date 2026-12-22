@@ -10,6 +10,7 @@ import {
 
 import axiosClient from "../../../../services/axios";
 import { logout } from "../../../../services/api/authApi";
+import { clearAuth } from "../../../../services/api/authStorage";
 import CompanySidebar from "./CompanySidebar";
 
 export default function CompanyLayout({ children }) {
@@ -64,8 +65,8 @@ export default function CompanyLayout({ children }) {
     } catch (error) {
       console.error("Logout API failed:", error);
     } finally {
-      localStorage.removeItem("auth_token");
-      navigate("/login", { replace: true });
+      clearAuth();
+      navigate("/", { replace: true });
     }
   };
 

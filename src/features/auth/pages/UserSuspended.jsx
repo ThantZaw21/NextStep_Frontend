@@ -1,13 +1,13 @@
 import { ShieldAlert, Mail, LogOut, ArrowLeft } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { clearAuth } from "../../../services/api/authStorage";
 
 function UserSuspended() {
   const navigate = useNavigate();
 
   const handleLogout = () => {
-    localStorage.removeItem("auth_token");
-    localStorage.removeItem("user");
-    navigate("/login", { replace: true });
+    clearAuth();
+    navigate("/", { replace: true });
   };
 
   return (
