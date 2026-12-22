@@ -541,10 +541,6 @@ export default function CompanyProfile() {
             <h1 className="text-2xl font-bold tracking-tight text-[#18181B] sm:text-[27px]">
               Manage Company Profile
             </h1>
-
-            <p className="text-sm text-[#71717A]">
-              Manage your company information and presence.{" "}
-            </p>
           </div>
         </div>
 

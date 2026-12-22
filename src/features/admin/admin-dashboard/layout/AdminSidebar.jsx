@@ -5,14 +5,12 @@ import {
   Users,
   BriefcaseBusiness,
   Flag,
-  Bell,
-  History,
-  LogOut,
   X,
   Briefcase,
   ChevronRight,
   PanelLeftClose,
   PanelLeftOpen,
+  LogOut,
 } from "lucide-react";
 
 const navigationGroups = [
@@ -29,8 +27,6 @@ const navigationGroups = [
     title: "MANAGEMENT",
     items: [
       { name: "Reports & Moderation", path: "/admin/reports", icon: Flag },
-      // { name: "Notifications", path: "/admin/notifications", icon: Bell },
-      // { name: "Audit Logs", path: "/admin/audit-logs", icon: History },
     ],
   },
 ];
@@ -53,8 +49,7 @@ export default function AdminSidebar({
       className={`
         fixed left-0 top-0 z-50
         flex h-screen flex-col
-        border-r border-[#EAEAF2] bg-white
-        shadow-[4px_0_20px_rgba(30,30,60,0.025)]
+        border-r border-[#E5EAF2] bg-[#F0F3F9]
         transition-all duration-300 ease-in-out
         w-[270px]
         ${desktopOpen ? "lg:w-[270px]" : "lg:w-[76px]"}
@@ -65,27 +60,28 @@ export default function AdminSidebar({
       {/* Brand Header */}
       <div
         className={`
-    flex h-[88px] shrink-0 items-center border-b border-[#EAEAF2]
-    transition-all duration-300
-    ${
-      desktopOpen
-        ? "justify-between px-5"
-        : "flex-col justify-center gap-1 px-1"
-    }
-  `}
+          flex h-[76px] shrink-0 items-center
+          border-b border-[#E5EAF2]
+          transition-all duration-300
+          ${
+            desktopOpen
+              ? "justify-between px-5"
+              : "flex-col justify-center gap-1 px-1"
+          }
+        `}
       >
         {/* Logo */}
         <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white">
-            <Briefcase size={21} />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1936B8] text-white">
+            <Briefcase size={21} strokeWidth={2} />
           </div>
 
           {desktopOpen && (
             <div className="hidden min-w-0 lg:block">
-              <h1 className="text-lg font-bold tracking-tight text-[#202033]">
+              <h1 className="text-lg font-bold tracking-tight text-[#182230]">
                 NextStep
               </h1>
-              <p className="text-[11px] font-medium text-gray-400">
+              <p className="text-[11px] font-medium text-[#8490A3]">
                 Administration
               </p>
             </div>
@@ -98,16 +94,16 @@ export default function AdminSidebar({
           onClick={onToggleDesktop}
           title={desktopOpen ? "Collapse sidebar" : "Expand sidebar"}
           className={`
-      hidden lg:flex shrink-0 items-center justify-center
-      rounded-lg text-gray-500
-      transition-colors hover:bg-indigo-50 hover:text-indigo-600
-      ${desktopOpen ? "h-9 w-9" : "h-7 w-9"}
-    `}
+            hidden lg:flex shrink-0 items-center justify-center
+            rounded-lg text-[#8491A5]
+            transition-colors hover:bg-[#E2EAF8] hover:text-[#1936B8]
+            ${desktopOpen ? "h-9 w-9" : "h-7 w-9"}
+          `}
         >
           {desktopOpen ? (
-            <PanelLeftClose size={19} />
+            <PanelLeftClose size={19} strokeWidth={1.8} />
           ) : (
-            <PanelLeftOpen size={18} />
+            <PanelLeftOpen size={18} strokeWidth={1.8} />
           )}
         </button>
 
@@ -115,20 +111,20 @@ export default function AdminSidebar({
         <button
           type="button"
           onClick={onClose}
-          className="flex h-9 w-9 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 lg:hidden"
+          className="flex h-9 w-9 items-center justify-center rounded-lg text-[#64748B] transition-colors hover:bg-[#E2EAF8] hover:text-[#1936B8] lg:hidden"
         >
           <X size={20} />
         </button>
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 space-y-8 overflow-y-auto overflow-x-hidden px-3 py-6">
+      <nav className="flex-1 space-y-7 overflow-y-auto overflow-x-hidden px-3 py-6">
         {navigationGroups.map((group) => (
           <div key={group.title}>
             <p
               className={`
                 mb-3 overflow-hidden whitespace-nowrap px-3
-                text-[10px] font-semibold tracking-[1.4px] text-[#A3A3B3]
+                text-[10px] font-semibold tracking-[1.4px] text-[#929DB0]
                 transition-all duration-200
                 ${desktopOpen ? "lg:opacity-100" : "lg:h-0 lg:opacity-0"}
               `}
@@ -148,14 +144,18 @@ export default function AdminSidebar({
                     onClick={onClose}
                     title={!desktopOpen ? item.name : undefined}
                     className={({ isActive }) => `
-                      group flex h-[44px] items-center rounded-[13px]
+                      group flex h-[44px] items-center rounded-xl
                       text-[13px] font-medium transition-all duration-200
-                      ${desktopOpen ? "lg:justify-between lg:px-3.5" : "lg:justify-center lg:px-0"}
+                      ${
+                        desktopOpen
+                          ? "lg:justify-between lg:px-3.5"
+                          : "lg:justify-center lg:px-0"
+                      }
                       justify-between px-3.5
                       ${
                         isActive
-                          ? "bg-[#4F46E5] text-white shadow-[0_5px_14px_rgba(79,70,229,0.18)]"
-                          : "text-[#626274] hover:bg-[#F4F5FC] hover:text-[#3435B8]"
+                          ? "bg-[#DCE8FC] text-[#1936B8]"
+                          : "text-[#526176] hover:bg-[#E6ECF5] hover:text-[#1936B8]"
                       }
                     `}
                   >
@@ -169,8 +169,8 @@ export default function AdminSidebar({
                               shrink-0 transition-colors
                               ${
                                 isActive
-                                  ? "text-white"
-                                  : "text-[#858598] group-hover:text-[#4F46E5]"
+                                  ? "text-[#1936B8]"
+                                  : "text-[#8491A5] group-hover:text-[#1936B8]"
                               }
                             `}
                           />
@@ -178,7 +178,11 @@ export default function AdminSidebar({
                           <span
                             className={`
                               overflow-hidden whitespace-nowrap transition-all duration-200
-                              ${desktopOpen ? "lg:w-auto lg:opacity-100" : "lg:w-0 lg:opacity-0"}
+                              ${
+                                desktopOpen
+                                  ? "lg:w-auto lg:opacity-100"
+                                  : "lg:w-0 lg:opacity-0"
+                              }
                             `}
                           >
                             {item.name}
@@ -188,7 +192,7 @@ export default function AdminSidebar({
                         {isActive && desktopOpen && (
                           <ChevronRight
                             size={15}
-                            className="shrink-0 text-white/80"
+                            className="shrink-0 text-[#1936B8]/70"
                           />
                         )}
                       </>
@@ -202,35 +206,42 @@ export default function AdminSidebar({
       </nav>
 
       {/* Bottom Section */}
-      <div className="shrink-0 border-t border-[#F0F0F5] px-3 pb-5 pt-4">
+      <div className="shrink-0 border-t border-[#E5EAF2] px-3 pb-5 pt-4">
         {/* Admin Profile */}
         <div
           className={`
-            mb-3 flex items-center gap-3 rounded-[14px]
-            border border-[#EEEEF4] bg-[#FAFAFD] p-2.5
+            mb-3 flex items-center gap-3 rounded-xl
+            border border-[#E3E9F2] bg-white/70 p-2.5
+            transition-all duration-200
             ${desktopOpen ? "lg:justify-start" : "lg:justify-center"}
             justify-start
           `}
           title={!desktopOpen ? "Administrator" : undefined}
         >
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E9EBFF] text-sm font-bold text-[#4F46E5]">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#DCE8FC] text-sm font-bold text-[#1936B8]">
             A
           </div>
 
           <div
             className={`
               min-w-0 flex-1 overflow-hidden whitespace-nowrap transition-all duration-200
-              ${desktopOpen ? "lg:w-auto lg:opacity-100" : "lg:w-0 lg:flex-none lg:opacity-0"}
+              ${
+                desktopOpen
+                  ? "lg:w-auto lg:opacity-100"
+                  : "lg:w-0 lg:flex-none lg:opacity-0"
+              }
             `}
           >
-            <p className="truncate text-[12px] font-semibold text-[#272735]">
+            <p className="truncate text-[12px] font-semibold text-[#263449]">
               Administrator
             </p>
-            <p className="mt-1 text-[10px] text-[#9999A9]">System Admin</p>
+            <p className="mt-1 text-[10px] text-[#8491A5]">System Admin</p>
           </div>
 
           <div
-            className={`h-2 w-2 shrink-0 rounded-full bg-emerald-500 ${desktopOpen ? "" : "lg:hidden"}`}
+            className={`h-2 w-2 shrink-0 rounded-full bg-emerald-500 ${
+              desktopOpen ? "" : "lg:hidden"
+            }`}
           />
         </div>
 
@@ -240,11 +251,15 @@ export default function AdminSidebar({
           onClick={handleLogout}
           title={!desktopOpen ? "Sign out" : undefined}
           className={`
-            flex h-[44px] w-full items-center gap-3 rounded-[12px]
-            text-[13px] font-medium text-[#777789]
+            flex h-[44px] w-full items-center gap-3 rounded-xl
+            text-[13px] font-medium text-[#64748B]
             transition-all duration-200
             hover:bg-red-50 hover:text-red-500
-            ${desktopOpen ? "lg:justify-start lg:px-3.5" : "lg:justify-center lg:px-0"}
+            ${
+              desktopOpen
+                ? "lg:justify-start lg:px-3.5"
+                : "lg:justify-center lg:px-0"
+            }
             justify-start px-3.5
           `}
         >
@@ -253,7 +268,9 @@ export default function AdminSidebar({
           <span
             className={`
               overflow-hidden whitespace-nowrap transition-all duration-200
-              ${desktopOpen ? "lg:w-auto lg:opacity-100" : "lg:w-0 lg:opacity-0"}
+              ${
+                desktopOpen ? "lg:w-auto lg:opacity-100" : "lg:w-0 lg:opacity-0"
+              }
             `}
           >
             Sign out

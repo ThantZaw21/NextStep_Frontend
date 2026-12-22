@@ -4,7 +4,10 @@ import {
   getAuthenticatedUser,
   verifyGoogleTwoFactor,
 } from "../../../services/api/authApi";
-import { saveAuth } from "../../../services/api/authStorage";
+import {
+  getPostLoginPath,
+  saveAuth,
+} from "../../../services/api/authStorage";
 import { LoaderCircle, ArrowLeft, ShieldAlert } from "lucide-react";
 
 export default function GoogleCallback() {
@@ -45,7 +48,7 @@ export default function GoogleCallback() {
         saveAuth({ token, user });
 
         if (isMounted) {
-          navigate("/", { replace: true });
+          navigate(getPostLoginPath(user), { replace: true });
         }
       } catch (requestError) {
         if (isMounted) {
@@ -92,7 +95,7 @@ export default function GoogleCallback() {
       }
 
       saveAuth({ token: result.token, user });
-      navigate("/", { replace: true });
+      navigate(getPostLoginPath(user), { replace: true });
     } catch (requestError) {
       setErrorMessage(
         requestError.message ||

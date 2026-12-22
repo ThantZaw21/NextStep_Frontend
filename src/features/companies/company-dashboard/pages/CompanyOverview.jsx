@@ -1144,11 +1144,6 @@ export default function CompanyOverview() {
           <h1 className="text-[27px] font-bold tracking-[-1px] text-[#18181B] sm:text-[30px]">
             Dashboard overview
           </h1>
-
-          <p className="mt-2 text-[12px] text-[#71717A]">
-            Your recruitment activity, candidates and job performance in one
-            place.
-          </p>
         </div>
 
         <div className="flex items-center gap-2.5">
@@ -1202,16 +1197,9 @@ export default function CompanyOverview() {
       {/* ------------------------------------------ */}
 
       <section>
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-2 flex items-center justify-between">
           <SectionTitle
-            title="Recruitment overview"
-            description="A quick look at your company's recruitment performance"
-          />
-
-          <span className="hidden items-center gap-1.5 rounded-lg border border-[#E9E9ED] bg-white px-3 py-2 text-[10px] font-medium text-[#71717A] sm:flex">
-            <Activity size={12} className="text-[#1936B8]" />
-            Live overview
-          </span>
+            title="Recruitment overview"/>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">

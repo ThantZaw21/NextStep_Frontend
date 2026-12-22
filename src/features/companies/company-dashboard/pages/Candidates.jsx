@@ -570,10 +570,6 @@ export default function Candidates({ companyId, companyName }) {
           <h1 className="text-[25px] font-bold tracking-tight text-[#18181B] sm:text-[28px]">
             Explore Candidates
           </h1>
-
-          <p className="mt-1.5 text-[13px] text-[#71717A]">
-            Discover and connect with potential candidates for your company.
-          </p>
         </div>
 
         <button

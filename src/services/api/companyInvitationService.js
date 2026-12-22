@@ -16,6 +16,16 @@ const companyInvitationService = {
   // Retrieve pending invitations for a company.
   getPendingInvitations: (companyId) =>
     axiosClient.get(`/v1/companies/${companyId}/invitations/pending`),
+
+  resendInvitation: (companyId, invitationId) =>
+    axiosClient.post(
+      `/v1/companies/${companyId}/invitations/${invitationId}/resend`,
+    ),
+
+  cancelInvitation: (companyId, invitationId) =>
+    axiosClient.delete(
+      `/v1/companies/${companyId}/invitations/${invitationId}`,
+    ),
 };
 
 export default companyInvitationService;

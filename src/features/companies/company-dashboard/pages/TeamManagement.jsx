@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import companyService from "../../../../services/api/companyService";
 import companyInvitationService from "../../../../services/api/companyInvitationService";
+import Toast from "../../../../components/common/Toast";
 
 import {
   Search,
@@ -14,11 +16,12 @@ import {
   BriefcaseBusiness,
   X,
   ChevronDown,
-  Building2,
   CheckCircle2,
   AlertCircle,
   Loader2,
   Trash2,
+  MoreHorizontal,
+  RotateCw,
 } from "lucide-react";
 
 const statusStyles = {
@@ -64,6 +67,127 @@ const formatDate = (date) => {
   });
 };
 
+const getInvitationMenuPosition = (button) => {
+  const rect = button.getBoundingClientRect();
+  const menuWidth = 176;
+  const menuHeight = 84;
+  const margin = 8;
+  const left = Math.max(
+    margin,
+    Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - margin),
+  );
+  const top =
+    rect.bottom + menuHeight + margin > window.innerHeight
+      ? Math.max(margin, rect.top - menuHeight - margin)
+      : rect.bottom + 4;
+
+  return { top, left };
+};
+
+function InvitationActions({ busy, onResend, onCancel }) {
+  const [open, setOpen] = useState(false);
+  const [menuPosition, setMenuPosition] = useState(null);
+  const buttonRef = useRef(null);
+  const menuRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+
+    const updatePosition = () => {
+      if (buttonRef.current) {
+        setMenuPosition(getInvitationMenuPosition(buttonRef.current));
+      }
+    };
+    const closeOnOutsideClick = (event) => {
+      if (
+        !buttonRef.current?.contains(event.target) &&
+        !menuRef.current?.contains(event.target)
+      ) {
+        setOpen(false);
+      }
+    };
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+
+    updatePosition();
+    document.addEventListener("mousedown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    document.addEventListener("scroll", updatePosition, true);
+    window.addEventListener("resize", updatePosition);
+
+    return () => {
+      document.removeEventListener("mousedown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+      document.removeEventListener("scroll", updatePosition, true);
+      window.removeEventListener("resize", updatePosition);
+    };
+  }, [open]);
+
+  return (
+    <div className="relative inline-flex">
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-label="Invitation actions"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => {
+          if (!open && buttonRef.current) {
+            setMenuPosition(getInvitationMenuPosition(buttonRef.current));
+          }
+          setOpen((value) => !value);
+        }}
+        disabled={busy}
+        className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-800 disabled:opacity-50"
+      >
+        {busy ? (
+          <Loader2 size={16} className="animate-spin" />
+        ) : (
+          <MoreHorizontal size={18} />
+        )}
+      </button>
+
+      {open &&
+        menuPosition &&
+        createPortal(
+          <div
+            ref={menuRef}
+            role="menu"
+            className="fixed z-[100] w-44 rounded-lg border border-zinc-200 bg-white p-1 shadow-lg"
+            style={{ top: menuPosition.top, left: menuPosition.left }}
+          >
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                onResend();
+              }}
+              className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-xs font-medium text-zinc-700 transition hover:bg-zinc-50"
+            >
+              <RotateCw size={14} />
+              Resend invitation
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                onCancel();
+              }}
+              className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-xs font-medium text-red-600 transition hover:bg-red-50"
+            >
+              <X size={14} />
+              Cancel invitation
+            </button>
+          </div>,
+          document.body,
+        )}
+    </div>
+  );
+}
+
 export default function TeamManagement({
   companyId,
   companyLoading,
@@ -87,7 +211,22 @@ export default function TeamManagement({
   const [inviteError, setInviteError] = useState("");
 
   const [removingRecruiterId, setRemovingRecruiterId] = useState(null);
+  const [invitationAction, setInvitationAction] = useState(null);
+  const [confirmAction, setConfirmAction] = useState(null);
+  const [isConfirmingAction, setIsConfirmingAction] = useState(false);
+  const [toast, setToast] = useState(null);
   const profilePhotoUrls = useRef([]);
+
+  const showToast = (message, type = "success") => {
+    setToast({ message, type });
+  };
+
+  useEffect(() => {
+    if (!toast) return undefined;
+
+    const timeoutId = window.setTimeout(() => setToast(null), 3000);
+    return () => window.clearTimeout(timeoutId);
+  }, [toast]);
 
   // Fetch company recruiters and pending invitations.
   const fetchTeamData = useCallback(async () => {
@@ -182,29 +321,67 @@ export default function TeamManagement({
 
   // Remove a recruiter from the company.
   const handleRemoveRecruiter = async (recruiterId) => {
-    const confirmed = window.confirm(
-      "Are you sure you want to remove this recruiter from your company?",
-    );
-
-    if (!confirmed) return;
-
     try {
+      setIsConfirmingAction(true);
       setRemovingRecruiterId(recruiterId);
 
       await companyService.removeRecruiter(companyId, recruiterId);
 
       await fetchTeamData();
 
-      window.alert("Recruiter removed successfully.");
+      setConfirmAction(null);
+      showToast("Recruiter removed successfully.");
     } catch (error) {
       console.error("Failed to remove recruiter:", error);
-
-      window.alert(
+      showToast(
         getErrorMessage(error) ||
           "Unable to remove recruiter. Please try again.",
+        "error",
       );
     } finally {
       setRemovingRecruiterId(null);
+      setIsConfirmingAction(false);
+    }
+  };
+
+  const handleResendInvitation = async (invitationId) => {
+    try {
+      setInvitationAction({ id: invitationId, type: "resend" });
+      await companyInvitationService.resendInvitation(companyId, invitationId);
+      await fetchTeamData();
+      showToast("Recruiter invitation resent successfully.");
+    } catch (error) {
+      console.error("Failed to resend recruiter invitation:", error);
+      showToast(getErrorMessage(error), "error");
+    } finally {
+      setInvitationAction(null);
+    }
+  };
+
+  const handleCancelInvitation = async (invitationId) => {
+    try {
+      setIsConfirmingAction(true);
+      setInvitationAction({ id: invitationId, type: "cancel" });
+      await companyInvitationService.cancelInvitation(companyId, invitationId);
+      await fetchTeamData();
+      setConfirmAction(null);
+      showToast("Recruiter invitation cancelled successfully.");
+    } catch (error) {
+      console.error("Failed to cancel recruiter invitation:", error);
+      showToast(getErrorMessage(error), "error");
+    } finally {
+      setInvitationAction(null);
+      setIsConfirmingAction(false);
+    }
+  };
+
+  const handleConfirmAction = () => {
+    if (!confirmAction || isConfirmingAction) return;
+
+    if (confirmAction.type === "remove") {
+      handleRemoveRecruiter(confirmAction.id);
+    } else {
+      handleCancelInvitation(confirmAction.id);
     }
   };
 
@@ -324,6 +501,96 @@ export default function TeamManagement({
 
   return (
     <div className="mx-auto w-full max-w-[1600px] space-y-6 pb-8">
+      {toast && (
+        <Toast
+          message={toast.message}
+          type={toast.type}
+          onClose={() => setToast(null)}
+        />
+      )}
+
+      {confirmAction && (
+        <div
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]"
+          onClick={() => !isConfirmingAction && setConfirmAction(null)}
+        >
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="team-action-title"
+            aria-describedby="team-action-description"
+            className="w-full max-w-sm rounded-2xl border border-[#E4E4E7] bg-white p-6 shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-red-50">
+              {confirmAction.type === "remove" ? (
+                <Trash2 size={20} className="text-red-600" />
+              ) : (
+                <X size={20} className="text-red-600" />
+              )}
+            </div>
+
+            <h2
+              id="team-action-title"
+              className="text-lg font-bold text-[#18181B]"
+            >
+              {confirmAction.type === "remove"
+                ? "Remove recruiter?"
+                : "Cancel invitation?"}
+            </h2>
+            <p
+              id="team-action-description"
+              className="mt-2 text-sm leading-6 text-[#71717A]"
+            >
+              {confirmAction.type === "remove" ? (
+                <>
+                  Remove{" "}
+                  <span className="font-semibold text-[#18181B]">
+                    {confirmAction.name}
+                  </span>{" "}
+                  from your company? They will lose access to the company
+                  workspace.
+                </>
+              ) : (
+                <>
+                  Cancel the recruiter invitation sent to{" "}
+                  <span className="font-semibold text-[#18181B]">
+                    {confirmAction.email}
+                  </span>
+                  ? The invitation link will no longer work.
+                </>
+              )}
+            </p>
+
+            <div className="mt-6 flex justify-end gap-2.5">
+              <button
+                type="button"
+                disabled={isConfirmingAction}
+                onClick={() => setConfirmAction(null)}
+                className="rounded-xl border border-[#E4E4E7] px-4 py-2.5 text-xs font-semibold text-[#52525B] transition hover:bg-[#F4F4F5] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Keep
+              </button>
+              <button
+                type="button"
+                disabled={isConfirmingAction}
+                onClick={handleConfirmAction}
+                className="inline-flex min-w-[142px] items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-70"
+              >
+                {isConfirmingAction && (
+                  <Loader2 size={14} className="animate-spin" />
+                )}
+                {isConfirmingAction
+                  ? "Please wait..."
+                  : confirmAction.type === "remove"
+                    ? "Remove recruiter"
+                    : "Cancel invitation"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Page Header */}
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div className="min-w-0">
@@ -337,10 +604,6 @@ export default function TeamManagement({
             <h1 className="text-2xl font-bold tracking-tight text-[#18181B] sm:text-[27px]">
               Manage Your Team
             </h1>
-
-            <p className="text-sm text-zinc-500">
-              Manage your team and member access.{" "}
-            </p>
           </div>
         </div>
         <button
@@ -570,10 +833,28 @@ export default function TeamManagement({
                       </td>
 
                       <td className="px-5 py-4 text-right sm:px-6">
-                        {member.type === "member" && (
+                        {member.type === "invitation" ? (
+                          <InvitationActions
+                            busy={invitationAction?.id === member.id}
+                            onResend={() => handleResendInvitation(member.id)}
+                            onCancel={() =>
+                              setConfirmAction({
+                                type: "cancel",
+                                id: member.id,
+                                email: member.email,
+                              })
+                            }
+                          />
+                        ) : (
                           <button
                             type="button"
-                            onClick={() => handleRemoveRecruiter(member.id)}
+                            onClick={() =>
+                              setConfirmAction({
+                                type: "remove",
+                                id: member.id,
+                                name: member.name,
+                              })
+                            }
                             disabled={removingRecruiterId === member.id}
                             className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
                           >
@@ -658,10 +939,30 @@ export default function TeamManagement({
                         Invited / Joined: {member.joinedAt}
                       </p>
 
-                      {member.type === "member" && (
+                      {member.type === "invitation" ? (
+                        <div className="mt-2">
+                          <InvitationActions
+                            busy={invitationAction?.id === member.id}
+                            onResend={() => handleResendInvitation(member.id)}
+                            onCancel={() =>
+                              setConfirmAction({
+                                type: "cancel",
+                                id: member.id,
+                                email: member.email,
+                              })
+                            }
+                          />
+                        </div>
+                      ) : (
                         <button
                           type="button"
-                          onClick={() => handleRemoveRecruiter(member.id)}
+                          onClick={() =>
+                            setConfirmAction({
+                              type: "remove",
+                              id: member.id,
+                              name: member.name,
+                            })
+                          }
                           disabled={removingRecruiterId === member.id}
                           className="mt-3 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
                         >

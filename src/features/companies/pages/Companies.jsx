@@ -194,6 +194,15 @@ export default function Companies() {
   const [location, setLocation] = useState(ALL);
   const [sortBy, setSortBy] = useState("name");
 
+  useEffect(() => {
+    const pageRoot = document.documentElement;
+    pageRoot.classList.add("scrollbar-hide");
+
+    return () => {
+      pageRoot.classList.remove("scrollbar-hide");
+    };
+  }, []);
+
   const fetchCompanies = useCallback(async () => {
     try {
       setLoading(true);
@@ -318,7 +327,7 @@ export default function Companies() {
         </div>
 
         {/* Industry filters */}
-        <div className="mt-7 flex items-center gap-2 overflow-x-auto pb-2">
+        <div className="mt-7 flex items-center gap-2 overflow-x-auto pb-2 scrollbar-hide">
           <span className="mr-2 shrink-0 text-xs font-semibold uppercase tracking-wider text-slate-400">
             Industry
           </span>

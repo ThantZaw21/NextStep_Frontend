@@ -298,10 +298,6 @@ export default function Shortlisted() {
             <h1 className="text-2xl font-bold tracking-tight text-[#18181B] sm:text-[27px]">
               Shortlisted Applicants
             </h1>
-
-            <p className="text-sm text-[#71717A]">
-              Track and manage shortlisted candidates.
-            </p>
           </div>
         </div>
       </div>

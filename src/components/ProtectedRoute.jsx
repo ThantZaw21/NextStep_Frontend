@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { getAuthenticatedUser } from "../services/api/authApi";
+import { getPostLoginPath } from "../services/api/authStorage";
 
 export default function ProtectedRoute({ children, requiredRole }) {
   const [loading, setLoading] = useState(true);
@@ -53,10 +54,18 @@ export default function ProtectedRoute({ children, requiredRole }) {
     return <Navigate to="/" replace />;
   }
 
+  if (requiredRole === "seeker") {
+    const accountHome = getPostLoginPath(user);
+
+    if (accountHome !== "/") {
+      return <Navigate to={accountHome} replace />;
+    }
+  }
+
   // Check company membership.
   if (requiredRole === "company") {
     const hasCompanyAccess = user.companies?.some((company) =>
-      ["owner", "recruiter"].includes(company.role),
+      ["owner", "recruiter"].includes(company.role?.toLowerCase()),
     );
 
     if (!hasCompanyAccess) {

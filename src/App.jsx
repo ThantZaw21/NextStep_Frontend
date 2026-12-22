@@ -1,8 +1,8 @@
-import { lazy, Suspense, useEffect } from "react";
-import { Routes, Route, useLocation } from "react-router-dom";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { Routes, Route, useLocation, Navigate } from "react-router-dom";
 import { getAuthenticatedUser } from "./services/api/authApi";
+import { getPostLoginPath } from "./services/api/authStorage";
 import ProtectedRoute from "./components/ProtectedRoute";
-import ProfileCompletionMonitor from "./components/common/ProfileCompletionMonitor";
 
 // Auth pages
 const Register = lazy(() => import("./features/auth/pages/Register"));
@@ -23,6 +23,9 @@ const PublicLandingPage = lazy(
   () => import("./features/home/pages/PublicLandingPage"),
 );
 const FindJobs = lazy(() => import("./features/seeker/jobs/pages/FindJobs"));
+const GlobalJobs = lazy(
+  () => import("./features/seeker/jobs/pages/GlobalJobs"),
+);
 const FindInternships = lazy(
   () => import("./features/seeker/internships/pages/FindInternships"),
 );
@@ -149,6 +152,55 @@ const VerifyPasswordOtp = lazy(
 
 const ResetPassword = lazy(() => import("./features/auth/pages/ResetPassword"));
 
+function HomeRoute() {
+  const [destination, setDestination] = useState(null);
+
+  useEffect(() => {
+    if (!localStorage.getItem("auth_token")) {
+      return undefined;
+    }
+
+    let isMounted = true;
+
+    const resolveHome = async () => {
+      try {
+        const response = await getAuthenticatedUser();
+        const user = response.user;
+
+        if (!user) {
+          throw new Error("Unable to retrieve authenticated user information.");
+        }
+
+        if (isMounted) {
+          setDestination(getPostLoginPath(user));
+        }
+      } catch (error) {
+        console.error("Failed to resolve the signed-in account home:", error);
+
+        if (isMounted) {
+          setDestination("/");
+        }
+      }
+    };
+
+    resolveHome();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  if (destination === null) {
+    return localStorage.getItem("auth_token") ? null : <PublicLandingPage />;
+  }
+
+  return destination === "/" ? (
+    <PublicLandingPage />
+  ) : (
+    <Navigate to={destination} replace />
+  );
+}
+
 // Monitor authenticated user status
 function UserStatusMonitor() {
   const { pathname } = useLocation();
@@ -205,14 +257,14 @@ function App() {
     <>
       {/* Global monitors */}
       <UserStatusMonitor />
-      <ProfileCompletionMonitor />
 
       {/* Application routes */}
       <Suspense>
         <Routes>
           {/* Public pages */}
           <Route element={<PublicLayout />}>
-            <Route path="/" element={<PublicLandingPage />} />
+            <Route path="/" element={<HomeRoute />} />
+            <Route path="/global-jobs" element={<GlobalJobs />} />
             <Route path="/internships" element={<FindInternships />} />
             <Route path="/companies" element={<Companies />} />
             <Route path="/companies/:id" element={<CompanyPublicProfile />} />
@@ -224,7 +276,7 @@ function App() {
             <Route
               path="/dashboard"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute requiredRole="seeker">
                   <JobSeekerDashboard />
                 </ProtectedRoute>
               }

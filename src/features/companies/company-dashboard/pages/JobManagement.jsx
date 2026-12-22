@@ -165,7 +165,7 @@ function PostingList({
               key={posting.id}
               className="group px-5 py-5 transition-colors hover:bg-[#FAFBFD] sm:px-6"
             >
-              <div className="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
+              <div className="flex flex-col gap-5 xl:grid xl:grid-cols-[minmax(0,1fr)_auto_auto] xl:items-center xl:gap-6">
                 {/* POSTING INFORMATION */}
                 <div className="flex min-w-0 items-start gap-3.5">
                   <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#F0F3FF] text-[#1936B8]">
@@ -177,8 +177,6 @@ function PostingList({
                       <h3 className="text-[13px] font-semibold text-[#18181B] transition-colors group-hover:text-[#1936B8] sm:text-sm">
                         {posting.title}
                       </h3>
-
-                      <StatusBadge status={posting.status} />
                     </div>
 
                     <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-[#71717A]">
@@ -232,6 +230,11 @@ function PostingList({
                       </div>
                     )}
                   </div>
+                </div>
+
+                {/* STATUS */}
+                <div className="xl:min-w-[110px]">
+                  <StatusBadge status={posting.status} />
                 </div>
 
                 {/* APPLICANTS AND ACTIONS */}
@@ -728,10 +731,6 @@ export default function JobManagement() {
           <h1 className="text-[24px] font-bold tracking-tight text-[#18181B] sm:text-[27px]">
             Post Management
           </h1>
-
-          <p className="mt-1.5 text-[12px] text-[#71717A] sm:text-[13px]">
-            Create, manage, and track your job postings.
-          </p>
         </div>
 
         <div className="flex shrink-0 items-center gap-2">

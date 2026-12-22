@@ -713,15 +713,9 @@ export default function FindInternships() {
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState("");
 
-  const [showSearchPanel, setShowSearchPanel] = useState(true);
-
   const hasLoaded = useRef(false);
   const requestId = useRef(0);
   const searchTimer = useRef(null);
-
-  const lastScrollY = useRef(
-    typeof window !== "undefined" ? window.scrollY : 0,
-  );
 
   // --------------------------------------------------
   // FETCH ALL INTERNSHIP PAGES
@@ -861,38 +855,6 @@ export default function FindInternships() {
   useEffect(() => {
     fetchInternships();
   }, [fetchInternships]);
-
-  // --------------------------------------------------
-  // SEARCH PANEL SCROLL BEHAVIOR
-  // --------------------------------------------------
-
-  useEffect(() => {
-    lastScrollY.current = window.scrollY;
-
-    const handleScroll = () => {
-      const currentScrollY = window.scrollY;
-      const previousScrollY = lastScrollY.current;
-      const difference = currentScrollY - previousScrollY;
-
-      if (currentScrollY <= 100) {
-        setShowSearchPanel(true);
-      } else if (difference > 5) {
-        setShowSearchPanel(false);
-      } else if (difference < -5) {
-        setShowSearchPanel(true);
-      }
-
-      lastScrollY.current = currentScrollY;
-    };
-
-    window.addEventListener("scroll", handleScroll, {
-      passive: true,
-    });
-
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-    };
-  }, []);
 
   // --------------------------------------------------
   // FILTER HANDLERS
@@ -1081,186 +1043,152 @@ export default function FindInternships() {
   // --------------------------------------------------
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-[#FAFAFA] pb-12">
-      <div className="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 lg:px-1">
-        <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12 xl:gap-6">
-          {/* LEFT SIDE: SEARCH + INTERNSHIP LISTINGS */}
-
-          <section className="min-w-0 lg:col-span-6">
-            {/* SEARCH AND FILTER PANEL */}
-
-            <div
-              className={`sticky top-29 z-20 rounded-xl border border-[#E4E4E7] bg-[#F8F9FC] p-3 shadow-[0_4px_20px_rgba(24,24,27,0.06)] transition-all duration-300 ease-in-out sm:p-3.5 ${
-                showSearchPanel
-                  ? "translate-y-0 opacity-100"
-                  : "pointer-events-none -translate-y-[120%] opacity-0"
-              }`}
-            >
-              {/* PANEL HEADER */}
-
-              <div className="mb-2.5 flex items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-xs font-bold text-[#18181B]">
-                    Search Internships
-                  </h2>
-
-                  <p className="mt-1 text-[10px] text-[#71717A]">
-                    Find internships by title, description, company, or
-                    location.
-                  </p>
-                </div>
-
-                {(hasSearch || hasActiveFilters) && (
-                  <button
-                    onClick={resetFilters}
-                    className="flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-[10px] font-semibold text-[#1936B8] transition hover:bg-[#EEF2FF]"
-                  >
-                    <RotateCcw size={11} />
-                    Reset
-                  </button>
-                )}
-              </div>
-
-              {/* SEARCH INPUTS */}
-
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <div className="flex h-9 min-w-0 items-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-2.5 transition focus-within:border-[#1936B8] focus-within:ring-2 focus-within:ring-[#1936B8]/10">
-                  <Search size={14} className="shrink-0 text-[#71717A]" />
-
-                  <input
-                    value={searchText}
-                    onChange={(event) => setSearchText(event.target.value)}
-                    placeholder="Internship title or keyword"
-                    className="w-full min-w-0 bg-transparent text-xs text-[#18181B] outline-none placeholder:text-[#A1A1AA]"
-                  />
-
-                  {searchText && (
-                    <button
-                      type="button"
-                      onClick={() => setSearchText("")}
-                      className="shrink-0 text-[#A1A1AA] transition hover:text-[#1936B8]"
-                      aria-label="Clear keyword"
-                    >
-                      <X size={13} />
-                    </button>
-                  )}
-                </div>
-
-                <div className="flex h-9 min-w-0 items-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-2.5 transition focus-within:border-[#1936B8] focus-within:ring-2 focus-within:ring-[#1936B8]/10">
-                  <MapPin size={14} className="shrink-0 text-[#71717A]" />
-
-                  <input
-                    value={location}
-                    onChange={(event) => setLocation(event.target.value)}
-                    placeholder="City or location"
-                    className="w-full min-w-0 bg-transparent text-xs text-[#18181B] outline-none placeholder:text-[#A1A1AA]"
-                  />
-
-                  {location && (
-                    <button
-                      type="button"
-                      onClick={() => setLocation("")}
-                      className="shrink-0 text-[#A1A1AA] transition hover:text-[#1936B8]"
-                      aria-label="Clear location"
-                    >
-                      <X size={13} />
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* FILTER DROPDOWNS */}
-
-              <div className="mt-2.5 border-t border-[#E4E4E7] pt-2.5">
-                <div className="mb-2 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-1.5">
-                    <SlidersHorizontal size={13} className="text-[#1936B8]" />
-
-                    <h3 className="text-[10px] font-bold text-[#27272A]">
-                      Refine Results
-                    </h3>
-
-                    {activeFilterCount > 0 && (
-                      <span className="flex h-4 min-w-4 items-center justify-center rounded bg-[#EEF2FF] px-1 text-[9px] font-bold text-[#1936B8]">
-                        {activeFilterCount}
-                      </span>
-                    )}
-                  </div>
-
-                  {activeFilterCount > 0 && (
-                    <button
-                      onClick={() =>
-                        setFilters((previous) => ({
-                          ...previous,
-                          category: [],
-                          workplace: [],
-                          duration: [],
-                          education: [],
-                          datePosted: "Any time",
-                        }))
-                      }
-                      className="text-[9px] font-semibold text-[#71717A] transition hover:text-[#1936B8]"
-                    >
-                      Clear filters
-                    </button>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-2 gap-1.5 xl:grid-cols-4">
-                  {filterGroups.map((group) => (
-                    <FilterDropdown
-                      key={group.key}
-                      title={group.title}
-                      options={group.options}
-                      selectedValues={filters[group.key]}
-                      onToggle={(value) => toggleFilter(group.key, value)}
-                      icon={group.icon}
-                    />
-                  ))}
-
-                  <DatePostedDropdown
-                    value={filters.datePosted}
-                    onChange={(value) =>
-                      setFilters((previous) => ({
-                        ...previous,
-                        datePosted: value,
-                      }))
-                    }
-                  />
-                </div>
-              </div>
-
-              {/* ACTIVE FILTER CHIPS */}
-
-              {hasActiveFilters && (
-                <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-[#E4E4E7] pt-2">
-                  <span className="mr-1 text-[9px] font-semibold uppercase tracking-wide text-[#A1A1AA]">
-                    Active:
-                  </span>
-
-                  {[
-                    ...filters.category,
-                    ...filters.workplace,
-                    ...filters.duration,
-                    ...filters.education,
-                    ...(filters.datePosted !== "Any time"
-                      ? [filters.datePosted]
-                      : []),
-                  ].map((item) => (
-                    <span
-                      key={item}
-                      className="inline-flex items-center gap-1 rounded-md border border-[#E4E4E7] bg-white px-1.5 py-1 text-[9px] font-medium text-[#1936B8]"
-                    >
-                      {item}
-                    </span>
-                  ))}
-                </div>
+    <div className="min-h-screen overflow-x-clip bg-[#FAFAFA] pb-12 pt-5 lg:h-screen lg:overflow-hidden lg:pb-0">
+      <div className="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 lg:flex lg:h-full lg:flex-col lg:px-1">
+        <div className="sticky top-15 z-40 mb-5 rounded-xl border border-[#E4E4E7] bg-white p-3 shadow-[0_3px_16px_rgba(24,24,27,0.06)] sm:p-3.5 lg:flex-none">
+          <div className="flex flex-wrap items-center gap-2 xl:flex-nowrap">
+            <div className="flex h-10 w-full min-w-0 items-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-3 transition focus-within:border-[#1936B8] focus-within:ring-2 focus-within:ring-[#1936B8]/10 sm:w-[calc(50%-0.25rem)] xl:flex-1">
+              <Search size={15} className="shrink-0 text-[#71717A]" />
+              <input
+                value={searchText}
+                onChange={(event) => setSearchText(event.target.value)}
+                placeholder="Internship title or keyword"
+                className="w-full min-w-0 bg-transparent text-xs text-[#18181B] outline-none placeholder:text-[#A1A1AA]"
+              />
+              {searchText && (
+                <button
+                  type="button"
+                  onClick={() => setSearchText("")}
+                  className="shrink-0 text-[#A1A1AA] transition hover:text-[#1936B8]"
+                  aria-label="Clear keyword"
+                >
+                  <X size={14} />
+                </button>
               )}
             </div>
 
+            <div className="flex h-10 w-full min-w-0 items-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-3 transition focus-within:border-[#1936B8] focus-within:ring-2 focus-within:ring-[#1936B8]/10 sm:w-[calc(50%-0.25rem)] xl:flex-1">
+              <MapPin size={15} className="shrink-0 text-[#71717A]" />
+              <input
+                value={location}
+                onChange={(event) => setLocation(event.target.value)}
+                placeholder="City or location"
+                className="w-full min-w-0 bg-transparent text-xs text-[#18181B] outline-none placeholder:text-[#A1A1AA]"
+              />
+              {location && (
+                <button
+                  type="button"
+                  onClick={() => setLocation("")}
+                  className="shrink-0 text-[#A1A1AA] transition hover:text-[#1936B8]"
+                  aria-label="Clear location"
+                >
+                  <X size={14} />
+                </button>
+              )}
+            </div>
+
+            <div className="flex shrink-0 items-center gap-1.5 px-1">
+              <SlidersHorizontal size={14} className="text-[#1936B8]" />
+              <span className="text-[11px] font-semibold text-[#52525B]">
+                Filters
+              </span>
+              {activeFilterCount > 0 && (
+                <span className="flex h-4 min-w-4 items-center justify-center rounded bg-[#EEF2FF] px-1 text-[9px] font-bold text-[#1936B8]">
+                  {activeFilterCount}
+                </span>
+              )}
+            </div>
+
+            {filterGroups.map((group) => (
+              <div
+                key={group.key}
+                className="w-full min-w-0 sm:w-[calc(50%-0.25rem)] xl:flex-1"
+              >
+                <FilterDropdown
+                  title={group.title}
+                  options={group.options}
+                  selectedValues={filters[group.key]}
+                  onToggle={(value) => toggleFilter(group.key, value)}
+                  icon={group.icon}
+                />
+              </div>
+            ))}
+
+            <div className="w-full min-w-0 sm:w-[calc(50%-0.25rem)] xl:flex-1">
+              <DatePostedDropdown
+                value={filters.datePosted}
+                onChange={(value) =>
+                  setFilters((previous) => ({
+                    ...previous,
+                    datePosted: value,
+                  }))
+                }
+              />
+            </div>
+
+            {(hasSearch || hasActiveFilters) && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-[#1936B8] transition hover:bg-[#EEF2FF]"
+              >
+                <RotateCcw size={13} />
+                Reset
+              </button>
+            )}
+
+            {activeFilterCount > 0 && (
+              <button
+                type="button"
+                onClick={() =>
+                  setFilters((previous) => ({
+                    ...previous,
+                    category: [],
+                    workplace: [],
+                    duration: [],
+                    education: [],
+                    datePosted: "Any time",
+                  }))
+                }
+                className="shrink-0 text-[10px] font-semibold text-[#71717A] transition hover:text-[#1936B8]"
+              >
+                Clear filters
+              </button>
+            )}
+          </div>
+
+          {hasActiveFilters && (
+            <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-[#E4E4E7] pt-2.5">
+              <span className="mr-1 text-[9px] font-semibold uppercase tracking-wide text-[#A1A1AA]">
+                Active:
+              </span>
+              {[
+                ...filters.category,
+                ...filters.workplace,
+                ...filters.duration,
+                ...filters.education,
+                ...(filters.datePosted !== "Any time"
+                  ? [filters.datePosted]
+                  : []),
+              ].map((item) => (
+                <span
+                  key={item}
+                  className="inline-flex items-center gap-1 rounded-md border border-[#E4E4E7] bg-[#F8F9FC] px-2 py-1 text-[9px] font-medium text-[#52525B]"
+                >
+                  {item}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 mt-6 items-start gap-5 lg:min-h-0 lg:flex-1 lg:grid-cols-12 lg:grid-rows-1 lg:items-stretch xl:gap-6">
+          {/* LEFT SIDE: INTERNSHIP LISTINGS */}
+
+          <section className="scrollbar-hide min-w-0 lg:col-span-6 lg:h-full lg:min-h-0 lg:overscroll-contain lg:overflow-y-auto">
             {/* RESULTS HEADER */}
 
-            <div className="mb-3 mt-30 flex flex-wrap items-center justify-between gap-3">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-bold text-[#18181B]">
                   Available Internships
@@ -1518,35 +1446,31 @@ export default function FindInternships() {
 
           {/* RIGHT SIDE: SELECTED INTERNSHIP DETAILS */}
 
-          <section className="hidden min-w-0 self-stretch lg:col-span-6 lg:block">
-            <div className="sticky top-24 h-[calc(100vh-7rem)]">
-              <div className="h-full min-w-0 overflow-y-auto overscroll-contain rounded-xl break-words">
-                {selectedInternshipId ? (
-                  <JobDetails
-                    key={selectedInternshipId}
-                    jobId={selectedInternshipId}
-                    embedded={true}
-                  />
-                ) : (
-                  <div className="flex min-h-[500px] items-center justify-center rounded-xl border border-[#E4E4E7] bg-white p-8 text-center">
-                    <div>
-                      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#1936B8]">
-                        <GraduationCap size={27} />
-                      </div>
-
-                      <h3 className="mt-4 font-bold text-[#18181B]">
-                        Select an internship to explore
-                      </h3>
-
-                      <p className="mt-2 text-sm leading-6 text-[#71717A]">
-                        Choose an internship from the listings to view its full
-                        details here.
-                      </p>
-                    </div>
+          <section className="scrollbar-hide hidden min-w-0 lg:col-span-6 lg:block lg:h-full lg:min-h-0 lg:overscroll-contain lg:overflow-y-auto">
+            {selectedInternshipId ? (
+              <JobDetails
+                key={selectedInternshipId}
+                jobId={selectedInternshipId}
+                embedded={true}
+              />
+            ) : (
+              <div className="flex min-h-[500px] items-center justify-center rounded-xl border border-[#E4E4E7] bg-white p-8 text-center">
+                <div>
+                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#1936B8]">
+                    <GraduationCap size={27} />
                   </div>
-                )}
+
+                  <h3 className="mt-4 font-bold text-[#18181B]">
+                    Select an internship to explore
+                  </h3>
+
+                  <p className="mt-2 text-sm leading-6 text-[#71717A]">
+                    Choose an internship from the listings to view its full
+                    details here.
+                  </p>
+                </div>
               </div>
-            </div>
+            )}
           </section>
         </div>
       </div>

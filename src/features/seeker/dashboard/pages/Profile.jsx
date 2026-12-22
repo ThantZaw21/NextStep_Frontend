@@ -953,6 +953,7 @@ export default function Profile() {
       setIsEditing(false);
       setSavedProfile(null);
 
+      window.dispatchEvent(new Event("profile-updated"));
       showToast("Profile updated successfully!", "success");
     } catch (error) {
       console.error("Profile update failed:", error);

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { AnimatePresence, motion } from "motion/react";
 import axiosClient from "../../../../services/axios";
 import JobDetails from "./JobDetails";
 
@@ -141,7 +142,6 @@ const tokenizeSearch = (value) =>
     .split(" ")
     .filter((word) => word.length > 0);
 
-// Collect readable text from strings, arrays, and objects.
 const collectSearchText = (value) => {
   if (!value) return "";
 
@@ -159,8 +159,6 @@ const collectSearchText = (value) => {
 
   return "";
 };
-
-// Extract searchable fields from a job.
 
 const getJobSearchFields = (job) => ({
   title: normalizeSearchText(job.title),
@@ -223,12 +221,10 @@ const calculateJobRelevance = (job, searchQuery) => {
     }
   });
 
-  // Reward jobs matching all search keywords.
   if (matchedKeywords === keywords.length) {
     score += 15;
   }
 
-  // Additional reward for an exact full-title match.
   if (fields.title === normalizeSearchText(searchQuery)) {
     score += 50;
   }
@@ -402,47 +398,49 @@ function FilterDropdown({
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
-        className={`flex h-11 w-full items-center justify-between gap-2 rounded-xl border px-3 text-left transition ${
+        className={`flex h-9 w-full items-center justify-between gap-2 rounded-lg border px-2.5 text-left transition ${
           open || selectedCount > 0
-            ? "border-[#BDB3FF] bg-[#F8F7FF]"
-            : "border-[#E4E1FA] bg-white hover:border-[#BDB3FF]"
+            ? "border-[#1936B8]/40 bg-[#EEF2FF]"
+            : "border-[#E4E4E7] bg-white hover:border-[#1936B8]/40"
         }`}
       >
         <span className="flex min-w-0 items-center gap-2">
-          <Icon size={15} className="shrink-0 text-[#6D5EF8]" />
+          <Icon size={14} className="shrink-0 text-[#1936B8]" />
 
-          <span className="truncate text-xs font-semibold text-[#272343]">
+          <span className="truncate text-[11px] font-medium text-[#27272A]">
             {title}
           </span>
 
           {selectedCount > 0 && (
-            <span className="flex h-[19px] min-w-[19px] shrink-0 items-center justify-center rounded-md bg-[#6D5EF8] px-1 text-[10px] font-bold text-white">
+            <span className="flex h-[17px] min-w-[17px] shrink-0 items-center justify-center rounded bg-[#1936B8] px-1 text-[9px] font-bold text-white">
               {selectedCount}
             </span>
           )}
         </span>
 
         <ChevronDown
-          size={14}
-          className={`shrink-0 text-[#77738F] transition-transform ${
+          size={13}
+          className={`shrink-0 text-[#71717A] transition-transform ${
             open ? "rotate-180" : ""
           }`}
         />
       </button>
 
       {open && (
-        <div className="absolute left-0 top-[calc(100%+8px)] z-50 w-full min-w-[210px] rounded-2xl border border-[#E4E1FA] bg-white p-2 shadow-[0_12px_35px_rgba(15,11,46,0.12)]">
-          <div className="flex items-center justify-between border-b border-[#F0EEF8] px-3 py-2.5">
-            <span className="text-xs font-bold text-[#0F0B2E]">{title}</span>
+        <div className="absolute left-0 top-[calc(100%+7px)] z-[70] w-full min-w-[205px] rounded-xl border border-[#E4E4E7] bg-white p-2 shadow-[0_10px_30px_rgba(0,0,0,0.10)]">
+          <div className="flex items-center justify-between border-b border-[#F0F0F0] px-2.5 py-2">
+            <span className="text-xs font-semibold text-[#18181B]">
+              {title}
+            </span>
 
             {selectedCount > 0 && (
-              <span className="text-[10px] font-semibold text-[#6D5EF8]">
+              <span className="text-[10px] font-semibold text-[#1936B8]">
                 {selectedCount} selected
               </span>
             )}
           </div>
 
-          <div className="space-y-1 py-2">
+          <div className="space-y-0.5 py-1.5">
             {options.map((option) => {
               const selected = selectedValues.includes(option);
 
@@ -451,22 +449,22 @@ function FilterDropdown({
                   key={option}
                   type="button"
                   onClick={() => onToggle(option)}
-                  className={`flex min-h-[42px] w-full items-center justify-between gap-3 rounded-xl px-3 text-left transition ${
+                  className={`flex min-h-[37px] w-full items-center justify-between gap-3 rounded-lg px-2.5 text-left transition ${
                     selected
-                      ? "bg-[#F0EEFF] text-[#5B4BE0]"
-                      : "text-[#625D7D] hover:bg-[#F8F7FF]"
+                      ? "bg-[#EEF2FF] text-[#1936B8]"
+                      : "text-[#52525B] hover:bg-[#F8F9FC]"
                   }`}
                 >
                   <span className="text-xs font-medium">{option}</span>
 
                   <span
-                    className={`flex h-[17px] w-[17px] shrink-0 items-center justify-center rounded-[5px] border transition ${
+                    className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border transition ${
                       selected
-                        ? "border-[#6D5EF8] bg-[#6D5EF8] text-white"
-                        : "border-[#D8D4EA] bg-white"
+                        ? "border-[#1936B8] bg-[#1936B8] text-white"
+                        : "border-[#D4D4D8] bg-white"
                     }`}
                   >
-                    {selected && <Check size={12} />}
+                    {selected && <Check size={11} />}
                   </span>
                 </button>
               );
@@ -474,11 +472,11 @@ function FilterDropdown({
           </div>
 
           {selectedCount > 0 && (
-            <div className="border-t border-[#F0EEF8] px-2 pt-2">
+            <div className="border-t border-[#F0F0F0] px-1 pt-1.5">
               <button
                 type="button"
                 onClick={() => selectedValues.forEach(onToggle)}
-                className="w-full rounded-lg py-2 text-xs font-semibold text-[#77738F] transition hover:bg-[#F8F7FF] hover:text-[#5B4BE0]"
+                className="w-full rounded-lg py-1.5 text-[11px] font-medium text-[#71717A] transition hover:bg-[#F8F9FC] hover:text-[#1936B8]"
               >
                 Clear selection
               </button>
@@ -523,37 +521,37 @@ function DatePostedDropdown({ value, onChange }) {
       <button
         type="button"
         onClick={() => setOpen((previous) => !previous)}
-        className={`flex h-11 w-full items-center justify-between gap-2 rounded-xl border px-3 transition ${
+        className={`flex h-9 w-full items-center justify-between gap-2 rounded-lg border px-2.5 transition ${
           open || value !== "Any time"
-            ? "border-[#BDB3FF] bg-[#F8F7FF]"
-            : "border-[#E4E1FA] bg-white hover:border-[#BDB3FF]"
+            ? "border-[#1936B8]/40 bg-[#EEF2FF]"
+            : "border-[#E4E4E7] bg-white hover:border-[#1936B8]/40"
         }`}
       >
         <span className="flex min-w-0 items-center gap-2">
-          <CalendarDays size={15} className="shrink-0 text-[#6D5EF8]" />
+          <CalendarDays size={14} className="shrink-0 text-[#1936B8]" />
 
-          <span className="truncate text-xs font-semibold text-[#272343]">
+          <span className="truncate text-[11px] font-medium text-[#27272A]">
             {value === "Any time" ? "Date Posted" : value}
           </span>
         </span>
 
         <ChevronDown
-          size={14}
-          className={`shrink-0 text-[#77738F] transition-transform ${
+          size={13}
+          className={`shrink-0 text-[#71717A] transition-transform ${
             open ? "rotate-180" : ""
           }`}
         />
       </button>
 
       {open && (
-        <div className="absolute right-0 top-[calc(100%+8px)] z-50 w-full min-w-[190px] rounded-2xl border border-[#E4E1FA] bg-white p-2 shadow-[0_12px_35px_rgba(15,11,46,0.12)]">
-          <div className="border-b border-[#F0EEF8] px-3 py-2.5">
-            <span className="text-xs font-bold text-[#0F0B2E]">
+        <div className="absolute right-0 top-[calc(100%+7px)] z-[70] w-full min-w-[175px] rounded-xl border border-[#E4E4E7] bg-white p-2 shadow-[0_10px_30px_rgba(0,0,0,0.10)]">
+          <div className="border-b border-[#F0F0F0] px-2.5 py-2">
+            <span className="text-xs font-semibold text-[#18181B]">
               Date Posted
             </span>
           </div>
 
-          <div className="space-y-1 py-2">
+          <div className="space-y-0.5 py-1.5">
             {dateOptions.map((option) => {
               const selected = value === option;
 
@@ -565,15 +563,15 @@ function DatePostedDropdown({ value, onChange }) {
                     onChange(option);
                     setOpen(false);
                   }}
-                  className={`flex min-h-[42px] w-full items-center justify-between rounded-xl px-3 text-left transition ${
+                  className={`flex min-h-[37px] w-full items-center justify-between rounded-lg px-2.5 text-left transition ${
                     selected
-                      ? "bg-[#F0EEFF] text-[#5B4BE0]"
-                      : "text-[#625D7D] hover:bg-[#F8F7FF]"
+                      ? "bg-[#EEF2FF] text-[#1936B8]"
+                      : "text-[#52525B] hover:bg-[#F8F9FC]"
                   }`}
                 >
                   <span className="text-xs font-medium">{option}</span>
 
-                  {selected && <Check size={15} className="text-[#6D5EF8]" />}
+                  {selected && <Check size={14} className="text-[#1936B8]" />}
                 </button>
               );
             })}
@@ -583,6 +581,10 @@ function DatePostedDropdown({ value, onChange }) {
     </div>
   );
 }
+
+// --------------------------------------------------
+// SALARY RANGE FILTER
+// --------------------------------------------------
 
 function SalaryRangeFilter({
   minimum,
@@ -594,22 +596,24 @@ function SalaryRangeFilter({
     minimum !== "" && maximum !== "" && Number(minimum) > Number(maximum);
 
   return (
-    <div className="min-w-0 rounded-xl border border-[#E4E1FA] bg-white px-2.5 py-1.5 transition focus-within:border-[#BDB3FF]">
-      <p className="mb-1 text-[10px] font-semibold text-[#272343]">
-        Salary Range
-      </p>
+    <div className="min-w-0 rounded-lg border border-[#E4E4E7] bg-white px-2.5 py-1.5 transition focus-within:border-[#1936B8]/50">
       <div className="flex items-center gap-1.5">
-        <input
-          type="number"
-          min="0"
-          step="any"
-          aria-label="Minimum salary"
-          placeholder="Min"
-          value={minimum}
-          onChange={(event) => onMinimumChange(event.target.value)}
-          className="h-7 w-full min-w-0 rounded-md border border-[#E4E1FA] px-1.5 text-[10px] text-[#272343] outline-none focus:border-[#8F82FF]"
-        />
-        <span className="text-[10px] text-[#9691AA]">-</span>
+        <div className="flex w-full min-w-0 items-center gap-1">
+          <span className="text-[10px] text-[#71717A]">$</span>
+          <input
+            type="number"
+            min="0"
+            step="any"
+            aria-label="Minimum salary"
+            placeholder="Min"
+            value={minimum}
+            onChange={(event) => onMinimumChange(event.target.value)}
+            className="h-6 w-full min-w-0 rounded-md border border-[#E4E4E7] px-1.5 text-[10px] text-[#27272A] outline-none focus:border-[#1936B8]"
+          />
+        </div>
+
+        <span className="text-[10px] text-[#A1A1AA]">-</span>
+
         <input
           type="number"
           min="0"
@@ -618,9 +622,10 @@ function SalaryRangeFilter({
           placeholder="Max"
           value={maximum}
           onChange={(event) => onMaximumChange(event.target.value)}
-          className="h-7 w-full min-w-0 rounded-md border border-[#E4E1FA] px-1.5 text-[10px] text-[#272343] outline-none focus:border-[#8F82FF]"
+          className="h-6 w-full min-w-0 rounded-md border border-[#E4E4E7] px-1.5 text-[10px] text-[#27272A] outline-none focus:border-[#1936B8]"
         />
       </div>
+
       {hasInvalidRange && (
         <p className="mt-1 text-[9px] text-red-600">
           Minimum must not exceed maximum.
@@ -636,6 +641,15 @@ function SalaryRangeFilter({
 
 export default function FindJobs() {
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const pageRoot = document.documentElement;
+    pageRoot.classList.add("scrollbar-hide");
+
+    return () => {
+      pageRoot.classList.remove("scrollbar-hide");
+    };
+  }, []);
 
   // --------------------------------------------------
   // STATE
@@ -653,12 +667,7 @@ export default function FindJobs() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const [showSearchPanel, setShowSearchPanel] = useState(true);
-
   const searchTimer = useRef(null);
-  const lastScrollY = useRef(
-    typeof window !== "undefined" ? window.scrollY : 0,
-  );
 
   // --------------------------------------------------
   // FETCH ALL JOB PAGES
@@ -738,43 +747,6 @@ export default function FindJobs() {
   }, [searchText]);
 
   // --------------------------------------------------
-  // SEARCH PANEL SCROLL BEHAVIOR
-  // Hide when scrolling DOWN.
-  // Show when scrolling UP.
-  // --------------------------------------------------
-
-  useEffect(() => {
-    lastScrollY.current = window.scrollY;
-
-    const handleScroll = () => {
-      const currentScrollY = window.scrollY;
-      const previousScrollY = lastScrollY.current;
-      const difference = currentScrollY - previousScrollY;
-
-      // Always show the search panel near the top.
-      if (currentScrollY <= 100) {
-        setShowSearchPanel(true);
-      } else if (difference > 5) {
-        // Scrolling down: hide the search panel.
-        setShowSearchPanel(false);
-      } else if (difference < -5) {
-        // Scrolling up: show the search panel.
-        setShowSearchPanel(true);
-      }
-
-      lastScrollY.current = currentScrollY;
-    };
-
-    window.addEventListener("scroll", handleScroll, {
-      passive: true,
-    });
-
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-    };
-  }, []);
-
-  // --------------------------------------------------
   // FILTER HANDLERS
   // --------------------------------------------------
 
@@ -814,7 +786,6 @@ export default function FindJobs() {
         const fields = getJobSearchFields(job);
         const searchableText = Object.values(fields).join(" ");
 
-        // Every keyword must match somewhere in the job.
         return searchKeywords.every((word) =>
           searchableText
             .split(" ")
@@ -946,6 +917,7 @@ export default function FindJobs() {
   const hasSearch = Boolean(searchText.trim()) || Boolean(location.trim());
 
   const hasActiveFilters = activeFilterCount > 0;
+
   const salaryRangeLabel =
     filters.salaryMin !== "" || filters.salaryMax !== ""
       ? formatSalaryFilterLabel(filters.salaryMin, filters.salaryMax)
@@ -959,9 +931,9 @@ export default function FindJobs() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#FAFAFA]">
         <div className="flex flex-col items-center gap-3">
-          <LoaderCircle size={34} className="animate-spin text-[#6D5EF8]" />
+          <LoaderCircle size={30} className="animate-spin text-[#1936B8]" />
 
-          <p className="text-sm font-medium text-[#77738F]">
+          <p className="text-sm font-medium text-[#71717A]">
             Finding opportunities for you...
           </p>
         </div>
@@ -975,21 +947,21 @@ export default function FindJobs() {
 
   if (error && !jobs.length) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F5F4FF] px-5">
+      <div className="flex min-h-screen items-center justify-center bg-[#F8F9FC] px-5">
         <div className="max-w-md text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-500">
-            <BriefcaseBusiness size={26} />
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-red-50 text-red-500">
+            <BriefcaseBusiness size={24} />
           </div>
 
-          <h2 className="text-xl font-bold text-[#0F0B2E]">
+          <h2 className="text-lg font-semibold text-[#18181B]">
             Something went wrong
           </h2>
 
-          <p className="mt-2 text-sm text-[#77738F]">{error}</p>
+          <p className="mt-2 text-sm text-[#71717A]">{error}</p>
 
           <button
             onClick={fetchJobs}
-            className="mt-5 rounded-xl bg-[#6D5EF8] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#5B4BE0]"
+            className="mt-5 rounded-lg bg-[#1936B8] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#142D91]"
           >
             Try again
           </button>
@@ -1003,220 +975,208 @@ export default function FindJobs() {
   // --------------------------------------------------
 
   return (
-    <div className="min-h-screen pt-5 overflow-x-clip bg-[#FAFAFA] pb-12">
-      <div className="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 lg:px-1">
-        <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12 xl:gap-6">
-          {/* ==========================================
-              LEFT SIDE: SEARCH + JOB LISTINGS
-          ========================================== */}
+    <div className="min-h-screen overflow-x-clip bg-[#FAFAFA] pb-12 pt-5 lg:h-screen lg:overflow-hidden lg:pb-0">
+      <div className="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 lg:flex lg:h-full lg:flex-col lg:px-1">
+        {/* ==========================================
+            SEARCH & FILTER PANEL - FULL WIDTH
+        ========================================== */}
 
-          <section className="min-w-0 mt-18 lg:col-span-6">
-            {/* SEARCH AND FILTER PANEL */}
+        <div className="sticky top-15 z-40 mb-5 rounded-xl border border-[#E4E4E7] bg-white p-3 shadow-[0_3px_16px_rgba(24,24,27,0.06)] sm:p-3.5 lg:flex-none">
+          {/* SEARCH INPUTS AND FILTERS */}
 
-            <div
-              className={`sticky top-24 z-50 rounded-xl border border-[#E4E4E7] bg-white p-3 shadow-[0_4px_20px_rgba(24,24,27,0.08)] transition-all duration-300 ease-in-out sm:p-3.5 ${
-                showSearchPanel
-                  ? "translate-y-0 opacity-100"
-                  : "-translate-y-[120%] pointer-events-none opacity-0"
-              }`}
-            >
-              {/* PANEL HEADER */}
+          <div className="flex flex-wrap items-center gap-2 xl:flex-nowrap">
+            <div className="flex h-10 w-full min-w-0 items-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-3 transition focus-within:border-[#1936B8] focus-within:ring-2 focus-within:ring-[#1936B8]/10 sm:w-[calc(50%-0.25rem)] xl:flex-1">
+              <Search size={15} className="shrink-0 text-[#71717A]" />
 
-              <div className="mb-2.5 flex items-center justify-between gap-3">
-                <div>
-                  <div className="flex items-center gap-2">
-                    {/* <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#EEF2FF] text-[#1936B8]">
-                      <Search size={14} />
-                    </div> */}
+              <input
+                value={searchText}
+                onChange={(event) => setSearchText(event.target.value)}
+                placeholder="Job title or keyword"
+                className="w-full min-w-0 bg-transparent text-xs text-[#18181B] outline-none placeholder:text-[#A1A1AA]"
+              />
 
-                    <h2 className="text-xs font-bold text-[#18181B]">
-                      Search Jobs
-                    </h2>
-                  </div>
-                </div>
-
-                {(hasSearch || hasActiveFilters) && (
-                  <button
-                    onClick={resetFilters}
-                    className="flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-[10px] font-semibold text-[#1936B8] transition hover:bg-[#EEF2FF]"
-                  >
-                    <RotateCcw size={11} />
-                    Reset
-                  </button>
-                )}
-              </div>
-
-              {/* SEARCH INPUTS */}
-
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <div className="flex h-9 min-w-0 items-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-2.5 transition focus-within:border-[#1936B8] focus-within:ring-2 focus-within:ring-[#1936B8]/10">
-                  <Search size={14} className="shrink-0 text-[#71717A]" />
-
-                  <input
-                    value={searchText}
-                    onChange={(event) => setSearchText(event.target.value)}
-                    placeholder="Job title or keyword"
-                    className="w-full min-w-0 bg-transparent text-xs text-[#18181B] outline-none placeholder:text-[#A1A1AA]"
-                  />
-
-                  {searchText && (
-                    <button
-                      type="button"
-                      onClick={() => setSearchText("")}
-                      className="shrink-0 text-[#A1A1AA] transition hover:text-[#1936B8]"
-                      aria-label="Clear keyword"
-                    >
-                      <X size={13} />
-                    </button>
-                  )}
-                </div>
-
-                <div className="flex h-9 min-w-0 items-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-2.5 transition focus-within:border-[#1936B8] focus-within:ring-2 focus-within:ring-[#1936B8]/10">
-                  <MapPin size={14} className="shrink-0 text-[#71717A]" />
-
-                  <input
-                    value={location}
-                    onChange={(event) => setLocation(event.target.value)}
-                    placeholder="City or location"
-                    className="w-full min-w-0 bg-transparent text-xs text-[#18181B] outline-none placeholder:text-[#A1A1AA]"
-                  />
-
-                  {location && (
-                    <button
-                      type="button"
-                      onClick={() => setLocation("")}
-                      className="shrink-0 text-[#A1A1AA] transition hover:text-[#1936B8]"
-                      aria-label="Clear location"
-                    >
-                      <X size={13} />
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* FILTER DROPDOWNS */}
-
-              <div className="mt-2.5 border-t border-[#E8EAF0] pt-2.5">
-                <div className="mb-2 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-1.5">
-                    <SlidersHorizontal size={13} className="text-[#1936B8]" />
-
-                    <h3 className="text-[10px] font-bold text-[#27272A]">
-                      Refine Results
-                    </h3>
-
-                    {activeFilterCount > 0 && (
-                      <span className="flex h-4 min-w-4 items-center justify-center rounded bg-[#EEF2FF] px-1 text-[9px] font-bold text-[#1936B8]">
-                        {activeFilterCount}
-                      </span>
-                    )}
-                  </div>
-
-                  {activeFilterCount > 0 && (
-                    <button
-                      onClick={() =>
-                        setFilters((previous) => ({
-                          ...previous,
-                          jobType: [],
-                          experience: [],
-                          workplace: [],
-                          salaryMin: "",
-                          salaryMax: "",
-                          datePosted: "Any time",
-                        }))
-                      }
-                      className="text-[9px] font-semibold text-[#71717A] transition hover:text-[#1936B8]"
-                    >
-                      Clear filters
-                    </button>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-2 gap-1.5 xl:grid-cols-4">
-                  {filterGroups.map((group) => (
-                    <FilterDropdown
-                      key={group.key}
-                      title={group.title}
-                      options={group.options}
-                      selectedValues={filters[group.key]}
-                      onToggle={(value) => toggleFilter(group.key, value)}
-                      icon={group.icon}
-                    />
-                  ))}
-
-                  <DatePostedDropdown
-                    value={filters.datePosted}
-                    onChange={(value) =>
-                      setFilters((previous) => ({
-                        ...previous,
-                        datePosted: value,
-                      }))
-                    }
-                  />
-
-                  <SalaryRangeFilter
-                    minimum={filters.salaryMin}
-                    maximum={filters.salaryMax}
-                    onMinimumChange={(salaryMin) =>
-                      setFilters((previous) => ({
-                        ...previous,
-                        salaryMin,
-                      }))
-                    }
-                    onMaximumChange={(salaryMax) =>
-                      setFilters((previous) => ({
-                        ...previous,
-                        salaryMax,
-                      }))
-                    }
-                  />
-                </div>
-              </div>
-
-              {/* ACTIVE FILTER CHIPS */}
-
-              {hasActiveFilters && (
-                <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-[#E8EAF0] pt-2">
-                  <span className="mr-1 text-[9px] font-semibold uppercase tracking-wide text-[#A1A1AA]">
-                    Active:
-                  </span>
-
-                  {[
-                    ...filters.jobType,
-                    ...filters.experience,
-                    ...filters.workplace,
-                    ...(filters.datePosted !== "Any time"
-                      ? [filters.datePosted]
-                      : []),
-                    ...(salaryRangeLabel ? [salaryRangeLabel] : []),
-                  ].map((item) => (
-                    <span
-                      key={item}
-                      className="inline-flex items-center gap-1 rounded-md border border-[#E4E4E7] bg-[#F4F4F5] px-1.5 py-1 text-[9px] font-medium text-[#1936B8]"
-                    >
-                      {item}
-                    </span>
-                  ))}
-                </div>
+              {searchText && (
+                <button
+                  type="button"
+                  onClick={() => setSearchText("")}
+                  className="shrink-0 text-[#A1A1AA] transition hover:text-[#1936B8]"
+                  aria-label="Clear keyword"
+                >
+                  <X size={14} />
+                </button>
               )}
             </div>
 
+            <div className="flex h-10 w-full min-w-0 items-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-3 transition focus-within:border-[#1936B8] focus-within:ring-2 focus-within:ring-[#1936B8]/10 sm:w-[calc(50%-0.25rem)] xl:flex-1">
+              <MapPin size={15} className="shrink-0 text-[#71717A]" />
+
+              <input
+                value={location}
+                onChange={(event) => setLocation(event.target.value)}
+                placeholder="City or location"
+                className="w-full min-w-0 bg-transparent text-xs text-[#18181B] outline-none placeholder:text-[#A1A1AA]"
+              />
+
+              {location && (
+                <button
+                  type="button"
+                  onClick={() => setLocation("")}
+                  className="shrink-0 text-[#A1A1AA] transition hover:text-[#1936B8]"
+                  aria-label="Clear location"
+                >
+                  <X size={14} />
+                </button>
+              )}
+            </div>
+
+            <div className="flex shrink-0 items-center gap-1.5 px-1">
+              <SlidersHorizontal size={14} className="text-[#1936B8]" />
+
+              <span className="text-[11px] font-semibold text-[#52525B]">
+                Filters
+              </span>
+
+              {activeFilterCount > 0 && (
+                <span className="flex h-4 min-w-4 items-center justify-center rounded bg-[#EEF2FF] px-1 text-[9px] font-bold text-[#1936B8]">
+                  {activeFilterCount}
+                </span>
+              )}
+            </div>
+
+            {filterGroups.map((group) => (
+              <div
+                key={group.key}
+                className={`w-full min-w-0 sm:w-[calc(50%-0.25rem)] ${
+                  group.key === "workplace" ? "xl:flex-[0.7]" : "xl:flex-1"
+                }`}
+              >
+                <FilterDropdown
+                  title={group.title}
+                  options={group.options}
+                  selectedValues={filters[group.key]}
+                  onToggle={(value) => toggleFilter(group.key, value)}
+                  icon={group.icon}
+                />
+              </div>
+            ))}
+
+            <div className="w-full min-w-0 sm:w-[calc(50%-0.25rem)] xl:flex-[0.75]">
+              <DatePostedDropdown
+                value={filters.datePosted}
+                onChange={(value) =>
+                  setFilters((previous) => ({
+                    ...previous,
+                    datePosted: value,
+                  }))
+                }
+              />
+            </div>
+
+            <div className="w-full min-w-0 sm:w-[calc(50%-0.25rem)] xl:flex-[1.5]">
+              <SalaryRangeFilter
+                minimum={filters.salaryMin}
+                maximum={filters.salaryMax}
+                onMinimumChange={(salaryMin) =>
+                  setFilters((previous) => ({
+                    ...previous,
+                    salaryMin,
+                  }))
+                }
+                onMaximumChange={(salaryMax) =>
+                  setFilters((previous) => ({
+                    ...previous,
+                    salaryMax,
+                  }))
+                }
+              />
+            </div>
+
+            {(hasSearch || hasActiveFilters) && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-[#1936B8] transition hover:bg-[#EEF2FF]"
+              >
+                <RotateCcw size={13} />
+                Reset
+              </button>
+            )}
+
+            {activeFilterCount > 0 && (
+              <button
+                type="button"
+                onClick={() =>
+                  setFilters((previous) => ({
+                    ...previous,
+                    jobType: [],
+                    experience: [],
+                    workplace: [],
+                    salaryMin: "",
+                    salaryMax: "",
+                    datePosted: "Any time",
+                  }))
+                }
+                className="shrink-0 text-[10px] font-semibold text-[#71717A] transition hover:text-[#1936B8]"
+              >
+                Clear filters
+              </button>
+            )}
+          </div>
+
+          {/* ACTIVE FILTER CHIPS */}
+
+          {hasActiveFilters && (
+            <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-[#E4E4E7] pt-2.5">
+              <span className="mr-1 text-[9px] font-semibold uppercase tracking-wide text-[#A1A1AA]">
+                Active:
+              </span>
+
+              {[
+                ...filters.jobType,
+                ...filters.experience,
+                ...filters.workplace,
+                ...(filters.datePosted !== "Any time"
+                  ? [filters.datePosted]
+                  : []),
+                ...(salaryRangeLabel ? [salaryRangeLabel] : []),
+              ].map((item) => (
+                <span
+                  key={item}
+                  className="inline-flex items-center gap-1 rounded-md border border-[#E4E4E7] bg-[#F8F9FC] px-2 py-1 text-[9px] font-medium text-[#52525B]"
+                >
+                  {item}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* ==========================================
+            TWO COLUMN JOB CONTENT
+        ========================================== */}
+
+        <div className="grid grid-cols-1 mt-6 items-start gap-5 lg:min-h-0 lg:flex-1 lg:grid-cols-12 lg:grid-rows-1 lg:items-stretch xl:gap-6">
+          {/* ==========================================
+              LEFT SIDE: JOB LISTINGS
+          ========================================== */}
+
+          <section className="scrollbar-hide min-w-0 lg:col-span-6 lg:h-full lg:min-h-0 lg:overscroll-contain lg:overflow-y-auto">
             {/* JOB RESULTS HEADER */}
 
-            <div className="mb-3 mt-5 flex flex-wrap items-center justify-between gap-3">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-bold text-[#0F0B2E]">
+                <h2 className="text-base font-semibold tracking-tight text-[#18181B]">
                   Available Jobs
                 </h2>
 
-                <p className="mt-1 text-xs text-[#77738F]">
+                <p className="mt-1 text-xs text-[#71717A]">
                   Showing {filteredJobs.length}{" "}
                   {filteredJobs.length === 1 ? "opportunity" : "opportunities"}
                 </p>
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="text-xs text-[#77738F]">Sort by</span>
+                <span className="text-xs text-[#71717A]">Sort by</span>
 
                 <div className="relative">
                   <select
@@ -1227,16 +1187,15 @@ export default function FindJobs() {
                         sortBy: event.target.value,
                       }))
                     }
-                    className="h-10 appearance-none rounded-xl border border-[#E4E1FA] bg-white py-2 pl-3 pr-8 text-xs font-semibold text-[#272343] outline-none transition focus:border-[#6D5EF8]"
+                    className="h-9 appearance-none rounded-lg border border-[#E4E4E7] bg-white py-2 pl-3 pr-8 text-xs font-medium text-[#27272A] outline-none transition focus:border-[#1936B8]"
                   >
                     <option value="Newest">Newest</option>
                     <option value="Oldest">Oldest</option>
-                    <option value="Relevance">Relevance</option>
                   </select>
 
                   <ChevronDown
-                    size={14}
-                    className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[#77738F]"
+                    size={13}
+                    className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[#71717A]"
                   />
                 </div>
               </div>
@@ -1246,159 +1205,177 @@ export default function FindJobs() {
 
             <div className="overflow-hidden">
               <div className="space-y-3">
-                {filteredJobs.length > 0 ? (
-                  filteredJobs.map((job) => {
-                    const selected = String(selectedJobId) === String(job.id);
+                <AnimatePresence mode="popLayout" initial={false}>
+                  {filteredJobs.length > 0 ? (
+                    filteredJobs.map((job) => {
+                      const selected = String(selectedJobId) === String(job.id);
 
-                    const description = getJobDescription(job);
-                    const logo = getLogo(job);
-                    const salary = getSalary(job);
+                      const description = getJobDescription(job);
+                      const logo = getLogo(job);
+                      const salary = getSalary(job);
 
-                    return (
-                      <button
-                        key={job.id}
-                        type="button"
-                        onClick={() => handleSelectJob(job)}
-                        className={`group w-full rounded-2xl border bg-white p-4 text-left transition duration-200 hover:-translate-y-0.5 hover:border-[#B9B0FF] hover:shadow-[0_8px_25px_rgba(15,11,46,0.07)] ${
-                          selected
-                            ? "border-[#8F82FF] shadow-[0_0_0_1px_rgba(109,94,248,0.13),0_4px_15px_rgba(15,11,46,0.04)]"
-                            : "border-[#E4E1FA] shadow-[0_2px_10px_rgba(15,11,46,0.025)]"
-                        }`}
-                      >
-                        {/* CARD HEADER */}
+                      return (
+                        <motion.button
+                          key={job.id}
+                          type="button"
+                          layout
+                          initial={{ opacity: 0, y: 8 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -4 }}
+                          transition={{ duration: 0.18, ease: "easeOut" }}
+                          onClick={() => handleSelectJob(job)}
+                          className={`group w-full rounded-xl border bg-white p-4 text-left transition duration-200 hover:border-[#1936B8]/40 hover:shadow-[0_5px_18px_rgba(24,24,27,0.06)] ${
+                            selected
+                              ? "border-[#1936B8] shadow-[0_0_0_1px_rgba(25,54,184,0.08)]"
+                              : "border-[#E4E4E7] shadow-[0_1px_3px_rgba(0,0,0,0.025)]"
+                          }`}
+                        >
+                          {/* CARD HEADER */}
 
-                        <div className="flex items-start gap-3">
-                          <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#EAE8F7] bg-[#F8F7FF]">
-                            {logo ? (
-                              <img
-                                src={logo}
-                                alt={getCompanyName(job)}
-                                className="h-full w-full object-contain p-1.5"
+                          <div className="flex items-start gap-3">
+                            <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#E4E4E7] bg-[#F8F9FC]">
+                              {logo ? (
+                                <img
+                                  src={logo}
+                                  alt={getCompanyName(job)}
+                                  className="h-full w-full object-contain p-1.5"
+                                />
+                              ) : (
+                                <Building2
+                                  size={20}
+                                  strokeWidth={1.7}
+                                  className="text-[#1936B8]"
+                                />
+                              )}
+                            </div>
+
+                            <div className="min-w-0 flex-1">
+                              <h3 className="line-clamp-2 text-[14px] font-semibold leading-5 text-[#18181B] transition group-hover:text-[#1936B8]">
+                                {job.title || "Untitled Position"}
+                              </h3>
+
+                              <p className="mt-1 truncate text-xs font-medium text-[#71717A]">
+                                {getCompanyName(job)}
+                              </p>
+                            </div>
+
+                            {selected && (
+                              <span className="hidden shrink-0 items-center gap-1 rounded-md bg-[#EEF2FF] px-2 py-1 text-[9px] font-semibold text-[#1936B8] sm:inline-flex">
+                                <Check size={11} />
+                                Selected
+                              </span>
+                            )}
+                          </div>
+
+                          {/* JOB METADATA */}
+
+                          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-[11px] text-[#71717A]">
+                            <span className="flex items-center gap-1.5">
+                              <MapPin
+                                size={13}
+                                className="shrink-0 text-[#A1A1AA]"
                               />
-                            ) : (
-                              <Building2 size={22} className="text-[#8A7DF2]" />
-                            )}
+                              {getLocation(job)}
+                            </span>
+
+                            <span className="flex items-center gap-1.5">
+                              <BriefcaseBusiness
+                                size={13}
+                                className="shrink-0 text-[#A1A1AA]"
+                              />
+                              {getJobType(job)}
+                            </span>
+
+                            <span className="flex items-center gap-1.5">
+                              <Clock3
+                                size={13}
+                                className="shrink-0 text-[#A1A1AA]"
+                              />
+                              {getExperience(job)}
+                            </span>
                           </div>
 
-                          <div className="min-w-0 flex-1">
-                            <h3 className="line-clamp-2 text-[14px] font-bold leading-5 text-[#0F0B2E] transition group-hover:text-[#5B4BE0] sm:text-[15px]">
-                              {job.title || "Untitled Position"}
-                            </h3>
+                          {/* DESCRIPTION */}
 
-                            <p className="mt-1 truncate text-xs font-medium text-[#77738F]">
-                              {getCompanyName(job)}
+                          {description && (
+                            <p className="mt-3 line-clamp-2 text-xs leading-5 text-[#71717A]">
+                              {description}
                             </p>
-                          </div>
-
-                          {selected && (
-                            <span className="hidden shrink-0 items-center gap-1 rounded-lg bg-[#EEEBFF] px-2 py-1.5 text-[10px] font-bold text-[#5B4BE0] sm:inline-flex">
-                              <Check size={12} />
-                              Selected
-                            </span>
                           )}
-                        </div>
 
-                        {/* JOB METADATA */}
+                          {/* CARD TAGS */}
 
-                        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-[11px] text-[#77738F]">
-                          <span className="flex items-center gap-1.5">
-                            <MapPin
-                              size={13}
-                              className="shrink-0 text-[#8A82AC]"
-                            />
-                            {getLocation(job)}
-                          </span>
-
-                          <span className="flex items-center gap-1.5">
-                            <BriefcaseBusiness
-                              size={13}
-                              className="shrink-0 text-[#8A82AC]"
-                            />
-                            {getJobType(job)}
-                          </span>
-
-                          <span className="flex items-center gap-1.5">
-                            <Clock3
-                              size={13}
-                              className="shrink-0 text-[#8A82AC]"
-                            />
-                            {getExperience(job)}
-                          </span>
-                        </div>
-
-                        {/* DESCRIPTION */}
-
-                        {description && (
-                          <p className="mt-3 line-clamp-2 text-xs leading-5 text-[#77738F]">
-                            {description}
-                          </p>
-                        )}
-
-                        {/* CARD TAGS */}
-
-                        <div className="mt-3 flex flex-wrap gap-2">
-                          {[getWorkplace(job), getExperience(job)]
-                            .filter(
-                              (value) => value && value !== "Not specified",
-                            )
-                            .map((value, index) => (
-                              <span
-                                key={`${value}-${index}`}
-                                className="rounded-lg bg-[#F5F4FF] px-2.5 py-1 text-[10px] font-semibold text-[#625D7D]"
-                              >
-                                {value}
-                              </span>
-                            ))}
-                        </div>
-
-                        {/* CARD FOOTER */}
-
-                        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#F0EEF8] pt-3">
-                          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                            <span className="flex items-center gap-1.5 text-[10px] font-medium text-[#9691AA]">
-                              <CalendarDays size={12} />
-                              {formatPostedDate(job)}
-                            </span>
-
-                            {salary && (
-                              <span className="text-xs font-bold text-[#5B4BE0]">
-                                {salary}
-                              </span>
-                            )}
+                          <div className="mt-3 flex flex-wrap gap-2">
+                            {[getWorkplace(job), getExperience(job)]
+                              .filter(
+                                (value) => value && value !== "Not specified",
+                              )
+                              .map((value, index) => (
+                                <span
+                                  key={`${value}-${index}`}
+                                  className="rounded-md bg-[#F4F4F5] px-2.5 py-1 text-[10px] font-medium text-[#52525B]"
+                                >
+                                  {value}
+                                </span>
+                              ))}
                           </div>
 
-                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#6D5EF8] transition">
-                            View details
-                            <ChevronRight size={14} />
-                          </span>
-                        </div>
-                      </button>
-                    );
-                  })
-                ) : (
-                  <div className="rounded-2xl border border-[#E4E1FA] bg-white px-5 py-14 text-center">
-                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F5F4FF] text-[#8A7DF2]">
-                      <Search size={25} />
-                    </div>
+                          {/* CARD FOOTER */}
 
-                    <h3 className="mt-4 text-base font-bold text-[#0F0B2E]">
-                      No jobs found
-                    </h3>
+                          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#F0F0F0] pt-3">
+                            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                              <span className="flex items-center gap-1.5 text-[10px] font-medium text-[#A1A1AA]">
+                                <CalendarDays size={12} />
+                                {formatPostedDate(job)}
+                              </span>
 
-                    <p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-[#77738F]">
-                      We couldn't find jobs matching your search. Try adjusting
-                      your keywords or filters.
-                    </p>
+                              {salary && (
+                                <span className="text-xs font-semibold text-[#1936B8]">
+                                  {salary}
+                                </span>
+                              )}
+                            </div>
 
-                    <button
-                      onClick={resetFilters}
-                      className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#EEEBFF] px-4 py-2.5 text-xs font-bold text-[#5B4BE0] transition hover:bg-[#E4DFFF]"
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1936B8] transition">
+                              View details
+                              <ChevronRight size={14} />
+                            </span>
+                          </div>
+                        </motion.button>
+                      );
+                    })
+                  ) : (
+                    <motion.div
+                      key="empty-results"
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.18, ease: "easeOut" }}
+                      className="rounded-xl border border-[#E4E4E7] bg-white px-5 py-14 text-center"
                     >
-                      <RotateCcw size={13} />
-                      Clear search and filters
-                    </button>
-                  </div>
-                )}
+                      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#1936B8]">
+                        <Search size={22} />
+                      </div>
+
+                      <h3 className="mt-4 text-sm font-semibold text-[#18181B]">
+                        No jobs found
+                      </h3>
+
+                      <p className="mx-auto mt-2 max-w-xs text-xs leading-6 text-[#71717A]">
+                        We couldn't find jobs matching your search. Try
+                        adjusting your keywords or filters.
+                      </p>
+
+                      <button
+                        onClick={resetFilters}
+                        className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#EEF2FF] px-4 py-2.5 text-xs font-semibold text-[#1936B8] transition hover:bg-[#E0E7FF]"
+                      >
+                        <RotateCcw size={13} />
+                        Clear search and filters
+                      </button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             </div>
           </section>
@@ -1407,43 +1384,31 @@ export default function FindJobs() {
               RIGHT SIDE: SELECTED JOB DETAILS
           ========================================== */}
 
-          <section className="hidden min-w-0 self-stretch lg:col-span-6 lg:block">
-            {/* STICKY PANEL
-                The parent grid uses items-stretch.
-                This section can now stretch to the height
-                of the job listings, allowing sticky to work.
-            */}
-
-            <div className="sticky top-24 h-[calc(100vh-7rem)]">
-              {/* ONLY THIS INNER CONTAINER SCROLLS */}
-
-              <div className="h-full overflow-y-auto overscroll-contain rounded-2xl">
-                {selectedJobId ? (
-                  <JobDetails
-                    key={selectedJobId}
-                    jobId={selectedJobId}
-                    embedded={true}
-                  />
-                ) : (
-                  <div className="flex min-h-[500px] items-center justify-center rounded-2xl border border-[#E4E1FA] bg-white p-8 text-center">
-                    <div>
-                      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EEEBFF] text-[#8A7DF2]">
-                        <BriefcaseBusiness size={27} />
-                      </div>
-
-                      <h3 className="mt-4 font-bold text-[#0F0B2E]">
-                        Select a job to explore
-                      </h3>
-
-                      <p className="mt-2 text-sm leading-6 text-[#77738F]">
-                        Choose a job from the listings to view its full details
-                        here.
-                      </p>
-                    </div>
+          <section className="scrollbar-hide hidden min-w-0 lg:col-span-6 lg:block lg:h-full lg:min-h-0 lg:overscroll-contain lg:overflow-y-auto">
+            {selectedJobId ? (
+              <JobDetails
+                key={selectedJobId}
+                jobId={selectedJobId}
+                embedded={true}
+              />
+            ) : (
+              <div className="flex min-h-[500px] items-center justify-center rounded-xl border border-[#E4E4E7] bg-white p-8 text-center">
+                <div>
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#1936B8]">
+                    <BriefcaseBusiness size={23} />
                   </div>
-                )}
+
+                  <h3 className="mt-4 text-sm font-semibold text-[#18181B]">
+                    Select a job to explore
+                  </h3>
+
+                  <p className="mt-2 text-xs leading-6 text-[#71717A]">
+                    Choose a job from the listings to view its full details
+                    here.
+                  </p>
+                </div>
               </div>
-            </div>
+            )}
           </section>
         </div>
       </div>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { motion } from "motion/react";
 import {
   Menu,
   X,
@@ -14,7 +15,10 @@ import {
 
 import { getAuthenticatedUser, logout } from "../../services/api/authApi";
 
-import { clearAuth } from "../../services/api/authStorage";
+import {
+  clearAuth,
+  getPostLoginPath,
+} from "../../services/api/authStorage";
 import profileService from "../../services/api/ProfileService";
 
 import NotificationBell from "../../features/seeker/dashboard/components/notifications/NotificationBell";
@@ -71,34 +75,45 @@ export default function PublicNavbar() {
 
   // Desktop navigation styles.
   const mainLinkClass = (href) =>
-    `relative rounded-full px-4 py-2.5 text-[13px] font-medium transition-all duration-200 ${
+    `relative isolate rounded-full px-4 py-2.5 text-[13px] font-medium transition-colors duration-300 ease-out ${
       isActiveLink(href)
-        ? "bg-[#1936B8]/[0.06] text-[#1936B8] shadow-[inset_0_0_0_1px_rgba(25,54,184,0.10)]"
-        : "text-zinc-600 hover:bg-[#F4F4F5] hover:text-[#18181B]"
+        ? "text-[#1936B8]"
+        : "text-zinc-600 hover:text-[#18181B]"
     }`;
 
   // Dropdown navigation styles.
   const dropdownLinkClass = (href) =>
-    `flex items-center justify-between rounded-xl px-3.5 py-2.5 text-[13px] transition ${
+    `relative isolate flex items-center justify-between overflow-hidden rounded-xl px-3.5 py-2.5 text-[13px] transition-colors duration-300 ease-out ${
       isActiveLink(href)
-        ? "bg-[#1936B8]/[0.06] font-semibold text-[#1936B8]"
+        ? "font-semibold text-[#1936B8]"
         : "text-zinc-600 hover:bg-[#1936B8]/[0.05] hover:text-[#1936B8]"
     }`;
 
   // Mobile navigation styles.
   const mobileLinkClass = (href) =>
-    `flex items-center justify-between border-b border-zinc-100 py-3.5 text-sm transition ${
+    `relative isolate flex items-center justify-between overflow-hidden border-b border-zinc-100 px-3 py-3.5 text-sm transition-colors duration-300 ease-out ${
       isActiveLink(href)
         ? "font-semibold text-[#1936B8]"
         : "font-medium text-[#18181B] hover:text-[#1936B8]"
     }`;
 
   const mobileDropdownLinkClass = (href) =>
-    `flex items-center justify-between rounded-xl px-3 py-2.5 text-sm transition ${
+    `relative isolate flex items-center justify-between overflow-hidden rounded-xl px-3 py-2.5 text-sm transition-colors duration-300 ease-out ${
       isActiveLink(href)
-        ? "bg-[#1936B8]/[0.06] font-semibold text-[#1936B8]"
+        ? "font-semibold text-[#1936B8]"
         : "text-zinc-600 hover:bg-[#1936B8]/[0.05] hover:text-[#1936B8]"
     }`;
+
+  const activeGlassClass =
+    "pointer-events-none absolute inset-0 rounded-full border border-white/90 bg-gradient-to-br from-white/90 via-[#EEF3FF]/75 to-[#DCE6FF]/55 shadow-[0_3px_12px_rgba(25,54,184,0.12),inset_0_1px_0_rgba(255,255,255,0.95),inset_0_-1px_0_rgba(25,54,184,0.06)] backdrop-blur-xl";
+  const mobileActiveGlassClass =
+    "pointer-events-none absolute inset-x-0 inset-y-1 rounded-xl border border-white/90 bg-gradient-to-br from-white/90 via-[#EEF3FF]/75 to-[#DCE6FF]/55 shadow-[0_3px_12px_rgba(25,54,184,0.10),inset_0_1px_0_rgba(255,255,255,0.95),inset_0_-1px_0_rgba(25,54,184,0.06)] backdrop-blur-xl";
+  const activeGlassTransition = {
+    type: "spring",
+    stiffness: 360,
+    damping: 30,
+    mass: 0.7,
+  };
 
   // Load authenticated user.
   useEffect(() => {
@@ -251,6 +266,7 @@ export default function PublicNavbar() {
 
   const mainLinks = [
     { label: "Find Jobs", href: "/jobs" },
+    { label: "Global Jobs", href: "/global-jobs" },
     { label: "Find Internships", href: "/internships" },
     { label: "Companies", href: "/companies" },
   ];
@@ -262,6 +278,8 @@ export default function PublicNavbar() {
   ];
 
   const isMoreActive = moreLinks.some((link) => isActiveLink(link.href));
+  const dashboardPath =
+    getPostLoginPath(user) === "/" ? "/dashboard" : getPostLoginPath(user);
 
   return (
     <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-5 lg:px-8">
@@ -303,11 +321,14 @@ export default function PublicNavbar() {
               aria-current={isActiveLink(link.href) ? "page" : undefined}
               className={mainLinkClass(link.href)}
             >
-              {link.label}
-
               {isActiveLink(link.href) && (
-                <span className="absolute bottom-1 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-[#1936B8]" />
+                <motion.span
+                  layoutId="public-navbar-active-desktop"
+                  transition={activeGlassTransition}
+                  className={activeGlassClass}
+                />
               )}
+              <span className="relative z-10">{link.label}</span>
             </Link>
           ))}
 
@@ -331,17 +352,24 @@ export default function PublicNavbar() {
             <button
               type="button"
               onClick={() => setMoreOpen((prev) => !prev)}
-              className={`flex items-center gap-1.5 rounded-full px-4 py-2.5 text-[13px] font-medium transition ${
+              className={`relative isolate flex items-center gap-1.5 rounded-full px-4 py-2.5 text-[13px] font-medium transition-colors duration-300 ease-out ${
                 moreOpen || isMoreActive
-                  ? "bg-[#1936B8]/[0.06] text-[#1936B8]"
-                  : "text-zinc-600 hover:bg-[#F4F4F5] hover:text-[#18181B]"
+                  ? "text-[#1936B8]"
+                  : "text-zinc-600 hover:text-[#18181B]"
               }`}
               aria-expanded={moreOpen}
             >
-              More
+              {(moreOpen || isMoreActive) && (
+                <motion.span
+                  layoutId="public-navbar-active-desktop"
+                  transition={activeGlassTransition}
+                  className={activeGlassClass}
+                />
+              )}
+              <span className="relative z-10">More</span>
               <ChevronDown
                 size={14}
-                className={`transition-transform duration-200 ${
+                className={`relative z-10 transition-transform duration-300 ease-out ${
                   moreOpen ? "rotate-180" : ""
                 }`}
               />
@@ -364,8 +392,15 @@ export default function PublicNavbar() {
                     aria-current={isActiveLink(link.href) ? "page" : undefined}
                     className={dropdownLinkClass(link.href)}
                   >
-                    {link.label}
-                    <ArrowUpRight size={14} />
+                    {isActiveLink(link.href) && (
+                      <motion.span
+                        layoutId="public-navbar-active-desktop"
+                        transition={activeGlassTransition}
+                        className="pointer-events-none absolute inset-0 rounded-xl border border-white/90 bg-gradient-to-br from-white/90 via-[#EEF3FF]/75 to-[#DCE6FF]/55 shadow-[0_3px_12px_rgba(25,54,184,0.10),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-xl"
+                      />
+                    )}
+                    <span className="relative z-10">{link.label}</span>
+                    <ArrowUpRight className="relative z-10" size={14} />
                   </Link>
                 ))}
               </div>
@@ -432,7 +467,7 @@ export default function PublicNavbar() {
                   </div>
 
                   <Link
-                    to="/dashboard"
+                    to={dashboardPath}
                     onClick={closeMenu}
                     className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] text-zinc-600 transition hover:bg-[#1936B8]/[0.05] hover:text-[#1936B8]"
                   >
@@ -494,13 +529,16 @@ export default function PublicNavbar() {
                 aria-current={isActiveLink(link.href) ? "page" : undefined}
                 className={mobileLinkClass(link.href)}
               >
-                {link.label}
+                {isActiveLink(link.href) && (
+                  <motion.span
+                    layoutId="public-navbar-active-mobile"
+                    transition={activeGlassTransition}
+                    className={mobileActiveGlassClass}
+                  />
+                )}
+                <span className="relative z-10">{link.label}</span>
 
-                <span className="flex items-center gap-2">
-                  {isActiveLink(link.href) && (
-                    <span className="h-2 w-2 rounded-full bg-[#1936B8]" />
-                  )}
-
+                <span className="relative z-10 flex items-center gap-2">
                   <ArrowUpRight size={15} className="text-zinc-400" />
                 </span>
               </Link>
@@ -512,15 +550,24 @@ export default function PublicNavbar() {
             <button
               type="button"
               onClick={() => setMobileMoreOpen((prev) => !prev)}
-              className={`flex w-full items-center justify-between py-3.5 text-sm font-medium transition ${
-                isMoreActive ? "text-[#1936B8]" : "text-[#18181B]"
+              className={`relative isolate flex w-full items-center justify-between rounded-xl px-3 py-3.5 text-sm font-medium transition-colors duration-300 ease-out ${
+                isMoreActive || mobileMoreOpen
+                  ? "text-[#1936B8]"
+                  : "text-[#18181B]"
               }`}
               aria-expanded={mobileMoreOpen}
             >
-              More
+              {(isMoreActive || mobileMoreOpen) && (
+                <motion.span
+                  layoutId="public-navbar-active-mobile"
+                  transition={activeGlassTransition}
+                  className="pointer-events-none absolute inset-0 rounded-xl border border-white/90 bg-gradient-to-br from-white/90 via-[#EEF3FF]/75 to-[#DCE6FF]/55 shadow-[0_3px_12px_rgba(25,54,184,0.10),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-xl"
+                />
+              )}
+              <span className="relative z-10">More</span>
               <ChevronDown
                 size={17}
-                className={`transition-transform ${
+                className={`relative z-10 transition-transform duration-300 ease-out ${
                   mobileMoreOpen ? "rotate-180" : ""
                 }`}
               />
@@ -536,8 +583,18 @@ export default function PublicNavbar() {
                     aria-current={isActiveLink(link.href) ? "page" : undefined}
                     className={mobileDropdownLinkClass(link.href)}
                   >
-                    {link.label}
-                    <ArrowUpRight size={14} />
+                    {isActiveLink(link.href) && (
+                      <motion.span
+                        layoutId="public-navbar-active-mobile"
+                        transition={activeGlassTransition}
+                        className={mobileActiveGlassClass}
+                      />
+                    )}
+                    <span className="relative z-10">{link.label}</span>
+                    <ArrowUpRight
+                      className="relative z-10"
+                      size={14}
+                    />
                   </Link>
                 ))}
               </div>
@@ -589,7 +646,7 @@ export default function PublicNavbar() {
                 </Link>
 
                 <Link
-                  to="/dashboard"
+                  to={dashboardPath}
                   onClick={closeMenu}
                   className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] transition ${
                     isActiveLink("/dashboard")

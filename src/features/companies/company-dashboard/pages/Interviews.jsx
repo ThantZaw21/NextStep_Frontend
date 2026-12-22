@@ -373,9 +373,6 @@ export default function Interviews() {
             <h1 className="text-[26px] font-semibold tracking-tight text-[#18181B] sm:text-[28px]">
               Interviews
             </h1>
-            <p className="mt-1.5 text-sm text-[#71717A]">
-              Schedule and manage candidate interviews.
-            </p>
           </div>
 
           <button

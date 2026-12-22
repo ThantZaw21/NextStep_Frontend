@@ -35,15 +35,14 @@ import api from "../../../../services/axios";
 ------------------------------------------------------- */
 
 const statusStyles = {
-  Submitted: "bg-[#F4F4F5] text-[#52525B] border-[#E4E4E7]",
-  "Under Review": "bg-amber-50 text-amber-700 border-amber-200",
-  Shortlisted: "bg-[#EEF2FF] text-[#1936B8] border-[#C7D2FE]",
-  Interview: "bg-[#EEF2FF] text-[#1936B8] border-[#C7D2FE]",
-  "Awaiting Candidate Acceptance":
-    "bg-amber-50 text-amber-700 border-amber-200",
-  Hired: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  Rejected: "bg-red-50 text-red-700 border-red-200",
-  Withdrawn: "bg-[#F4F4F5] text-[#71717A] border-[#E4E4E7]",
+  Submitted: "bg-amber-50 text-amber-700 ring-amber-200",
+  "Under Review": "bg-amber-50 text-amber-700 ring-amber-200",
+  Shortlisted: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+  Interview: "bg-blue-50 text-blue-700 ring-blue-200",
+  "Awaiting Candidate Acceptance": "bg-amber-50 text-amber-700 ring-amber-200",
+  Hired: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+  Rejected: "bg-red-50 text-red-700 ring-red-200",
+  Withdrawn: "bg-gray-100 text-gray-600 ring-gray-200",
 };
 
 const stages = [
@@ -99,7 +98,7 @@ const formatDate = (value) => {
 function StatusBadge({ status }) {
   return (
     <span
-      className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold ${
+      className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ring-inset ${
         statusStyles[status] || statusStyles.Submitted
       }`}
     >

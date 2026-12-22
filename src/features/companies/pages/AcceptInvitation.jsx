@@ -7,7 +7,12 @@ import {
   useSearchParams,
 } from "react-router-dom";
 import companyInvitationService from "../../../services/api/companyInvitationService";
-import { clearAuth, getAuthUser } from "../../../services/api/authStorage";
+import { getAuthenticatedUser } from "../../../services/api/authApi";
+import {
+  clearAuth,
+  getAuthUser,
+  saveAuth,
+} from "../../../services/api/authStorage";
 
 export default function AcceptInvitation() {
   const [searchParams] = useSearchParams();
@@ -39,7 +44,47 @@ export default function AcceptInvitation() {
       const response =
         await companyInvitationService.acceptInvitation(token);
 
-      setCompanyName(response.data?.company_name || "the company");
+      const invitationData =
+        response?.data?.data ?? response?.data ?? response;
+      const acceptedCompanyId = invitationData?.company_id;
+      const acceptedCompanyName =
+        invitationData?.company_name || "the company";
+      const currentUser = getAuthUser();
+
+      if (currentUser && acceptedCompanyId) {
+        const companies = (currentUser.companies || []).filter(
+          (company) => String(company.id) !== String(acceptedCompanyId),
+        );
+
+        saveAuth({
+          user: {
+            ...currentUser,
+            companies: [
+              ...companies,
+              {
+                id: acceptedCompanyId,
+                name: acceptedCompanyName,
+                role: "recruiter",
+              },
+            ],
+          },
+        });
+      }
+
+      try {
+        const authenticatedUser = await getAuthenticatedUser();
+
+        if (authenticatedUser.user) {
+          saveAuth({ user: authenticatedUser.user });
+        }
+      } catch (refreshError) {
+        console.error(
+          "Invitation accepted, but the account membership could not be refreshed:",
+          refreshError,
+        );
+      }
+
+      setCompanyName(acceptedCompanyName);
       setSuccess(true);
     } catch (err) {
       setError(
@@ -199,10 +244,10 @@ export default function AcceptInvitation() {
             </div>
 
             <Link
-              to="/"
+              to="/dashboard"
               className="mt-5 flex w-full items-center justify-center rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700"
             >
-              Continue
+              Continue to Dashboard
             </Link>
           </div>
         )}

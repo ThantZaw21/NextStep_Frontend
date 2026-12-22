@@ -1,21 +1,22 @@
 import { useEffect, useState } from "react";
 import axiosClient from "../axios";
 
-export default function useProfileCompletion(isAuthenticated, pathname) {
+export default function useProfileCompletion(authToken, pathname) {
   const [completion, setCompletion] = useState(null);
-  const [showPopup, setShowPopup] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [completionToken, setCompletionToken] = useState(null);
+  const [showPopupToken, setShowPopupToken] = useState(null);
+  const [loadingToken, setLoadingToken] = useState(null);
 
   useEffect(() => {
-    if (!isAuthenticated) {
-      setCompletion(null);
-      setShowPopup(false);
+    if (!authToken) {
       return;
     }
 
+    let active = true;
+
     const checkProfile = async () => {
       try {
-        setLoading(true);
+        setLoadingToken(authToken);
 
         const response = await axiosClient.get("/profile/completion");
         const completionData = response?.data ?? response;
@@ -28,39 +29,55 @@ export default function useProfileCompletion(isAuthenticated, pathname) {
           throw new Error("Invalid profile completion response.");
         }
 
-        setCompletion(completionData);
+        if (!active) return;
 
-        if (!completionData.is_complete) {
+        setCompletion(completionData);
+        setCompletionToken(authToken);
+
+        if (
+          !completionData.is_complete &&
+          completionData.missing_sections.length > 0
+        ) {
           const alreadyShown = sessionStorage.getItem(
             "profile_completion_shown",
           );
 
           if (!alreadyShown) {
-            setShowPopup(true);
+            setShowPopupToken(authToken);
             sessionStorage.setItem("profile_completion_shown", "true");
           }
         } else {
-          setShowPopup(false);
+          setShowPopupToken(null);
           sessionStorage.removeItem("profile_completion_shown");
         }
       } catch (error) {
-        console.error("Profile completion check failed:", error);
+        if (active) {
+          console.error("Profile completion check failed:", error);
+        }
       } finally {
-        setLoading(false);
+        if (active) {
+          setLoadingToken(null);
+        }
       }
     };
 
     checkProfile();
-  }, [isAuthenticated, pathname]);
+    window.addEventListener("profile-updated", checkProfile);
+
+    return () => {
+      active = false;
+      window.removeEventListener("profile-updated", checkProfile);
+    };
+  }, [authToken, pathname]);
 
   const closePopup = () => {
-    setShowPopup(false);
+    setShowPopupToken(null);
   };
 
   return {
-    completion,
-    showPopup,
-    loading,
+    completion: completionToken === authToken ? completion : null,
+    showPopup: Boolean(authToken) && showPopupToken === authToken,
+    loading: Boolean(authToken) && loadingToken === authToken,
     closePopup,
   };
 }

@@ -9,19 +9,21 @@ export default function ProfileCompletionMonitor() {
   const [authToken, setAuthToken] = useState(() =>
     localStorage.getItem("auth_token"),
   );
-  const [dismissed, setDismissed] = useState(false);
   const isAuthenticated = Boolean(authToken);
 
-  const { completion, closePopup } = useProfileCompletion(
-    isAuthenticated,
+  const { completion, showPopup, closePopup } = useProfileCompletion(
+    authToken,
     pathname,
   );
 
   useEffect(() => {
     const handleAuthChanged = () => {
-      sessionStorage.removeItem("profile_completion_shown");
-      setAuthToken(localStorage.getItem("auth_token"));
-      setDismissed(false);
+      const nextAuthToken = localStorage.getItem("auth_token");
+
+      if (nextAuthToken !== authToken) {
+        sessionStorage.removeItem("profile_completion_shown");
+        setAuthToken(nextAuthToken);
+      }
     };
 
     window.addEventListener("auth-changed", handleAuthChanged);
@@ -29,15 +31,13 @@ export default function ProfileCompletionMonitor() {
     return () => {
       window.removeEventListener("auth-changed", handleAuthChanged);
     };
-  }, []);
-
-  const dismissPopup = () => {
-    setDismissed(true);
-    closePopup();
-  };
+  }, [authToken]);
 
   const isVisible =
-    isAuthenticated && completion && !completion.is_complete && !dismissed;
+    isAuthenticated &&
+    showPopup &&
+    completion?.is_complete === false &&
+    completion.missing_sections.length > 0;
 
   return (
     <AnimatePresence>
@@ -67,7 +67,7 @@ export default function ProfileCompletionMonitor() {
 
               <button
                 type="button"
-                onClick={dismissPopup}
+                onClick={closePopup}
                 aria-label="Dismiss notification"
                 className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[#A1A1AA] transition-colors hover:bg-[#F4F4F5] hover:text-[#18181B]"
               >
@@ -100,7 +100,7 @@ export default function ProfileCompletionMonitor() {
             <div className="mt-3 flex items-center justify-between">
               <button
                 type="button"
-                onClick={dismissPopup}
+                onClick={closePopup}
                 className="text-[10px] font-medium text-[#71717A] transition-colors hover:text-[#18181B]"
               >
                 Maybe later
@@ -109,7 +109,7 @@ export default function ProfileCompletionMonitor() {
               <button
                 type="button"
                 onClick={() => {
-                  dismissPopup();
+                  closePopup();
                   window.location.href = pathname.startsWith("/company")
                     ? "/company/profile"
                     : "/dashboard";

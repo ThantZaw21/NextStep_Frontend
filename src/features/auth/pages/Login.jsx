@@ -11,7 +11,10 @@ import {
 } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { login, getAuthenticatedUser } from "../../../services/api/authApi";
-import { saveAuth } from "../../../services/api/authStorage";
+import {
+  getPostLoginPath,
+  saveAuth,
+} from "../../../services/api/authStorage";
 import { useGoogleReCaptcha } from "react-google-recaptcha-v3";
 
 const BRAND = "#1936B8";
@@ -89,25 +92,7 @@ export default function Login() {
       // Save the complete authenticated user, including company memberships.
       saveAuth({ ...result, user });
 
-      // 5. Read global user roles.
-      const roles = (user.roles || []).map((role) =>
-        (typeof role === "string" ? role : role.name).toLowerCase(),
-      );
-
-      // 6. Read company-specific roles from company_users.
-      const companyRoles = (user.companies || []).map((company) =>
-        company.role?.toLowerCase(),
-      );
-
-      // 7. Define administrator roles.
-      const adminRoles = [
-        "super-admin",
-        "user-administrator",
-        "role-administrator",
-        "permission-administrator",
-      ];
-
-      // 8. Preserve the original destination if login started from another page.
+      // 5. Preserve the original destination if login started from another page.
       const requestedRedirect = new URLSearchParams(location.search).get(
         "redirect",
       );
@@ -123,15 +108,9 @@ export default function Login() {
       if (redirectTo) {
         // Return to the invitation acceptance page or original destination.
         navigate(redirectTo, { replace: true });
-      } else if (roles.some((role) => adminRoles.includes(role))) {
-        // Administrators go to the admin dashboard.
-        navigate("/admin/dashboard", { replace: true });
-      } else if (companyRoles.includes("owner")) {
-        // Company owners go to the company dashboard.
-        navigate("/company/dashboard", { replace: true });
       } else {
-        // Job seekers and recruiters share the normal homepage.
-        navigate("/", { replace: true });
+        // Send each account type to its appropriate starting page.
+        navigate(getPostLoginPath(user), { replace: true });
       }
     } catch (error) {
       setErrorMessage(
