@@ -471,7 +471,7 @@ export default function ActivityLog({ companyId, companyLoading = false }) {
                 ))}
               </FilterSelect>
 
-              <FilterSelect
+              {/* <FilterSelect
                 value={statusFilter}
                 onChange={(e) => {
                   setStatusFilter(e.target.value);
@@ -485,7 +485,7 @@ export default function ActivityLog({ companyId, companyLoading = false }) {
                     {`${status.label} (${formatLabel(status.category.replace(/_status$/, ""))})`}
                   </option>
                 ))}
-              </FilterSelect>
+              </FilterSelect> */}
             </div>
 
             <div className="relative w-full xl:max-w-[260px]">

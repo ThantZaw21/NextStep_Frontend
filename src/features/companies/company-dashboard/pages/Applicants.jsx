@@ -91,6 +91,12 @@ const formatApplicant = (application) => {
 
     headline: profile.headline || "No professional headline",
     bio: profile.bio || "",
+    careerStatus:
+      profile.career_status?.label ||
+      profile.career_status?.value ||
+      profile.careerStatus?.label ||
+      profile.careerStatus?.value ||
+      "Not provided",
 
     jobTitle: application?.job?.title || "Unknown Job",
     appliedAt: application?.applied_at || null,
@@ -559,6 +565,12 @@ export default function Applicants() {
                               title={applicant.headline}
                             >
                               {applicant.headline}
+                            </p>
+                            <p
+                              className="mt-1 truncate text-[11px] font-medium text-[#1936B8]"
+                              title={applicant.careerStatus}
+                            >
+                              Career status: {applicant.careerStatus}
                             </p>
                           </div>
                         </div>

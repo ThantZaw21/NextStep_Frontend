@@ -101,6 +101,82 @@ function EmptyMessage({ children }) {
   );
 }
 
+function SkeletonBlock({ className = "" }) {
+  return (
+    <div
+      className={`animate-pulse rounded-md bg-[#ECECEE] ${className}`}
+      aria-hidden="true"
+    />
+  );
+}
+
+function ProfilePageSkeleton() {
+  return (
+    <div className="space-y-6" aria-label="Loading profile">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div className="space-y-3">
+          <SkeletonBlock className="h-8 w-40" />
+          <SkeletonBlock className="h-4 w-72 max-w-full" />
+        </div>
+        <SkeletonBlock className="h-11 w-32 rounded-full" />
+      </div>
+
+      <div className="rounded-[22px] border border-[#E5E5E5] bg-white p-5 sm:p-7">
+        <div className="flex items-start gap-3">
+          <SkeletonBlock className="h-12 w-12 rounded-xl" />
+          <div className="flex-1 space-y-3">
+            <SkeletonBlock className="h-5 w-40" />
+            <SkeletonBlock className="h-4 w-full max-w-lg" />
+          </div>
+        </div>
+        <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {[1, 2, 3, 4].map((item) => (
+            <SkeletonBlock key={item} className="h-10 rounded-lg" />
+          ))}
+        </div>
+      </div>
+
+      {[1, 2, 3].map((section) => (
+        <div
+          key={section}
+          className="rounded-[22px] border border-[#E5E5E5] bg-white p-5 sm:p-7"
+        >
+          <div className="mb-6 flex items-center gap-3">
+            <SkeletonBlock className="h-12 w-12 rounded-xl" />
+            <div className="space-y-2">
+              <SkeletonBlock className="h-5 w-36" />
+              <SkeletonBlock className="h-3 w-52 max-w-full" />
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <SkeletonBlock className="h-16 rounded-xl" />
+            <SkeletonBlock className="h-16 rounded-xl" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ResumeLoadingSkeleton() {
+  return (
+    <div className="space-y-4" aria-label="Loading resumes">
+      {[1, 2].map((item) => (
+        <div
+          key={item}
+          className="flex items-center gap-4 rounded-2xl border border-[#E5E5E5] bg-[#FAFAFA] p-5"
+        >
+          <SkeletonBlock className="h-12 w-12 shrink-0 rounded-xl" />
+          <div className="flex-1 space-y-2">
+            <SkeletonBlock className="h-4 w-48 max-w-full" />
+            <SkeletonBlock className="h-3 w-24" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 // ============================================================
 // 3. PROFILE COMPONENT
 // ============================================================
@@ -163,6 +239,7 @@ export default function Profile() {
   // Multiple resumes
   const [resumes, setResumes] = useState([]);
   const [selectedResumeFile, setSelectedResumeFile] = useState(null);
+  const [selectedResumeName, setSelectedResumeName] = useState("");
   const [deletedResumeIds, setDeletedResumeIds] = useState([]);
   const [downloadingResumeId, setDownloadingResumeId] = useState(null);
 
@@ -652,9 +729,11 @@ export default function Profile() {
 
     const formData = new FormData();
     formData.append("resume", selectedResumeFile);
+    formData.append("name", selectedResumeName.trim());
 
     await profileService.uploadResume(formData);
     setSelectedResumeFile(null);
+    setSelectedResumeName("");
   };
 
   const downloadResume = async (resume) => {
@@ -709,6 +788,7 @@ export default function Profile() {
 
     setDeletedResumeIds([]);
     setSelectedResumeFile(null);
+    setSelectedResumeName("");
   };
 
   // ----------------------------------------------------------
@@ -885,6 +965,7 @@ export default function Profile() {
     setDeletedResumeIds([]);
 
     setSelectedResumeFile(null);
+    setSelectedResumeName("");
     setSelectedProfilePhoto(null);
     setNewCareerInterest("");
 
@@ -913,6 +994,7 @@ export default function Profile() {
 
     setSelectedProfilePhoto(null);
     setSelectedResumeFile(null);
+    setSelectedResumeName("");
     setNewCareerInterest("");
 
     setIsEditing(false);
@@ -1059,11 +1141,7 @@ export default function Profile() {
     isLoadingProfileSections || isLoadingProfilePhoto;
 
   if (isLoading) {
-    return (
-      <div className="flex min-h-[300px] items-center justify-center">
-        <p className="text-sm text-[#71717A]">Loading your profile...</p>
-      </div>
-    );
+    return <ProfilePageSkeleton />;
   }
 
   // ============================================================
@@ -1124,9 +1202,10 @@ export default function Profile() {
           </div>
 
           {isProfileCompletionLoading ? (
-            <p className="text-sm text-[#71717A]">
-              Calculating profile completion...
-            </p>
+            <div className="w-full space-y-2 sm:max-w-xs">
+              <SkeletonBlock className="h-5 w-32" />
+              <SkeletonBlock className="h-2 w-full rounded-full" />
+            </div>
           ) : (
             <div className="w-full sm:max-w-xs">
               <div className="mb-2 flex items-center justify-between gap-3">
@@ -1374,84 +1453,58 @@ export default function Profile() {
                 multiple categories and add your own career interests.
               </p>
 
-              <Field label="Select industry">
-                <select
-                  className={inputClass}
-                  value={selectedIndustryId}
-                  onChange={(event) =>
-                    setSelectedIndustryId(event.target.value)
-                  }
-                >
-                  <option value="">Choose an industry</option>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Field label="Select industry">
+                  <select
+                    className={inputClass}
+                    value={selectedIndustryId}
+                    onChange={(event) =>
+                      setSelectedIndustryId(event.target.value)
+                    }
+                  >
+                    <option value="">Choose an industry</option>
 
-                  {industries.map((industry) => (
-                    <option key={industry.id} value={industry.id}>
-                      {industry.name}
+                    {industries.map((industry) => (
+                      <option key={industry.id} value={industry.id}>
+                        {industry.name}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+
+                <Field label="Job categories">
+                  <select
+                    className={inputClass}
+                    value=""
+                    disabled={
+                      !selectedIndustryId || availableJobCategories.length === 0
+                    }
+                    onChange={(event) => {
+                      if (event.target.value) {
+                        toggleCareerInterest(event.target.value);
+                      }
+                    }}
+                  >
+                    <option value="">
+                      {!selectedIndustryId
+                        ? "Select an industry first"
+                        : availableJobCategories.length === 0
+                          ? "No categories available"
+                          : "Choose a job category"}
                     </option>
-                  ))}
-                </select>
-              </Field>
 
-              {/* Job categories */}
-
-              <div className="mt-6">
-                <h3 className="mb-3 text-sm font-semibold text-[#18181B]">
-                  Job categories
-                </h3>
-
-                {!selectedIndustryId ? (
-                  <EmptyMessage>
-                    Select an industry to view its available job categories.
-                  </EmptyMessage>
-                ) : availableJobCategories.length === 0 ? (
-                  <EmptyMessage>
-                    No job categories are available for this industry.
-                  </EmptyMessage>
-                ) : (
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    {availableJobCategories.map((category) => {
-                      const selected = careerInterests.includes(
-                        Number(category.id),
-                      );
-
-                      return (
-                        <label
-                          key={category.id}
-                          className={`group flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition duration-200 ${
-                            selected
-                              ? "border-[#1936B8] bg-[#1936B8]/[0.05] shadow-[0_2px_10px_rgba(25,54,184,0.05)]"
-                              : "border-[#E5E5E5] bg-white hover:border-[#1936B8]/40 hover:bg-[#FAFAFA]"
-                          }`}
-                        >
-                          <span
-                            className={`flex h-[19px] w-[19px] shrink-0 items-center justify-center rounded-[5px] border transition ${
-                              selected
-                                ? "border-[#1936B8] bg-[#1936B8] text-white"
-                                : "border-[#D4D4D8] bg-white text-transparent group-hover:border-[#1936B8]/60"
-                            }`}
-                          >
-                            {selected && <Check size={13} strokeWidth={3} />}
-                          </span>
-
-                          <input
-                            type="checkbox"
-                            checked={selected}
-                            onChange={() => toggleCareerInterest(category.id)}
-                            className="sr-only"
-                          />
-
-                          <span
-                            className={`text-sm font-medium ${
-                              selected ? "text-[#1936B8]" : "text-[#3F3F46]"
-                            }`}
-                          >
-                            {category.name}
-                          </span>
-                        </label>
-                      );
-                    })}
-                  </div>
-                )}
+                    {availableJobCategories
+                      .filter(
+                        (category) =>
+                          !careerInterests.includes(Number(category.id)),
+                      )
+                      .map((category) => (
+                        <option key={category.id} value={category.id}>
+                          {category.name}
+                        </option>
+                      ))}
+                  </select>
+                </Field>
               </div>
 
               {/* Add custom career interests */}
@@ -2086,7 +2139,9 @@ export default function Profile() {
           }
         >
           <div className="space-y-4">
-            {visibleResumes.length === 0 && !selectedResumeFile ? (
+            {isLoadingProfileSections ? (
+              <ResumeLoadingSkeleton />
+            ) : visibleResumes.length === 0 && !selectedResumeFile ? (
               <EmptyMessage>No resumes uploaded yet.</EmptyMessage>
             ) : (
               visibleResumes.map((resume) => (
@@ -2101,10 +2156,12 @@ export default function Profile() {
 
                     <div className="min-w-0">
                       <h3 className="break-all text-sm font-semibold text-[#18181B]">
-                        {resume.file_name || "Resume.pdf"}
+                        {resume.name || resume.file_name || "Resume.pdf"}
                       </h3>
                       <p className="mt-1 text-xs text-[#71717A]">
-                        PDF document
+                        {resume.name && resume.file_name
+                          ? resume.file_name
+                          : "PDF document"}
                       </p>
                     </div>
                   </div>
@@ -2183,7 +2240,7 @@ export default function Profile() {
 
                   <div className="min-w-0">
                     <p className="break-all text-sm font-medium text-[#18181B]">
-                      {selectedResumeFile.name}
+                      {selectedResumeName.trim() || selectedResumeFile.name}
                     </p>
                     <p className="mt-1 text-xs text-[#1936B8]">
                       New resume selected
@@ -2193,7 +2250,10 @@ export default function Profile() {
 
                 <button
                   type="button"
-                  onClick={() => setSelectedResumeFile(null)}
+                  onClick={() => {
+                    setSelectedResumeFile(null);
+                    setSelectedResumeName("");
+                  }}
                   className="shrink-0 rounded-lg p-2 text-red-500 transition hover:bg-red-50"
                   title="Remove selected file"
                 >
@@ -2204,6 +2264,21 @@ export default function Profile() {
 
             {isEditing && (
               <div className="pt-2">
+                <div className="mb-4 max-w-md">
+                  <label className="mb-2 block text-xs font-semibold text-[#52525B]">
+                    Resume name
+                  </label>
+                  <input
+                    type="text"
+                    className={inputClass}
+                    value={selectedResumeName}
+                    onChange={(event) =>
+                      setSelectedResumeName(event.target.value)
+                    }
+                    placeholder="e.g. Senior React Developer Resume"
+                  />
+                </div>
+
                 <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#18181B] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[#333333]">
                   <Upload size={15} />
                   Choose PDF
@@ -2232,6 +2307,16 @@ export default function Profile() {
                       }
 
                       setSelectedResumeFile(file);
+                      setSelectedResumeName((current) => {
+                        if (current.trim()) return current;
+
+                        const fileName = file.name.replace(/\.pdf$/i, "");
+                        return fileName
+                          .replace(/[-_]+/g, " ")
+                          .replace(/\b\w/g, (character) =>
+                            character.toUpperCase(),
+                          );
+                      });
                       event.target.value = "";
                     }}
                   />

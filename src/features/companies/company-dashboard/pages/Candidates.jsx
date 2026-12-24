@@ -30,6 +30,18 @@ const formatCandidate = (user) => {
   const skills = user.skills ?? [];
   const educations = user.educations ?? [];
   const experiences = user.experiences ?? [];
+  const resumeData = user.resumes ?? user.profile?.resumes ?? [];
+  const resumes = Array.isArray(resumeData)
+    ? resumeData
+    : Array.isArray(resumeData.data)
+      ? resumeData.data
+      : [];
+  const certificationData = user.certifications ?? user.profile?.certifications ?? [];
+  const certifications = Array.isArray(certificationData)
+    ? certificationData
+    : Array.isArray(certificationData.data)
+      ? certificationData.data
+      : [];
   const name = user.name || "Unnamed Candidate";
 
   return {
@@ -39,6 +51,12 @@ const formatCandidate = (user) => {
     email: user.email || "",
     phone: profile.phone || "",
     location: profile.location || "Location not provided",
+    careerStatus:
+      profile.career_status?.label ||
+      profile.career_status?.value ||
+      profile.careerStatus?.label ||
+      profile.careerStatus?.value ||
+      "Not provided",
     experience: experiences.length
       ? `${experiences.length} role${experiences.length === 1 ? "" : "s"}`
       : "No experience added",
@@ -69,8 +87,8 @@ const formatCandidate = (user) => {
     about: profile.bio || "No profile description provided.",
     educationRecords: educations,
     experienceRecords: experiences,
-    certifications: user.certifications ?? [],
-    resumes: user.resumes ?? [],
+    certifications,
+    resumes,
     joinedAt: user.created_at
       ? new Date(user.created_at).toLocaleDateString()
       : "Not provided",
@@ -330,6 +348,10 @@ export default function Candidates({ companyId, companyName }) {
   const [toast, setToast] = useState(null);
   const [downloadingResumeId, setDownloadingResumeId] = useState(null);
   const [resumeDownloadError, setResumeDownloadError] = useState("");
+  const [downloadingCertificationId, setDownloadingCertificationId] =
+    useState(null);
+  const [certificationDownloadError, setCertificationDownloadError] =
+    useState("");
 
   const profilePhotoUrls = useRef([]);
 
@@ -359,8 +381,6 @@ export default function Candidates({ companyId, companyName }) {
           },
         });
 
-        console.log("FULL CANDIDATES RESPONSE:", response.data);
-
         const payload = response?.data?.data ?? response?.data ?? {};
 
         const candidateResults =
@@ -376,7 +396,6 @@ export default function Candidates({ companyId, companyName }) {
             : [];
 
         const formattedCandidates = users.map(formatCandidate);
-        console.log("RAW CANDIDATE DATA:", JSON.stringify(users, null, 2));
         const photoUrls = [];
 
         const candidatesWithPhotos = await Promise.all(
@@ -567,6 +586,46 @@ export default function Candidates({ companyId, companyName }) {
       );
     } finally {
       setDownloadingResumeId(null);
+    }
+  };
+
+  const downloadCandidateCertification = async (candidate, certification) => {
+    setDownloadingCertificationId(certification.id);
+    setCertificationDownloadError("");
+
+    try {
+      const response = await api.get(
+        `/v1/company/candidates/${candidate.id}/certifications/${certification.id}/download`,
+        { responseType: "blob" },
+      );
+
+      const fileBlob = response instanceof Blob ? response : response?.data;
+
+      if (!(fileBlob instanceof Blob)) {
+        throw new Error("The certificate file could not be retrieved.");
+      }
+
+      const fileUrl = URL.createObjectURL(fileBlob);
+      const link = document.createElement("a");
+
+      link.href = fileUrl;
+      link.download =
+        certification.file_name ||
+        `${certification.title || "certificate"}`;
+
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      window.setTimeout(() => URL.revokeObjectURL(fileUrl), 1000);
+    } catch (error) {
+      setCertificationDownloadError(
+        error.response?.data?.message ||
+          error.message ||
+          "Unable to download this certificate. Please try again.",
+      );
+    } finally {
+      setDownloadingCertificationId(null);
     }
   };
 
@@ -901,6 +960,12 @@ export default function Candidates({ companyId, companyName }) {
                   />
 
                   <DetailItem
+                    icon={BriefcaseBusiness}
+                    label="Career Status"
+                    value={selectedCandidate.careerStatus}
+                  />
+
+                  <DetailItem
                     icon={CalendarDays}
                     label="Member Since"
                     value={selectedCandidate.joinedAt}
@@ -1065,7 +1130,7 @@ export default function Candidates({ companyId, companyName }) {
 
                           <div className="min-w-0">
                             <p className="break-all text-sm font-semibold text-[#27272A]">
-                              {resume.file_name || "Resume"}
+                              {resume.name || resume.file_name || "Resume"}
                             </p>
                             <p className="mt-1 text-xs text-[#A1A1AA]">
                               Candidate resume
@@ -1107,30 +1172,78 @@ export default function Candidates({ companyId, companyName }) {
               </ProfileSection>
 
               {/* Certifications */}
-              {selectedCandidate.certifications.length > 0 && (
-                <ProfileSection
-                  title="Certifications"
-                  subtitle="Professional certificates and achievements."
-                  icon={Award}
-                >
+              <ProfileSection
+                title="Certifications"
+                subtitle="Professional certificates and achievements."
+                icon={Award}
+              >
+                {selectedCandidate.certifications.length > 0 ? (
                   <div className="space-y-2">
                     {selectedCandidate.certifications.map((item, index) => (
                       <div
                         key={item.id || index}
-                        className="flex items-center gap-3 rounded-lg border border-[#E4E4E7] bg-white p-3"
+                        className="flex flex-col gap-3 rounded-lg border border-[#E4E4E7] bg-white p-4 sm:flex-row sm:items-center sm:justify-between"
                       >
-                        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#F4F4F5] text-[#52525B]">
-                          <Award size={17} />
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#F4F4F5] text-[#52525B]">
+                            <Award size={18} />
+                          </div>
+
+                          <div className="min-w-0">
+                            <p className="break-all text-sm font-semibold text-[#27272A]">
+                              {item.title || item.name || "Certification"}
+                            </p>
+                            <p className="mt-1 text-xs text-[#A1A1AA]">
+                              {item.file_name || "Certificate"}
+                            </p>
+                          </div>
                         </div>
 
-                        <p className="text-sm font-medium text-[#27272A]">
-                          {item.title || item.name || "Certification"}
-                        </p>
+                        {item.has_file || item.file_name ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              downloadCandidateCertification(
+                                selectedCandidate,
+                                item,
+                              )
+                            }
+                            disabled={
+                              downloadingCertificationId === item.id
+                            }
+                            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#27272A] transition hover:bg-[#F4F4F5] disabled:cursor-wait disabled:opacity-60"
+                          >
+                            {downloadingCertificationId === item.id ? (
+                              <LoaderCircle
+                                size={14}
+                                className="animate-spin"
+                              />
+                            ) : (
+                              <Download size={14} />
+                            )}
+                            {downloadingCertificationId === item.id
+                              ? "Downloading..."
+                              : "Download"}
+                          </button>
+                        ) : (
+                          <span className="text-xs text-[#A1A1AA]">
+                            No certificate file attached
+                          </span>
+                        )}
                       </div>
                     ))}
                   </div>
-                </ProfileSection>
-              )}
+                ) : (
+                  <EmptySection text="No certifications have been added to this profile." />
+                )}
+
+                {certificationDownloadError && (
+                  <p className="mt-3 flex items-center gap-2 text-xs text-red-600">
+                    <AlertCircle size={14} />
+                    {certificationDownloadError}
+                  </p>
+                )}
+              </ProfileSection>
 
               {/* Contact action */}
               <div className="mt-7 rounded-xl bg-[#1936B8] p-5 sm:p-6">

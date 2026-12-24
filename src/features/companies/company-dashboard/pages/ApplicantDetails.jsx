@@ -311,6 +311,12 @@ export default function ApplicantDetails() {
         location: profile.location || application.job?.location || "",
         headline: profile.headline || "",
         about: profile.bio || "",
+        careerStatus:
+          profile.career_status?.label ||
+          profile.career_status?.value ||
+          profile.careerStatus?.label ||
+          profile.careerStatus?.value ||
+          "Not provided",
         status: statusMap[statusKey] || statusValue,
         position: application.job?.title || "",
         job: application.job || {},
@@ -1221,6 +1227,12 @@ export default function ApplicantDetails() {
               />
 
               <InfoItem
+                icon={UserCheck}
+                label="Career Status"
+                value={applicant.careerStatus}
+              />
+
+              <InfoItem
                 icon={CalendarDays}
                 label="Application Date"
                 value={applicant.applied}
@@ -1436,7 +1448,9 @@ export default function ApplicantDetails() {
 
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold text-[#27272A]">
-                        {applicant.resume.file_name || "Submitted resume"}
+                        {applicant.resume.name ||
+                          applicant.resume.file_name ||
+                          "Submitted resume"}
                       </p>
                       <p className="mt-1 text-xs text-[#71717A]">
                         Application resume

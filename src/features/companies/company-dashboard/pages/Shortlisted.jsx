@@ -81,6 +81,12 @@ const mapApplicant = (application) => {
     position: job.title || "Position not specified",
     experience,
     location: profile.location || job.location || "Location not specified",
+    careerStatus:
+      profile.career_status?.label ||
+      profile.career_status?.value ||
+      profile.careerStatus?.label ||
+      profile.careerStatus?.value ||
+      "Not provided",
     skills: skills.map((skill) => skill.name).filter(Boolean),
     shortlistedAt: application.applied_at,
     initials: getInitials(user.name),
@@ -823,6 +829,20 @@ export default function Shortlisted() {
 
                   <div className="flex min-w-0 items-start gap-3">
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F4F4F5] text-[#52525B]">
+                      <BriefcaseBusiness size={16} />
+                    </div>
+
+                    <div className="min-w-0">
+                      <p className="text-[11px] text-[#A1A1AA]">Career status</p>
+
+                      <p className="mt-1 text-[13px] font-semibold text-[#27272A]">
+                        {selectedCandidate.careerStatus}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex min-w-0 items-start gap-3">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F4F4F5] text-[#52525B]">
                       <GraduationCap size={17} />
                     </div>
 
@@ -959,7 +979,8 @@ export default function Shortlisted() {
 
                     <div className="min-w-0">
                       <p className="truncate text-xs font-semibold text-[#27272A]">
-                        {selectedCandidate.resume.file_name}
+                        {selectedCandidate.resume.name ||
+                          selectedCandidate.resume.file_name}
                       </p>
 
                       <p className="mt-1 text-[10px] text-[#A1A1AA]">
