@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { createPortal } from "react-dom";
 import api from "../../../../services/axios";
 import { clearAuth } from "../../../../services/api/authStorage";
+import Toast from "../../../../components/common/Toast";
 
 import {
   ArrowLeft,
@@ -427,6 +428,7 @@ export default function JobDetails({ jobId, embedded = false }) {
 
   const [isSaved, setIsSaved] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [toast, setToast] = useState(null);
 
   const [applying, setApplying] = useState(false);
   const [applicationMessage, setApplicationMessage] = useState("");
@@ -443,6 +445,13 @@ export default function JobDetails({ jobId, embedded = false }) {
   const [uploadingResume, setUploadingResume] = useState(false);
 
   const [applicationStep, setApplicationStep] = useState("details");
+
+  useEffect(() => {
+    if (!toast) return;
+
+    const timer = window.setTimeout(() => setToast(null), 3000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
 
   // --------------------------------------------------
   // AUTHENTICATION
@@ -744,10 +753,12 @@ export default function JobDetails({ jobId, embedded = false }) {
 
       if (redirectToLoginIfUnauthorized(requestError)) return;
 
-      alert(
-        requestError.response?.data?.message ||
+      setToast({
+        type: "error",
+        message:
+          requestError.response?.data?.message ||
           "Unable to update saved job. Please try again.",
-      );
+      });
     } finally {
       setIsSaving(false);
     }
@@ -1756,6 +1767,11 @@ export default function JobDetails({ jobId, embedded = false }) {
   if (embedded) {
     return (
       <>
+        <Toast
+          message={toast?.message}
+          type={toast?.type}
+          onClose={() => setToast(null)}
+        />
         <div className="min-w-0 space-y-4">{jobContent}</div>
         {applicationModal}
       </>
@@ -1768,6 +1784,11 @@ export default function JobDetails({ jobId, embedded = false }) {
 
   return (
     <div className="min-h-screen overflow-x-clip bg-[#F8F9FC] text-[#18181B]">
+      <Toast
+        message={toast?.message}
+        type={toast?.type}
+        onClose={() => setToast(null)}
+      />
       <main className="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-6 lg:px-8">
         <button
           onClick={() => navigate(-1)}

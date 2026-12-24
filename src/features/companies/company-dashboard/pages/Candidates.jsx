@@ -353,7 +353,14 @@ export default function Candidates({ companyId, companyName }) {
         setLoading(true);
         setLoadError("");
 
-        const response = await api.get("/v1/company/candidates");
+        const response = await api.get("/v1/company/candidates", {
+          headers: {
+            "Cache-Control": "no-cache",
+          },
+        });
+
+        console.log("FULL CANDIDATES RESPONSE:", response.data);
+
         const payload = response?.data?.data ?? response?.data ?? {};
 
         const candidateResults =
@@ -369,6 +376,7 @@ export default function Candidates({ companyId, companyName }) {
             : [];
 
         const formattedCandidates = users.map(formatCandidate);
+        console.log("RAW CANDIDATE DATA:", JSON.stringify(users, null, 2));
         const photoUrls = [];
 
         const candidatesWithPhotos = await Promise.all(
@@ -403,8 +411,20 @@ export default function Candidates({ companyId, companyName }) {
         );
 
         if (active) {
+          profilePhotoUrls.current.forEach((url) => URL.revokeObjectURL(url));
+
           profilePhotoUrls.current = photoUrls;
+
           setCandidates(candidatesWithPhotos);
+
+          // Update an already-open candidate profile.
+          setSelectedCandidate((current) =>
+            current
+              ? (candidatesWithPhotos.find(
+                  (candidate) => candidate.id === current.id,
+                ) ?? null)
+              : null,
+          );
         } else {
           photoUrls.forEach((url) => URL.revokeObjectURL(url));
         }
@@ -427,10 +447,23 @@ export default function Candidates({ companyId, companyName }) {
       }
     };
 
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        fetchCandidates();
+      }
+    };
+
     fetchCandidates();
+
+    window.addEventListener("focus", fetchCandidates);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
       active = false;
+
+      window.removeEventListener("focus", fetchCandidates);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+
       profilePhotoUrls.current.forEach((url) => URL.revokeObjectURL(url));
       profilePhotoUrls.current = [];
     };
@@ -902,20 +935,6 @@ export default function Candidates({ companyId, companyName }) {
                         <p className="text-xs font-semibold text-[#27272A]">
                           {skill.name}
                         </p>
-
-                        {(skill.category ||
-                          skill.pivot?.proficiency_level_id) && (
-                          <p className="mt-1 text-[10px] text-[#71717A]">
-                            {[
-                              skill.category,
-                              skill.pivot?.proficiency_level_id
-                                ? `Proficiency level ${skill.pivot.proficiency_level_id}`
-                                : "",
-                            ]
-                              .filter(Boolean)
-                              .join(" · ")}
-                          </p>
-                        )}
                       </div>
                     ))}
                   </div>

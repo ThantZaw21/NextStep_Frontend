@@ -13,6 +13,7 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import api from "../../../../services/axios";
+import Toast from "../../../../components/common/Toast";
 
 const BRAND = "#1936B8";
 
@@ -24,6 +25,14 @@ export default function SavedJobs() {
   const [loading, setLoading] = useState(true);
   const [removingId, setRemovingId] = useState(null);
   const [error, setError] = useState("");
+  const [toast, setToast] = useState(null);
+
+  useEffect(() => {
+    if (!toast) return;
+
+    const timer = window.setTimeout(() => setToast(null), 3000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
 
   // Fetch saved jobs from Laravel.
   const fetchSavedJobs = async () => {
@@ -151,11 +160,13 @@ export default function SavedJobs() {
     } catch (error) {
       console.error("Failed to remove saved job:", error);
 
-      alert(
-        error.response?.data?.message ||
+      setToast({
+        type: "error",
+        message:
+          error.response?.data?.message ||
           error.message ||
           "Unable to remove saved job.",
-      );
+      });
     } finally {
       setRemovingId(null);
     }
@@ -163,6 +174,11 @@ export default function SavedJobs() {
 
   return (
     <div className="space-y-6">
+      <Toast
+        message={toast?.message}
+        type={toast?.type}
+        onClose={() => setToast(null)}
+      />
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>

@@ -474,7 +474,7 @@ export default function TeamManagement({
 
       setInviteEmail("");
 
-      await fetchTeamData();
+      void fetchTeamData();
     } catch (error) {
       setInviteError(getErrorMessage(error));
     } finally {

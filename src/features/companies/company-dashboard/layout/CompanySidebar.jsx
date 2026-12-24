@@ -13,6 +13,7 @@ import {
   Building2,
   UserRoundCog,
   ContactRound,
+  Activity,
 } from "lucide-react";
 
 const navigationGroups = [
@@ -64,6 +65,11 @@ const navigationGroups = [
         label: "Team Management",
         path: "/company/team",
         icon: UserRoundCog,
+      },
+      {
+        label: "Activity Log",
+        path: "/company/activity-log",
+        icon: Activity,
       },
     ],
   },

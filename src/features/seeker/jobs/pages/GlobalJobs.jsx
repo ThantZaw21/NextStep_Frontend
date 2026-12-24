@@ -135,6 +135,15 @@ export default function GlobalJobs() {
     searchJobs("jobs", "", 1, true);
   }, [searchJobs]);
 
+  useEffect(() => {
+    const pageRoot = document.documentElement;
+    pageRoot.classList.add("scrollbar-hide");
+
+    return () => {
+      pageRoot.classList.remove("scrollbar-hide");
+    };
+  }, []);
+
   const handleSubmit = (event) => {
     event.preventDefault();
     jobPagesCache.current.clear();

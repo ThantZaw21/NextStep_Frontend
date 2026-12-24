@@ -24,12 +24,12 @@ const navigationGroups = [
       { name: "Posts", path: "/admin/posts", icon: BriefcaseBusiness },
     ],
   },
-  {
-    title: "MANAGEMENT",
-    items: [
-      { name: "Reports & Moderation", path: "/admin/reports", icon: Flag },
-    ],
-  },
+  // {
+  //   title: "MANAGEMENT",
+  //   items: [
+  //     { name: "Reports & Moderation", path: "/admin/reports", icon: Flag },
+  //   ],
+  // },
 ];
 
 export default function AdminSidebar({

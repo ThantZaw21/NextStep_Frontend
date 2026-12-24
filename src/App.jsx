@@ -81,6 +81,9 @@ const TeamManagement = lazy(
 const Notifications = lazy(
   () => import("./features/companies/company-dashboard/pages/Notifications"),
 );
+const ActivityLog = lazy(
+  () => import("./features/companies/company-dashboard/pages/ActivityLog"),
+);
 
 // Admin dashboard
 const AdminLayout = lazy(
@@ -394,6 +397,17 @@ function App() {
               <ProtectedRoute requiredRole="company">
                 <CompanyLayout>
                   <Notifications />
+                </CompanyLayout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/company/activity-log"
+            element={
+              <ProtectedRoute requiredRole="company">
+                <CompanyLayout>
+                  <ActivityLog />
                 </CompanyLayout>
               </ProtectedRoute>
             }

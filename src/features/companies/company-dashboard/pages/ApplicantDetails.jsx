@@ -29,21 +29,12 @@ import {
 } from "lucide-react";
 
 import api from "../../../../services/axios";
+import StatusBadge from "../../../../components/common/StatusBadge";
+import { getStatusInfo } from "../../../../components/common/statusStyles";
 
 /* -------------------------------------------------------
    STATUS CONFIGURATION
 ------------------------------------------------------- */
-
-const statusStyles = {
-  Submitted: "bg-amber-50 text-amber-700 ring-amber-200",
-  "Under Review": "bg-amber-50 text-amber-700 ring-amber-200",
-  Shortlisted: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  Interview: "bg-blue-50 text-blue-700 ring-blue-200",
-  "Awaiting Candidate Acceptance": "bg-amber-50 text-amber-700 ring-amber-200",
-  Hired: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  Rejected: "bg-red-50 text-red-700 ring-red-200",
-  Withdrawn: "bg-gray-100 text-gray-600 ring-gray-200",
-};
 
 const stages = [
   "Submitted",
@@ -94,19 +85,6 @@ const formatDate = (value) => {
 /* -------------------------------------------------------
    REUSABLE COMPONENTS
 ------------------------------------------------------- */
-
-function StatusBadge({ status }) {
-  return (
-    <span
-      className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ring-inset ${
-        statusStyles[status] || statusStyles.Submitted
-      }`}
-    >
-      <span className="h-1.5 w-1.5 rounded-full bg-current" />
-      {status}
-    </span>
-  );
-}
 
 function Section({ title, subtitle, icon: Icon, action, children }) {
   return (
@@ -797,13 +775,13 @@ export default function ApplicantDetails() {
   ------------------------------------------------------- */
 
   const currentStage = stages.indexOf(applicant.status);
-
   const isFinal = [
     "Awaiting Candidate Acceptance",
     "Hired",
     "Rejected",
     "Withdrawn",
   ].includes(applicant.status);
+  const finalStatusColor = getStatusInfo(applicant.status).color;
 
   const isScheduled = interview?.status === "Scheduled";
 
@@ -1188,7 +1166,9 @@ export default function ApplicantDetails() {
                       completed ? "text-[#1936B8]" : "text-[#A1A1AA]"
                     }`}
                   >
-                    {stage}
+                    {stage === "Awaiting Candidate Acceptance"
+                      ? "Offered"
+                      : stage}
                   </p>
 
                   {/* Current stage indicator */}
@@ -1729,40 +1709,42 @@ export default function ApplicantDetails() {
               {/* FINAL STATUSES */}
               {isFinal && (
                 <div
-                  className={`rounded-xl border p-4 ${
-                    applicant.status === "Hired"
-                      ? "border-emerald-200 bg-emerald-50"
-                      : applicant.status === "Awaiting Candidate Acceptance"
-                        ? "border-amber-200 bg-amber-50"
-                        : applicant.status === "Rejected"
-                          ? "border-red-200 bg-red-50"
-                          : "border-[#E4E4E7] bg-[#FAFAFA]"
-                  }`}
+                  className="rounded-xl border p-4"
+                  style={{
+                    borderColor: `${finalStatusColor}40`,
+                    backgroundColor: `${finalStatusColor}12`,
+                  }}
                 >
                   <div className="flex items-center gap-2">
                     {applicant.status === "Hired" ? (
                       <CheckCircle2
                         size={19}
-                        className="shrink-0 text-emerald-600"
+                        className="shrink-0"
+                        style={{ color: finalStatusColor }}
                       />
                     ) : applicant.status === "Awaiting Candidate Acceptance" ? (
-                      <Clock3 size={19} className="shrink-0 text-amber-600" />
+                      <Clock3
+                        size={19}
+                        className="shrink-0"
+                        style={{ color: finalStatusColor }}
+                      />
                     ) : applicant.status === "Rejected" ? (
-                      <XCircle size={19} className="shrink-0 text-red-600" />
+                      <XCircle
+                        size={19}
+                        className="shrink-0"
+                        style={{ color: finalStatusColor }}
+                      />
                     ) : (
-                      <Ban size={19} className="shrink-0 text-[#71717A]" />
+                      <Ban
+                        size={19}
+                        className="shrink-0"
+                        style={{ color: finalStatusColor }}
+                      />
                     )}
 
                     <p
-                      className={`text-sm font-bold ${
-                        applicant.status === "Hired"
-                          ? "text-emerald-800"
-                          : applicant.status === "Awaiting Candidate Acceptance"
-                            ? "text-amber-800"
-                            : applicant.status === "Rejected"
-                              ? "text-red-800"
-                              : "text-[#52525B]"
-                      }`}
+                      className="text-sm font-bold"
+                      style={{ color: finalStatusColor }}
                     >
                       {applicant.status === "Awaiting Candidate Acceptance"
                         ? "Offer awaiting acceptance"

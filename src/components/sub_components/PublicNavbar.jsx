@@ -15,10 +15,7 @@ import {
 
 import { getAuthenticatedUser, logout } from "../../services/api/authApi";
 
-import {
-  clearAuth,
-  getPostLoginPath,
-} from "../../services/api/authStorage";
+import { clearAuth, getPostLoginPath } from "../../services/api/authStorage";
 import profileService from "../../services/api/ProfileService";
 
 import NotificationBell from "../../features/seeker/dashboard/components/notifications/NotificationBell";
@@ -310,7 +307,7 @@ export default function PublicNavbar() {
         ===================================================== */}
 
         <nav
-          className="hidden items-center gap-0.5 lg:flex"
+          className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-0.5 lg:flex"
           aria-label="Main navigation"
         >
           {mainLinks.map((link) => (
@@ -361,7 +358,7 @@ export default function PublicNavbar() {
             >
               {(moreOpen || isMoreActive) && (
                 <motion.span
-                  layoutId="public-navbar-active-desktop"
+                  layoutId="public-navbar-active-more"
                   transition={activeGlassTransition}
                   className={activeGlassClass}
                 />
@@ -394,7 +391,7 @@ export default function PublicNavbar() {
                   >
                     {isActiveLink(link.href) && (
                       <motion.span
-                        layoutId="public-navbar-active-desktop"
+                        layoutId="public-navbar-active-dropdown"
                         transition={activeGlassTransition}
                         className="pointer-events-none absolute inset-0 rounded-xl border border-white/90 bg-gradient-to-br from-white/90 via-[#EEF3FF]/75 to-[#DCE6FF]/55 shadow-[0_3px_12px_rgba(25,54,184,0.10),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-xl"
                       />
@@ -591,10 +588,7 @@ export default function PublicNavbar() {
                       />
                     )}
                     <span className="relative z-10">{link.label}</span>
-                    <ArrowUpRight
-                      className="relative z-10"
-                      size={14}
-                    />
+                    <ArrowUpRight className="relative z-10" size={14} />
                   </Link>
                 ))}
               </div>

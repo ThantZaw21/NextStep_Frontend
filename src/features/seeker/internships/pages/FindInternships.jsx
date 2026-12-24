@@ -443,21 +443,21 @@ function FilterDropdown({
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
-        className={`flex h-11 w-full items-center justify-between gap-2 rounded-xl border px-3 text-left transition ${
+        className={`flex h-9 w-full items-center justify-between gap-2 rounded-xl border px-2.5 text-left transition ${
           open || selectedCount > 0
-            ? "border-[#1936B8]/30 bg-[#EEF2FF]"
-            : "border-[#E4E4E7] bg-white hover:border-[#1936B8]/40"
+            ? "border-[#1936B8]/50 bg-white shadow-sm ring-2 ring-[#1936B8]/[0.05]"
+            : "border-[#E4E4E7] bg-white hover:border-[#A1A1AA] hover:bg-[#FAFAFA]"
         }`}
       >
         <span className="flex min-w-0 items-center gap-2">
-          <Icon size={15} className="shrink-0 text-[#1936B8]" />
+          <Icon size={14} className="shrink-0 text-[#71717A]" />
 
-          <span className="truncate text-xs font-semibold text-[#18181B]">
+          <span className="truncate text-xs font-medium text-[#27272A]">
             {title}
           </span>
 
           {selectedCount > 0 && (
-            <span className="flex h-[19px] min-w-[19px] shrink-0 items-center justify-center rounded-md bg-[#1936B8] px-1 text-[10px] font-bold text-white">
+            <span className="flex h-[17px] min-w-[17px] shrink-0 items-center justify-center rounded-full bg-[#EEF2FF] px-1 text-[9px] font-semibold text-[#1936B8]">
               {selectedCount}
             </span>
           )}
@@ -472,9 +472,9 @@ function FilterDropdown({
       </button>
 
       {open && (
-        <div className="absolute left-0 top-[calc(100%+8px)] z-50 w-full min-w-[210px] rounded-xl border border-[#E4E4E7] bg-white p-2 shadow-[0_8px_24px_rgba(24,24,27,0.10)]">
-          <div className="flex items-center justify-between border-b border-[#E4E4E7] px-3 py-2.5">
-            <span className="text-xs font-bold text-[#18181B]">{title}</span>
+        <div className="absolute left-0 top-[calc(100%+7px)] z-50 w-full min-w-[205px] rounded-xl border border-[#E4E4E7] bg-white p-2 shadow-[0_10px_30px_rgba(0,0,0,0.10)]">
+          <div className="flex items-center justify-between border-b border-[#F0F0F0] px-2.5 py-2">
+            <span className="text-xs font-semibold text-[#18181B]">{title}</span>
 
             {selectedCount > 0 && (
               <span className="text-[10px] font-semibold text-[#1936B8]">
@@ -483,7 +483,7 @@ function FilterDropdown({
             )}
           </div>
 
-          <div className="space-y-1 py-2">
+          <div className="space-y-0.5 py-1.5">
             {options.map((option) => {
               const selected = selectedValues.includes(option);
 
@@ -492,7 +492,7 @@ function FilterDropdown({
                   key={option}
                   type="button"
                   onClick={() => onToggle(option)}
-                  className={`flex min-h-[42px] w-full items-center justify-between gap-3 rounded-lg px-3 text-left transition ${
+                  className={`flex min-h-[37px] w-full items-center justify-between gap-3 rounded-lg px-2.5 text-left transition ${
                     selected
                       ? "bg-[#EEF2FF] text-[#1936B8]"
                       : "text-[#52525B] hover:bg-[#F8F9FC]"
@@ -501,13 +501,13 @@ function FilterDropdown({
                   <span className="text-xs font-medium">{option}</span>
 
                   <span
-                    className={`flex h-[17px] w-[17px] shrink-0 items-center justify-center rounded-[5px] border transition ${
+                    className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border transition ${
                       selected
                         ? "border-[#1936B8] bg-[#1936B8] text-white"
                         : "border-[#D4D4D8] bg-white"
                     }`}
                   >
-                    {selected && <Check size={12} />}
+                    {selected && <Check size={11} />}
                   </span>
                 </button>
               );
@@ -515,11 +515,11 @@ function FilterDropdown({
           </div>
 
           {selectedCount > 0 && (
-            <div className="border-t border-[#E4E4E7] px-2 pt-2">
+            <div className="border-t border-[#F0F0F0] px-1 pt-1.5">
               <button
                 type="button"
                 onClick={() => selectedValues.forEach(onToggle)}
-                className="w-full rounded-lg py-2 text-xs font-semibold text-[#71717A] transition hover:bg-[#F8F9FC] hover:text-[#1936B8]"
+                className="w-full rounded-lg py-1.5 text-[11px] font-medium text-[#71717A] transition hover:bg-[#F8F9FC] hover:text-[#1936B8]"
               >
                 Clear selection
               </button>
@@ -564,16 +564,16 @@ function DatePostedDropdown({ value, onChange }) {
       <button
         type="button"
         onClick={() => setOpen((previous) => !previous)}
-        className={`flex h-11 w-full items-center justify-between gap-2 rounded-xl border px-3 transition ${
+        className={`flex h-9 w-full items-center justify-between gap-2 rounded-xl border px-2.5 transition ${
           open || value !== "Any time"
-            ? "border-[#1936B8]/30 bg-[#EEF2FF]"
-            : "border-[#E4E4E7] bg-white hover:border-[#1936B8]/40"
+            ? "border-[#1936B8]/50 bg-white shadow-sm ring-2 ring-[#1936B8]/[0.05]"
+            : "border-[#E4E4E7] bg-white hover:border-[#A1A1AA] hover:bg-[#FAFAFA]"
         }`}
       >
         <span className="flex min-w-0 items-center gap-2">
-          <CalendarDays size={15} className="shrink-0 text-[#1936B8]" />
+          <CalendarDays size={14} className="shrink-0 text-[#71717A]" />
 
-          <span className="truncate text-xs font-semibold text-[#18181B]">
+          <span className="truncate text-xs font-medium text-[#27272A]">
             {value === "Any time" ? "Date Posted" : value}
           </span>
         </span>
@@ -587,14 +587,14 @@ function DatePostedDropdown({ value, onChange }) {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-[calc(100%+8px)] z-50 w-full min-w-[190px] rounded-xl border border-[#E4E4E7] bg-white p-2 shadow-[0_8px_24px_rgba(24,24,27,0.10)]">
-          <div className="border-b border-[#E4E4E7] px-3 py-2.5">
-            <span className="text-xs font-bold text-[#18181B]">
+        <div className="absolute right-0 top-[calc(100%+7px)] z-50 w-full min-w-[175px] rounded-xl border border-[#E4E4E7] bg-white p-2 shadow-[0_10px_30px_rgba(0,0,0,0.10)]">
+          <div className="border-b border-[#F0F0F0] px-2.5 py-2">
+            <span className="text-xs font-semibold text-[#18181B]">
               Date Posted
             </span>
           </div>
 
-          <div className="space-y-1 py-2">
+          <div className="space-y-0.5 py-1.5">
             {dateOptions.map((option) => {
               const selected = value === option;
 
@@ -606,7 +606,7 @@ function DatePostedDropdown({ value, onChange }) {
                     onChange(option);
                     setOpen(false);
                   }}
-                  className={`flex min-h-[42px] w-full items-center justify-between rounded-lg px-3 text-left transition ${
+                  className={`flex min-h-[37px] w-full items-center justify-between rounded-lg px-2.5 text-left transition ${
                     selected
                       ? "bg-[#EEF2FF] text-[#1936B8]"
                       : "text-[#52525B] hover:bg-[#F8F9FC]"
@@ -1045,21 +1045,21 @@ export default function FindInternships() {
   return (
     <div className="min-h-screen overflow-x-clip bg-[#FAFAFA] pb-12 pt-5 lg:h-screen lg:overflow-hidden lg:pb-0">
       <div className="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 lg:flex lg:h-full lg:flex-col lg:px-1">
-        <div className="sticky top-15 z-40 mb-5 rounded-xl border border-[#E4E4E7] bg-white p-3 shadow-[0_3px_16px_rgba(24,24,27,0.06)] sm:p-3.5 lg:flex-none">
+        <div className="sticky top-15 z-40 mb-5 rounded-2xl border border-[#E4E4E7] bg-white p-3.5 shadow-[0_6px_22px_rgba(24,24,27,0.05)] lg:flex-none">
           <div className="flex flex-wrap items-center gap-2 xl:flex-nowrap">
-            <div className="flex h-10 w-full min-w-0 items-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-3 transition focus-within:border-[#1936B8] focus-within:ring-2 focus-within:ring-[#1936B8]/10 sm:w-[calc(50%-0.25rem)] xl:flex-1">
+            <div className="flex h-10 w-full min-w-0 items-center gap-2.5 rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] px-3 transition focus-within:border-[#1936B8]/50 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#1936B8]/10 sm:w-[calc(50%-0.25rem)] xl:flex-1">
               <Search size={15} className="shrink-0 text-[#71717A]" />
               <input
                 value={searchText}
                 onChange={(event) => setSearchText(event.target.value)}
                 placeholder="Internship title or keyword"
-                className="w-full min-w-0 bg-transparent text-xs text-[#18181B] outline-none placeholder:text-[#A1A1AA]"
+                className="w-full min-w-0 bg-transparent text-[13px] text-[#18181B] outline-none placeholder:text-[#A1A1AA]"
               />
               {searchText && (
                 <button
                   type="button"
                   onClick={() => setSearchText("")}
-                  className="shrink-0 text-[#A1A1AA] transition hover:text-[#1936B8]"
+                  className="shrink-0 rounded-full p-1 text-[#A1A1AA] transition hover:bg-[#F0F0F0] hover:text-[#1936B8]"
                   aria-label="Clear keyword"
                 >
                   <X size={14} />
@@ -1067,19 +1067,19 @@ export default function FindInternships() {
               )}
             </div>
 
-            <div className="flex h-10 w-full min-w-0 items-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-3 transition focus-within:border-[#1936B8] focus-within:ring-2 focus-within:ring-[#1936B8]/10 sm:w-[calc(50%-0.25rem)] xl:flex-1">
+            <div className="flex h-10 w-full min-w-0 items-center gap-2.5 rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] px-3 transition focus-within:border-[#1936B8]/50 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#1936B8]/10 sm:w-[calc(50%-0.25rem)] xl:flex-1">
               <MapPin size={15} className="shrink-0 text-[#71717A]" />
               <input
                 value={location}
                 onChange={(event) => setLocation(event.target.value)}
                 placeholder="City or location"
-                className="w-full min-w-0 bg-transparent text-xs text-[#18181B] outline-none placeholder:text-[#A1A1AA]"
+                className="w-full min-w-0 bg-transparent text-[13px] text-[#18181B] outline-none placeholder:text-[#A1A1AA]"
               />
               {location && (
                 <button
                   type="button"
                   onClick={() => setLocation("")}
-                  className="shrink-0 text-[#A1A1AA] transition hover:text-[#1936B8]"
+                  className="shrink-0 rounded-full p-1 text-[#A1A1AA] transition hover:bg-[#F0F0F0] hover:text-[#1936B8]"
                   aria-label="Clear location"
                 >
                   <X size={14} />
@@ -1087,13 +1087,13 @@ export default function FindInternships() {
               )}
             </div>
 
-            <div className="flex shrink-0 items-center gap-1.5 px-1">
-              <SlidersHorizontal size={14} className="text-[#1936B8]" />
-              <span className="text-[11px] font-semibold text-[#52525B]">
+            <div className="flex shrink-0 items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] px-2.5 py-2">
+              <SlidersHorizontal size={14} className="text-[#71717A]" />
+              <span className="text-xs font-semibold text-[#52525B]">
                 Filters
               </span>
               {activeFilterCount > 0 && (
-                <span className="flex h-4 min-w-4 items-center justify-center rounded bg-[#EEF2FF] px-1 text-[9px] font-bold text-[#1936B8]">
+                <span className="flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#EEF2FF] px-1 text-[10px] font-semibold text-[#1936B8]">
                   {activeFilterCount}
                 </span>
               )}
@@ -1130,7 +1130,7 @@ export default function FindInternships() {
               <button
                 type="button"
                 onClick={resetFilters}
-                className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-[#1936B8] transition hover:bg-[#EEF2FF]"
+                className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-transparent px-2.5 text-xs font-medium text-[#52525B] transition hover:border-[#E4E4E7] hover:bg-[#FAFAFA] hover:text-[#18181B]"
               >
                 <RotateCcw size={13} />
                 Reset
@@ -1150,7 +1150,7 @@ export default function FindInternships() {
                     datePosted: "Any time",
                   }))
                 }
-                className="shrink-0 text-[10px] font-semibold text-[#71717A] transition hover:text-[#1936B8]"
+                className="shrink-0 rounded-lg border border-[#E4E4E7] px-2.5 py-1.5 text-[10px] font-semibold text-[#52525B] transition hover:bg-[#FAFAFA] hover:text-[#1936B8]"
               >
                 Clear filters
               </button>
@@ -1158,8 +1158,8 @@ export default function FindInternships() {
           </div>
 
           {hasActiveFilters && (
-            <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-[#E4E4E7] pt-2.5">
-              <span className="mr-1 text-[9px] font-semibold uppercase tracking-wide text-[#A1A1AA]">
+            <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-[#F0F0F0] pt-3">
+              <span className="mr-1 text-[10px] font-semibold uppercase tracking-wide text-[#A1A1AA]">
                 Active:
               </span>
               {[
@@ -1173,7 +1173,7 @@ export default function FindInternships() {
               ].map((item) => (
                 <span
                   key={item}
-                  className="inline-flex items-center gap-1 rounded-md border border-[#E4E4E7] bg-[#F8F9FC] px-2 py-1 text-[9px] font-medium text-[#52525B]"
+                  className="inline-flex items-center gap-1 rounded-full border border-[#E4E4E7] bg-[#FAFAFA] px-2.5 py-1 text-[11px] font-medium text-[#52525B]"
                 >
                   {item}
                 </span>

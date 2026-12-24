@@ -87,6 +87,9 @@ export default function JobSeekerDashboard() {
             savedJobs={savedJobs}
             loadingSavedJobs={loadingSavedJobs}
             onSaveJob={handleSaveJob}
+            onApplyJob={(job) =>
+              navigate(`/jobs/${job.id}`, { state: { job } })
+            }
             onNavigate={setActive}
           />
         );

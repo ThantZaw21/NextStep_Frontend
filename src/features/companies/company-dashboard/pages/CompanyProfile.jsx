@@ -163,6 +163,7 @@ export default function CompanyProfile() {
   // Company logo states.
   const [logoUrl, setLogoUrl] = useState(null);
   const [logoPreview, setLogoPreview] = useState(null);
+  const [pendingLogoFile, setPendingLogoFile] = useState(null);
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [logoError, setLogoError] = useState("");
 
@@ -259,63 +260,45 @@ export default function CompanyProfile() {
     setSaveError("");
   };
 
-  // Upload company logo immediately after selection.
-  const handleLogoUpload = async (event) => {
+  // Preview the selected logo locally; upload it only when the profile is saved.
+  const handleLogoSelect = (event) => {
     const file = event.target.files?.[0];
 
     // Reset input so the same file can be selected again.
     event.target.value = "";
 
-    if (!file || !companyId || uploadingLogo) return;
+    if (!file || saving || uploadingLogo) return;
 
     const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
 
     if (!allowedTypes.includes(file.type)) {
+      setPendingLogoFile(null);
+      setLogoPreview(null);
       setLogoError("Only JPEG, PNG, and WebP images are allowed.");
       return;
     }
 
     if (file.size > 2 * 1024 * 1024) {
+      setPendingLogoFile(null);
+      setLogoPreview(null);
       setLogoError("Company logo must not exceed 2 MB.");
       return;
     }
 
     const preview = URL.createObjectURL(file);
 
+    setPendingLogoFile(file);
     setLogoPreview(preview);
     setLogoError("");
-    setUploadingLogo(true);
-
-    try {
-      const response = await companyService.uploadCompanyLogo(companyId, file);
-
-      const uploadedLogoUrl = response?.data?.logo_url;
-
-      if (!response?.success || !uploadedLogoUrl) {
-        throw new Error(response?.message || "Unable to upload company logo.");
-      }
-
-      // Save permanent URL returned by Laravel.
-      setLogoUrl(uploadedLogoUrl);
-      setLogoPreview(null);
-
-      setSaved(false);
-    } catch (err) {
-      console.error("Company logo upload failed:", err);
-
-      setLogoPreview(null);
-
-      setLogoError(
-        err.message || "Unable to upload company logo. Please try again.",
-      );
-    } finally {
-      setUploadingLogo(false);
-    }
+    setSaveError("");
+    setSaved(false);
   };
 
   // Save company profile to the backend.
   const handleSave = async () => {
     if (!companyId || saving) return;
+
+    let profileUpdated = false;
 
     try {
       setSaving(true);
@@ -349,6 +332,8 @@ export default function CompanyProfile() {
         );
       }
 
+      profileUpdated = true;
+
       const updatedProfile = mapCompanyToProfile(updatedCompany);
       const updatedAddress = mapCompanyToAddress(updatedCompany.address);
       const updatedAddressIds = mapAddressToIds(updatedCompany.address);
@@ -361,6 +346,33 @@ export default function CompanyProfile() {
 
       setAddressIds(updatedAddressIds);
 
+      if (pendingLogoFile) {
+        setUploadingLogo(true);
+
+        try {
+          const logoResponse = await companyService.uploadCompanyLogo(
+            companyId,
+            pendingLogoFile,
+          );
+          const uploadedLogoUrl = logoResponse?.data?.logo_url;
+
+          if (!logoResponse?.success || !uploadedLogoUrl) {
+            throw new Error(
+              logoResponse?.message || "Unable to upload company logo.",
+            );
+          }
+
+          setLogoUrl(uploadedLogoUrl);
+          setLogoPreview(null);
+          setPendingLogoFile(null);
+          setLogoError("");
+        } finally {
+          setUploadingLogo(false);
+        }
+      } else {
+        setLogoUrl(updatedCompany.logo_url ?? logoUrl);
+      }
+
       setSaved(false);
       setIsEditing(false);
 
@@ -369,10 +381,17 @@ export default function CompanyProfile() {
         message: "Company profile updated successfully.",
       });
     } catch (err) {
-      console.error("Company profile update failed:", err);
+      console.error("Company profile save failed:", err);
+
+      const errorMessage =
+        err.response?.data?.message ||
+        err.message ||
+        "Unable to save company profile. Please try again.";
 
       setSaveError(
-        err.message || "Unable to save company profile. Please try again.",
+        profileUpdated
+          ? `Profile details were saved, but the logo upload failed: ${errorMessage}`
+          : errorMessage,
       );
     } finally {
       setSaving(false);
@@ -384,6 +403,9 @@ export default function CompanyProfile() {
     setProfile(originalProfile);
     setAddress(originalAddress);
 
+    setPendingLogoFile(null);
+    setLogoPreview(null);
+    setLogoError("");
     setSaveError("");
     setSaved(false);
     setIsEditing(false);
@@ -609,7 +631,7 @@ export default function CompanyProfile() {
               {isEditing && (
                 <label
                   className={`absolute -bottom-2 -right-2 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-[#1936B8] text-white shadow-sm ${
-                    uploadingLogo
+                    saving || uploadingLogo
                       ? "cursor-not-allowed opacity-60"
                       : "cursor-pointer transition hover:bg-[#142C96]"
                   }`}
@@ -621,8 +643,8 @@ export default function CompanyProfile() {
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
                     className="sr-only"
-                    onChange={handleLogoUpload}
-                    disabled={uploadingLogo}
+                    onChange={handleLogoSelect}
+                    disabled={saving || uploadingLogo}
                     aria-label="Upload company logo"
                   />
                 </label>
@@ -694,7 +716,9 @@ export default function CompanyProfile() {
 
             {!uploadingLogo && !logoError && isEditing && (
               <p className="text-[11px] text-[#A1A1AA]">
-                JPEG, PNG, or WebP. Maximum file size: 2 MB.
+                {pendingLogoFile
+                  ? "New logo selected. It will be uploaded when you save changes."
+                  : "JPEG, PNG, or WebP. Maximum file size: 2 MB."}
               </p>
             )}
           </div>

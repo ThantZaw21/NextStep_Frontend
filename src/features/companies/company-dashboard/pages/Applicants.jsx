@@ -16,19 +16,9 @@ import {
   RefreshCw,
 } from "lucide-react";
 import api from "../../../../services/axios";
+import StatusBadge from "../../../../components/common/StatusBadge";
 
 const ACCENT = "#1936B8";
-
-const statusStyles = {
-  Submitted: "bg-amber-50 text-amber-700 ring-amber-200",
-  "Under Review": "bg-amber-50 text-amber-700 ring-amber-200",
-  Shortlisted: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  Interview: "bg-blue-50 text-blue-700 ring-blue-200",
-  "Awaiting Candidate Acceptance": "bg-amber-50 text-amber-700 ring-amber-200",
-  Rejected: "bg-red-50 text-red-700 ring-red-200",
-  Hired: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  Withdrawn: "bg-gray-100 text-gray-600 ring-gray-200",
-};
 
 function normalizeStatus(status) {
   const value = String(status || "submitted")
@@ -42,7 +32,7 @@ function normalizeStatus(status) {
     "under review": "Under Review",
     shortlisted: "Shortlisted",
     interview: "Interview",
-    offered: "Awaiting Candidate Acceptance",
+    offered: "Offered",
     rejected: "Rejected",
     hired: "Hired",
     withdrawn: "Withdrawn",
@@ -50,19 +40,6 @@ function normalizeStatus(status) {
 
   return (
     statusMap[value] || value.replace(/\b\w/g, (char) => char.toUpperCase())
-  );
-}
-
-function StatusBadge({ status }) {
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ${
-        statusStyles[status] || statusStyles.Submitted
-      }`}
-    >
-      <span className="h-1.5 w-1.5 rounded-full bg-current opacity-70" />
-      {status}
-    </span>
   );
 }
 
@@ -447,7 +424,7 @@ export default function Applicants() {
                 <option value="under_review">Under Review</option>
                 <option value="shortlisted">Shortlisted</option>
                 <option value="interview">Interview</option>
-                <option value="offered">Awaiting Candidate Acceptance</option>
+                <option value="offered">Offered</option>
                 <option value="rejected">Rejected</option>
                 <option value="hired">Hired</option>
                 <option value="withdrawn">Withdrawn</option>

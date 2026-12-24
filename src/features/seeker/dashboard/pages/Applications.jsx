@@ -18,6 +18,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import axiosClient from "../../../../services/axios";
+import StatusBadge from "../../../../components/common/StatusBadge";
 
 const BRAND = "#1936B8";
 
@@ -329,24 +330,6 @@ function normalizeStatus(status) {
     .replaceAll("_", " ");
 }
 
-/* Status Styles */
-function getStatusStyle(status) {
-  const styles = {
-    submitted: "border-blue-200 bg-blue-50 text-blue-800",
-    "under review": "border-amber-200 bg-amber-50 text-amber-800",
-    interview: "border-violet-200 bg-violet-50 text-violet-800",
-    accepted: "border-emerald-200 bg-emerald-50 text-emerald-800",
-    rejected: "border-red-200 bg-red-50 text-red-700",
-    withdrawn: "border-zinc-200 bg-zinc-100 text-zinc-600",
-    hired: "border-emerald-200 bg-emerald-50 text-emerald-800",
-  };
-
-  return (
-    styles[normalizeStatus(status)] ||
-    "border-[#E4E4E7] bg-[#F4F4F5] text-[#52525B]"
-  );
-}
-
 /* Application Card */
 function ApplicationCard({ application, onView }) {
   const job = application.job;
@@ -390,13 +373,7 @@ function ApplicationCard({ application, onView }) {
           </div>
         </div>
 
-        <span
-          className={`w-fit shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold ${getStatusStyle(
-            application.status?.value,
-          )}`}
-        >
-          {application.status?.label || "Unknown"}
-        </span>
+        <StatusBadge status={application.status} />
       </div>
 
       <div className="mt-5 flex flex-col gap-3 border-t border-[#F4F4F5] pt-4 sm:flex-row sm:items-center sm:justify-between">
@@ -542,13 +519,7 @@ function ApplicationDetails({ application, onClose }) {
                   </p>
                 </div>
 
-                <span
-                  className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${getStatusStyle(
-                    status,
-                  )}`}
-                >
-                  {application.status?.label || "Unknown"}
-                </span>
+                <StatusBadge status={status} />
               </div>
 
               <div className="grid grid-cols-1 gap-4 rounded-xl border border-[#E4E4E7] bg-white p-4 sm:grid-cols-2">

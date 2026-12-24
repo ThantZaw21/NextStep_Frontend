@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import api from "../../../../services/axios";
+import StatusBadge from "../../../../components/common/StatusBadge";
 import {
   BriefcaseBusiness,
   CalendarDays,
@@ -27,32 +28,6 @@ function getCompanyLogo(company) {
   if (typeof image === "string") return image;
 
   return image?.url || null;
-}
-
-// Consistent status styling across cards and modal.
-function getStatusStyle(status) {
-  const styles = {
-    "Awaiting Candidate Acceptance": {
-      badge: "border-amber-200 bg-amber-50 text-amber-800",
-      dot: "bg-amber-500",
-      icon: "text-amber-600",
-      label: "Awaiting response",
-    },
-    Hired: {
-      badge: "border-emerald-200 bg-emerald-50 text-emerald-800",
-      dot: "bg-emerald-500",
-      icon: "text-emerald-600",
-      label: "Accepted",
-    },
-    Rejected: {
-      badge: "border-zinc-200 bg-zinc-100 text-zinc-600",
-      dot: "bg-zinc-400",
-      icon: "text-zinc-500",
-      label: "Declined",
-    },
-  };
-
-  return styles[status] || styles.Rejected;
 }
 
 export default function Offers() {
@@ -291,24 +266,24 @@ export default function Offers() {
       {/* Summary */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <SummaryCard
-          title="Awaiting your response"
+          title="Offered"
           count={pendingCount}
           icon={<Clock size={19} />}
-          color="amber"
+          color="offered"
         />
 
         <SummaryCard
-          title="Accepted"
+          title="Hired"
           count={acceptedCount}
           icon={<Check size={19} />}
-          color="green"
+          color="hired"
         />
 
         <SummaryCard
-          title="Declined"
+          title="Rejected"
           count={declinedCount}
           icon={<X size={19} />}
-          color="gray"
+          color="rejected"
         />
       </div>
 
@@ -329,11 +304,11 @@ export default function Offers() {
             {[
               { label: "All", value: "All" },
               {
-                label: "Awaiting response",
+                label: "Offered",
                 value: "Awaiting Candidate Acceptance",
               },
-              { label: "Accepted", value: "Hired" },
-              { label: "Declined", value: "Rejected" },
+              { label: "Hired", value: "Hired" },
+              { label: "Rejected", value: "Rejected" },
             ].map((item) => (
               <button
                 key={item.value}
@@ -418,21 +393,12 @@ export default function Offers() {
 /* Summary Card */
 function SummaryCard({ title, count, icon, color }) {
   const styles = {
-    amber: {
-      icon: "bg-amber-50 text-amber-700",
-      accent: "bg-amber-500",
-    },
-    green: {
-      icon: "bg-emerald-50 text-emerald-700",
-      accent: "bg-emerald-500",
-    },
-    gray: {
-      icon: "bg-zinc-100 text-zinc-600",
-      accent: "bg-zinc-400",
-    },
+    offered: "#0891B2",
+    hired: "#16A34A",
+    rejected: "#DC2626",
   };
 
-  const style = styles[color];
+  const statusColor = styles[color];
 
   return (
     <div className="relative overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
@@ -444,18 +410,27 @@ function SummaryCard({ title, count, icon, color }) {
           </p>
         </div>
 
-        <div className={`rounded-xl p-3 ${style.icon}`}>{icon}</div>
+        <div
+          className="rounded-xl p-3"
+          style={{
+            backgroundColor: `${statusColor}12`,
+            color: statusColor,
+          }}
+        >
+          {icon}
+        </div>
       </div>
 
-      <div className={`absolute bottom-0 left-0 h-1 w-full ${style.accent}`} />
+      <div
+        className="absolute bottom-0 left-0 h-1 w-full"
+        style={{ backgroundColor: statusColor }}
+      />
     </div>
   );
 }
 
 /* Offer Card */
 function OfferCard({ offer, onView, onAccept, onDecline, responding }) {
-  const statusStyle = getStatusStyle(offer.status);
-
   return (
     <div className="rounded-2xl border border-[#E4E4E7] bg-white p-4 transition duration-200 hover:border-[#1936B8]/30 hover:shadow-md sm:p-5">
       {/* Top section */}
@@ -496,12 +471,7 @@ function OfferCard({ offer, onView, onAccept, onDecline, responding }) {
         </div>
 
         {/* Status */}
-        <span
-          className={`inline-flex w-fit shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold ${statusStyle.badge}`}
-        >
-          <span className={`h-1.5 w-1.5 rounded-full ${statusStyle.dot}`} />
-          {statusStyle.label}
-        </span>
+        <StatusBadge status={offer.status} />
       </div>
 
       {/* Bottom section */}
@@ -568,8 +538,6 @@ function OfferDetails({
   responding,
   actionError,
 }) {
-  const statusStyle = getStatusStyle(offer.status);
-
   return (
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center bg-[#18181B]/55 p-4 backdrop-blur-sm"
@@ -616,12 +584,7 @@ function OfferDetails({
             {offer.employmentType}
           </span>
 
-          <span
-            className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold ${statusStyle.badge}`}
-          >
-            <span className={`h-1.5 w-1.5 rounded-full ${statusStyle.dot}`} />
-            {statusStyle.label}
-          </span>
+          <StatusBadge status={offer.status} />
         </div>
 
         {/* Offer Information */}

@@ -17,6 +17,7 @@ import {
   Clock3,
 } from "lucide-react";
 import axiosClient from "../../../../services/axios";
+import Toast from "../../../../components/common/Toast";
 
 const unwrapData = (response) => {
   let data = response?.data ?? response;
@@ -47,6 +48,7 @@ const ApplicantDetails = ({ applicationId, onBack, onStatusChange }) => {
   const [error, setError] = useState("");
   const [updating, setUpdating] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const [toast, setToast] = useState(null);
 
   const fetchDetails = async () => {
     try {
@@ -71,6 +73,13 @@ const ApplicantDetails = ({ applicationId, onBack, onStatusChange }) => {
     fetchDetails();
   }, [applicationId]);
 
+  useEffect(() => {
+    if (!toast) return;
+
+    const timer = window.setTimeout(() => setToast(null), 3000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
   const updateStatus = async (status) => {
     try {
       setUpdating(true);
@@ -93,9 +102,11 @@ const ApplicantDetails = ({ applicationId, onBack, onStatusChange }) => {
       await fetchDetails();
       onStatusChange?.();
     } catch (err) {
-      alert(
-        err.response?.data?.message || "Unable to update application status.",
-      );
+      setToast({
+        type: "error",
+        message:
+          err.response?.data?.message || "Unable to update application status.",
+      });
     } finally {
       setUpdating(false);
     }
@@ -133,7 +144,10 @@ const ApplicantDetails = ({ applicationId, onBack, onStatusChange }) => {
 
       window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
     } catch (err) {
-      alert(err.message || "Unable to download resume.");
+      setToast({
+        type: "error",
+        message: err.message || "Unable to download resume.",
+      });
     } finally {
       setDownloading(false);
     }
@@ -191,6 +205,11 @@ const ApplicantDetails = ({ applicationId, onBack, onStatusChange }) => {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
+      <Toast
+        message={toast?.message}
+        type={toast?.type}
+        onClose={() => setToast(null)}
+      />
       {/* Back navigation */}
       <button
         onClick={onBack}

@@ -25,6 +25,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import axiosClient from "../../../../services/axios";
+import Toast from "../../../../components/common/Toast";
 
 const BRAND = "#1936B8";
 
@@ -123,6 +124,14 @@ const ManageApplicants = () => {
   const [downloadingResume, setDownloadingResume] = useState(false);
   const [downloadingCertificationId, setDownloadingCertificationId] =
     useState(null);
+  const [toast, setToast] = useState(null);
+
+  useEffect(() => {
+    if (!toast) return;
+
+    const timer = window.setTimeout(() => setToast(null), 3000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
 
   // Fetch full applicant details.
   const fetchApplicantDetails = async (applicationId) => {
@@ -188,10 +197,12 @@ const ManageApplicants = () => {
 
       window.setTimeout(() => window.URL.revokeObjectURL(fileUrl), 1000);
     } catch (err) {
-      alert(
-        err.response?.data?.message ||
+      setToast({
+        type: "error",
+        message:
+          err.response?.data?.message ||
           "Unable to download the applicant's resume.",
-      );
+      });
     } finally {
       setDownloadingResume(false);
     }
@@ -228,10 +239,12 @@ const ManageApplicants = () => {
 
       window.setTimeout(() => window.URL.revokeObjectURL(fileUrl), 1000);
     } catch (err) {
-      alert(
-        err.response?.data?.message ||
+      setToast({
+        type: "error",
+        message:
+          err.response?.data?.message ||
           "Unable to download this certification.",
-      );
+      });
     } finally {
       setDownloadingCertificationId(null);
     }
@@ -327,9 +340,11 @@ const ManageApplicants = () => {
         await fetchApplicantDetails(viewingApplicantId);
       }
     } catch (err) {
-      alert(
-        err.response?.data?.message || "Failed to update application status.",
-      );
+      setToast({
+        type: "error",
+        message:
+          err.response?.data?.message || "Failed to update application status.",
+      });
     } finally {
       setUpdatingId(null);
     }
@@ -437,6 +452,11 @@ const ManageApplicants = () => {
 
     return (
       <div className="min-h-screen bg-[#FAFAFA] px-4 py-6 sm:px-6 lg:px-8">
+        <Toast
+          message={toast?.message}
+          type={toast?.type}
+          onClose={() => setToast(null)}
+        />
         <div className="mx-auto max-w-7xl space-y-6">
           <button
             onClick={closeApplicantDetails}
@@ -616,6 +636,11 @@ const ManageApplicants = () => {
   // Applicants list page.
   return (
     <div className="min-h-screen bg-[#FAFAFA] px-4 py-6 sm:px-6 lg:px-8">
+      <Toast
+        message={toast?.message}
+        type={toast?.type}
+        onClose={() => setToast(null)}
+      />
       <div className="mx-auto max-w-7xl space-y-7">
         {/* Page heading */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">

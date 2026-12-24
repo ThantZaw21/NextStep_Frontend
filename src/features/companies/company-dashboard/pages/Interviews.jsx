@@ -24,25 +24,7 @@ import {
 
 import api from "../../../../services/axios";
 import applicationService from "../../../../services/api/applicationService";
-
-const statusStyles = {
-  Scheduled: "bg-blue-50 text-[#1936B8] ring-blue-100",
-  Hired: "bg-emerald-50 text-emerald-700 ring-emerald-100",
-  Cancelled: "bg-red-50 text-red-600 ring-red-100",
-};
-
-function StatusBadge({ status }) {
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold ring-1 ring-inset ${
-        statusStyles[status] || statusStyles.Scheduled
-      }`}
-    >
-      <span className="h-1.5 w-1.5 rounded-full bg-current" />
-      {status}
-    </span>
-  );
-}
+import StatusBadge from "../../../../components/common/StatusBadge";
 
 function DetailRow({ icon: Icon, label, children }) {
   return (

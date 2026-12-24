@@ -24,8 +24,11 @@ export default function Notifications() {
 
       const response = await api.get("/v1/notifications");
 
-      const notificationList = response?.data?.data;
-      setNotifications(Array.isArray(notificationList) ? notificationList : []);
+      const payload = response?.data?.data;
+      const notificationList = Array.isArray(payload) ? payload : payload?.data;
+      setNotifications(
+        Array.isArray(notificationList) ? notificationList : [],
+      );
     } catch (err) {
       console.error("Failed to retrieve notifications:", err);
       setError("Unable to load notifications. Please try again.");
@@ -111,6 +114,8 @@ export default function Notifications() {
     switch (type) {
       case "candidate_contact":
         return BriefcaseBusiness;
+      case "company_recruiter_invitation":
+        return Mail;
       default:
         return Bell;
     }

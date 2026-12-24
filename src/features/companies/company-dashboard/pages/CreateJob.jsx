@@ -658,19 +658,16 @@ export default function CreateJob() {
         ? await axiosClient.put(`/v1/company/jobs/${id}`, payload)
         : await axiosClient.post("/v1/jobs", payload);
 
-      navigate("/company/jobs", {
-        state: {
-          toast: {
-            message:
-              response.data?.message ||
-              response.message ||
-              "Job posting created successfully.",
-            type: "success",
-          },
-        },
-      });
-
       setShouldNavigate(true);
+      showToast(
+        response.data?.message ||
+          response.message ||
+          (isEditing
+            ? "Job posting updated successfully."
+            : submitAction === "scheduled"
+              ? "Job scheduled successfully."
+              : "Job posted successfully."),
+      );
     } catch (error) {
       console.error(
         isEditing ? "Posting update failed:" : "Posting creation failed:",

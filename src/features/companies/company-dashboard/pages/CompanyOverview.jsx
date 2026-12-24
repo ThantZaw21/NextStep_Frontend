@@ -17,21 +17,13 @@ import {
 } from "lucide-react";
 
 import axiosClient from "../../../../services/axios";
+import StatusBadge from "../../../../components/common/StatusBadge";
+import { getStatusInfo } from "../../../../components/common/statusStyles";
 
 // API endpoints
 const OVERVIEW_ENDPOINT = "/v1/company/overview";
 const APPLICANTS_ENDPOINT = "/v1/company/applicants";
 const JOBS_ENDPOINT = "/v1/company/jobs";
-
-// Theme
-const THEME = {
-  blue: "#1936B8",
-  cyan: "#0891B2",
-  violet: "#8B5CF6",
-  green: "#059669",
-  amber: "#D97706",
-  red: "#DC5252",
-};
 
 // --------------------------------------------------
 // HELPERS
@@ -95,52 +87,8 @@ const getStatusValue = (status) => {
   return status || "pending";
 };
 
-const getStatusLabel = (status) => {
-  return String(status || "pending")
-    .replaceAll("_", " ")
-    .replace(/\b\w/g, (char) => char.toUpperCase());
-};
-
-const getStatusColor = (status) => {
-  const value = String(status).toLowerCase();
-
-  if (["hired", "accepted"].includes(value)) return THEME.green;
-  if (value === "shortlisted") return THEME.blue;
-
-  if (["interview", "interview_scheduled"].includes(value)) {
-    return THEME.violet;
-  }
-
-  if (value === "reviewed") return THEME.cyan;
-
-  if (["rejected", "withdrawn", "cancelled"].includes(value)) {
-    return THEME.red;
-  }
-
-  return THEME.amber;
-};
-
-const getStatusStyle = (status) => {
-  const value = String(status).toLowerCase();
-
-  if (["hired", "shortlisted", "accepted"].includes(value)) {
-    return "bg-emerald-50 text-emerald-700 border-emerald-100";
-  }
-
-  if (["rejected", "withdrawn", "cancelled"].includes(value)) {
-    return "bg-red-50 text-red-700 border-red-100";
-  }
-
-  if (["interview", "interview_scheduled"].includes(value)) {
-    return "bg-violet-50 text-violet-700 border-violet-100";
-  }
-
-  if (value === "reviewed") {
-    return "bg-sky-50 text-sky-700 border-sky-100";
-  }
-
-  return "bg-amber-50 text-amber-700 border-amber-100";
-};
+const getStatusLabel = (status) => getStatusInfo(status).label;
+const getStatusColor = (status) => getStatusInfo(status).color;
 
 const getDateKey = (date) => {
   const parsed = new Date(date);
@@ -827,22 +775,7 @@ function RecentApplications({ applications, loading, navigate }) {
                   </div>
 
                   <div>
-                    <span
-                      className={`
-                        inline-flex items-center gap-1.5
-                        rounded-lg border px-2.5 py-1.5
-                        text-[9px] font-bold
-                        ${getStatusStyle(status)}
-                      `}
-                    >
-                      <span
-                        className="h-1.5 w-1.5 rounded-full"
-                        style={{
-                          background: getStatusColor(status),
-                        }}
-                      />
-                      {getStatusLabel(status)}
-                    </span>
+                    <StatusBadge status={status} />
                   </div>
 
                   <div className="text-left md:text-right">

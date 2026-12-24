@@ -128,6 +128,9 @@ export default function Profile() {
 
   const [isEditing, setIsEditing] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingProfileSections, setIsLoadingProfileSections] =
+    useState(true);
+  const [isLoadingProfilePhoto, setIsLoadingProfilePhoto] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [loadError, setLoadError] = useState("");
 
@@ -736,6 +739,8 @@ export default function Profile() {
         if (previousUrl) URL.revokeObjectURL(previousUrl);
         return null;
       });
+    } finally {
+      setIsLoadingProfilePhoto(false);
     }
   };
 
@@ -745,23 +750,27 @@ export default function Profile() {
 
   useEffect(() => {
     const loadProfileSections = async () => {
-      const results = await Promise.allSettled([
-        fetchEducations(),
-        fetchExperiences(),
-        fetchSkills(),
-        fetchCareerInterests(),
-        fetchCertifications(),
-        fetchResume(),
-      ]);
+      try {
+        const results = await Promise.allSettled([
+          fetchEducations(),
+          fetchExperiences(),
+          fetchSkills(),
+          fetchCareerInterests(),
+          fetchCertifications(),
+          fetchResume(),
+        ]);
 
-      results.forEach((result, index) => {
-        if (result.status === "rejected") {
-          console.error(
-            `Failed to load profile section ${index + 1}:`,
-            result.reason,
-          );
-        }
-      });
+        results.forEach((result, index) => {
+          if (result.status === "rejected") {
+            console.error(
+              `Failed to load profile section ${index + 1}:`,
+              result.reason,
+            );
+          }
+        });
+      } finally {
+        setIsLoadingProfileSections(false);
+      }
     };
 
     loadProfileSections();
@@ -987,6 +996,67 @@ export default function Profile() {
   );
 
   const photoUrl = photoPreview || profilePhoto;
+  const hasResume = visibleResumes.length > 0 || Boolean(selectedResumeFile);
+  const resumeStatus = selectedResumeFile
+    ? "Selected · save changes"
+    : hasResume
+      ? "Resume added"
+      : "Resume needed";
+  const hasValue = (value) => String(value ?? "").trim().length > 0;
+  const profileCompletionItems = [
+    {
+      label: "Personal details",
+      complete: [
+        personal.name,
+        personal.email,
+        personal.phone,
+        personal.location,
+        personal.headline,
+        personal.careerStatus,
+        personal.bio,
+      ].every(hasValue),
+    },
+    {
+      label: "Profile photo",
+      complete: Boolean(selectedProfilePhoto || profilePhoto),
+    },
+    {
+      label: "Education",
+      complete: educations.some((item) => hasValue(item.institution)),
+    },
+    {
+      label: "Work experience",
+      complete: experiences.some(
+        (item) =>
+          hasValue(item.companyName) &&
+          hasValue(item.jobTitle) &&
+          hasValue(item.startDate) &&
+          (item.isCurrent || hasValue(item.endDate)),
+      ),
+    },
+    {
+      label: "Skills",
+      complete: skills.some((item) => hasValue(item.name)),
+    },
+    {
+      label: "Career interests",
+      complete:
+        careerInterests.length > 0 ||
+        customCareerInterests.some((item) => hasValue(item)),
+    },
+    {
+      label: "Resume",
+      complete: hasResume,
+    },
+  ];
+  const completedProfileItems = profileCompletionItems.filter(
+    (item) => item.complete,
+  ).length;
+  const profileCompletion = Math.round(
+    (completedProfileItems / profileCompletionItems.length) * 100,
+  );
+  const isProfileCompletionLoading =
+    isLoadingProfileSections || isLoadingProfilePhoto;
 
   if (isLoading) {
     return (
@@ -1035,6 +1105,86 @@ export default function Profile() {
           </span>
         )}
       </div>
+
+      <section className="rounded-[22px] border border-[#E5E5E5] bg-white p-5 sm:p-7">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <div className="rounded-xl bg-[#1936B8]/[0.07] p-3 text-[#1936B8]">
+              <Target size={20} />
+            </div>
+            <div>
+              <h2 className="font-semibold text-[#18181B]">
+                Profile Completion
+              </h2>
+              <p className="mt-1 max-w-xl text-xs leading-5 text-[#71717A]">
+                Complete your profile and add a resume to help employers
+                understand your experience.
+              </p>
+            </div>
+          </div>
+
+          {isProfileCompletionLoading ? (
+            <p className="text-sm text-[#71717A]">
+              Calculating profile completion...
+            </p>
+          ) : (
+            <div className="w-full sm:max-w-xs">
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <span className="text-sm font-semibold text-[#18181B]">
+                  {profileCompletion}% complete
+                </span>
+                <span className="text-xs text-[#71717A]">
+                  {completedProfileItems}/{profileCompletionItems.length}{" "}
+                  sections
+                </span>
+              </div>
+              <div
+                className="h-2 overflow-hidden rounded-full bg-[#F0F0F2]"
+                role="progressbar"
+                aria-label="Profile completion"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={profileCompletion}
+              >
+                <div
+                  className="h-full rounded-full bg-[#1936B8] transition-all duration-300"
+                  style={{ width: `${profileCompletion}%` }}
+                />
+              </div>
+            </div>
+          )}
+        </div>
+
+        {!isProfileCompletionLoading && (
+          <div className="mt-5 grid grid-cols-1 gap-2 border-t border-[#F0F0F2] pt-4 sm:grid-cols-2 lg:grid-cols-4">
+            {profileCompletionItems.map((item) => (
+              <div
+                key={item.label}
+                className="flex items-center gap-2.5 rounded-lg bg-[#FAFAFA] px-3 py-2.5"
+              >
+                <span
+                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
+                    item.complete
+                      ? "bg-emerald-100 text-emerald-700"
+                      : "border border-[#D4D4D8] bg-white text-transparent"
+                  }`}
+                >
+                  {item.complete && <Check size={12} strokeWidth={3} />}
+                </span>
+                <span
+                  className={`text-xs ${
+                    item.complete
+                      ? "font-medium text-[#3F3F46]"
+                      : "text-[#71717A]"
+                  }`}
+                >
+                  {item.label}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       {loadError && (
         <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-600">
@@ -1921,6 +2071,19 @@ export default function Profile() {
           title="My Resumes"
           subtitle="Manage the resumes you share with employers"
           icon={FileText}
+          action={
+            <span
+              className={`rounded-full px-3 py-1 text-xs font-medium ${
+                selectedResumeFile
+                  ? "bg-blue-50 text-blue-700"
+                  : hasResume
+                    ? "bg-emerald-50 text-emerald-700"
+                    : "bg-amber-50 text-amber-700"
+              }`}
+            >
+              {resumeStatus}
+            </span>
+          }
         >
           <div className="space-y-4">
             {visibleResumes.length === 0 && !selectedResumeFile ? (
